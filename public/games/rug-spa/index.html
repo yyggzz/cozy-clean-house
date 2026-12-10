@@ -467,11 +467,11 @@
         depth: 3.0,
         thickness: 0.11,
         detailRepeat: [4.2, 2.8],
-        pomScale: 0.016,
-        detailNormalStr: 1.25,
-        macroNormalStr: 0.9,
-        detailAoStr: 0.34,
-        sheen: 0.58,
+        pomScale: 0.009,
+        detailNormalStr: 1.05,
+        macroNormalStr: 0.88,
+        detailAoStr: 0.24,
+        sheen: 0.62,
         sheenColor: new THREE.Color(0xfff5e4),
         hasFringe: false,
         isShaped: false
@@ -492,11 +492,11 @@
         depth: 3.9,
         thickness: 0.12,
         detailRepeat: [3.6, 3.6],
-        pomScale: 0.016,
-        detailNormalStr: 1.25,
-        macroNormalStr: 0.9,
-        detailAoStr: 0.34,
-        sheen: 0.62,
+        pomScale: 0.009,
+        detailNormalStr: 1.05,
+        macroNormalStr: 0.88,
+        detailAoStr: 0.24,
+        sheen: 0.66,
         sheenColor: new THREE.Color(0xfff7ec),
         hasFringe: false,
         isShaped: true
@@ -516,10 +516,10 @@
         depth: 3.0,
         thickness: 0.042,
         detailRepeat: [5.0, 3.3],
-        pomScale: 0.004,
-        detailNormalStr: 0.58,
-        macroNormalStr: 0.55,
-        detailAoStr: 0.14,
+        pomScale: 0.0028,
+        detailNormalStr: 0.52,
+        macroNormalStr: 0.52,
+        detailAoStr: 0.11,
         sheen: 1.0,
         sheenColor: new THREE.Color(0x7ac4ff),
         hasFringe: false,
@@ -540,11 +540,11 @@
         depth: 3.0,
         thickness: 0.115,
         detailRepeat: [4.2, 2.8],
-        pomScale: 0.016,
-        detailNormalStr: 1.25,
-        macroNormalStr: 1.0,
-        detailAoStr: 0.34,
-        sheen: 0.52,
+        pomScale: 0.009,
+        detailNormalStr: 1.05,
+        macroNormalStr: 0.96,
+        detailAoStr: 0.24,
+        sheen: 0.56,
         sheenColor: new THREE.Color(0xffebd0),
         hasFringe: false,
         isShaped: false
@@ -563,11 +563,11 @@
         depth: 3.0,
         thickness: 0.046,
         detailRepeat: [5.5, 3.7],
-        pomScale: 0.010,
-        detailNormalStr: 1.15,
-        macroNormalStr: 0.65,
-        detailAoStr: 0.30,
-        sheen: 0.45,
+        pomScale: 0.006,
+        detailNormalStr: 0.98,
+        macroNormalStr: 0.62,
+        detailAoStr: 0.22,
+        sheen: 0.48,
         sheenColor: new THREE.Color(0xffe0be),
         hasFringe: true,
         isShaped: false
@@ -853,16 +853,16 @@
       varying vec3 vGeomNormal;
       varying float vMacroH;
 
-      // Steep Parallax Occlusion Mapping over seamless micro-detail heightfield
-      // Produces genuine 3D volumetric wool nub / weave knot depth in macro zoom with ZERO spikes!
-      vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth) {
-        if (pomDepth <= 0.0005) return baseDetailUv;
+      // 16-Step Offset-Limited Steep Parallax Occlusion Mapping (zero grazing smear or slice banding!)
+      vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost) {
+        if (pomDepth <= 0.0004) return baseDetailUv;
 
         // Tangent space of horizontal rug plane: T=(1,0,0), B=(0,0,-1), N=(0,1,0)
-        vec3 Vts = normalize(vec3(viewDirWorld.x, -viewDirWorld.z, max(viewDirWorld.y, 0.22)));
-        const int STEPS = 8;
-        float layerDepth = 1.0 / float(STEPS);
-        vec2 deltaUv = (Vts.xy / Vts.z) * pomDepth * uDetailRepeat * 0.25 / float(STEPS);
+        // Offset limiting (+0.48 on z) prevents grazing-angle stretching artifacts!
+        vec3 Vts = normalize(vec3(viewDirWorld.x, -viewDirWorld.z, max(viewDirWorld.y, 0.12)));
+        float numSteps = mix(8.0, 16.0, closeBoost);
+        float layerDepth = 1.0 / numSteps;
+        vec2 deltaUv = (Vts.xy / (Vts.z + 0.48)) * pomDepth * uDetailRepeat * 0.28 / numSteps;
 
         vec2 currUv = baseDetailUv;
         float currLayer = 0.0;
@@ -872,8 +872,8 @@
         float prevHeight = currHeight;
         float prevLayer = currLayer;
 
-        for (int i = 0; i < STEPS; i++) {
-          if (currLayer >= currHeight) break;
+        for (int i = 0; i < 16; i++) {
+          if (float(i) >= numSteps || currLayer >= currHeight) break;
           prevUv = currUv;
           prevHeight = currHeight;
           prevLayer = currLayer;
@@ -882,11 +882,25 @@
           currLayer += layerDepth;
         }
 
-        // Smooth linear interpolation between last two steps eliminates any stepping bands!
         float afterD = currHeight - currLayer;
         float beforeD = prevHeight - prevLayer;
         float weight = clamp(afterD / (afterD - beforeD + 0.0001), 0.0, 1.0);
         return mix(currUv, prevUv, weight);
+      }
+
+      // 4-Step Directional Micro Self-Shadowing: each tiny wool tuft casts a soft sunlit shadow onto its neighbor!
+      float pomMicroShadow(vec2 detailUv, float startH, vec3 lightDirWorld, float pomDepth) {
+        if (pomDepth <= 0.001 || lightDirWorld.y <= 0.08) return 1.0;
+        vec3 Lts = normalize(vec3(lightDirWorld.x, -lightDirWorld.z, max(lightDirWorld.y, 0.25)));
+        vec2 stepUv = (Lts.xy / (Lts.z + 0.45)) * pomDepth * uDetailRepeat * 0.22 / 4.0;
+        float maxOcc = 0.0;
+        for (int i = 1; i <= 4; i++) {
+          float fi = float(i) * 0.25;
+          float sampleH = texture2D(uDetailHeight, detailUv + stepUv * float(i)).r;
+          float diff = (sampleH - startH) - fi * 0.28;
+          maxOcc = max(maxOcc, diff * (1.2 - fi * 0.6));
+        }
+        return clamp(1.0 - maxOcc * 1.15, 0.58, 1.0);
       }
 
       void main() {
@@ -901,56 +915,54 @@
         vec3 L = normalize(uLightDir);
         vec3 H = normalize(L + V);
 
-        // Smooth close-up boost: stays clean from far away, unlocks crisp 5K micro wool/weave fiber clarity in Macro!
         float closeBoost = smoothstep(5.4, 2.0, camDist);
 
-        // 1. Parallax Occlusion Mapped Micro-Detail UV (real 3D wool puffs / knots depth!)
+        // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV
         vec2 rawDetailUv = vUv * uDetailRepeat;
-        vec2 detailUv = parallaxDetailUv(rawDetailUv, V, uPomScale * uReliefMult);
+        float effPom = uPomScale * uReliefMult;
+        vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost);
         vec3 detailMapN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
         float detailH = texture2D(uDetailHeight, detailUv).r;
 
-        // Break up base albedo bilinear blur along crisp individual wool puff / weave knot boundaries!
+        // Clean parallax shift without frosted-glass smudge
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        vec2 fiberJitter = detailMapN.xy * 0.0016 * closeBoost * (uMatType < 0.5 ? 1.0 : (uMatType > 1.5 ? 0.7 : 0.25));
-        vec2 albedoUv = clamp(vUv + microShift * 0.8 + fiberJitter, 0.001, 0.999);
-
+        vec2 albedoUv = clamp(vUv + microShift * 0.65, 0.001, 0.999);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
-        // 2. Reoriented 3-Scale Normal Combination:
-        //    Geometric 3D Bevel/Carved Normal + Macro Pattern Normal + Full-Res 1024px Micro Detail Normal!
+        // 2. Reoriented 3-Scale Normal Combination
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
-
-        float nBoost = 0.72 + 0.35 * uReliefMult;
-        float detailWeight = uDetailNormalStr * mix(0.62, 1.38, closeBoost);
+        float nBoost = 0.72 + 0.30 * uReliefMult;
+        float detailWeight = uDetailNormalStr * mix(0.65, 1.18, closeBoost);
         vec3 N = normalize(vec3(
-          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.55 + detailMapN.x * detailWeight * 0.72) * nBoost,
-          max(0.22, vGeomNormal.y),
-          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.55 - detailMapN.y * detailWeight * 0.72) * nBoost
+          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 + detailMapN.x * detailWeight * 0.62) * nBoost,
+          max(0.28, vGeomNormal.y),
+          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 - detailMapN.y * detailWeight * 0.62) * nBoost
         ));
 
-        // Crisp micro cavity shading & tonal yarn fiber variation
-        float aoAmt = uDetailAoStr * mix(0.70, 1.25, closeBoost);
-        float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.42, detailH);
-        float macroAo = mix(0.66, 1.04, smoothstep(0.0, 0.88, vMacroH));
-        float grainAmt = mix(0.05, 0.14, closeBoost) * (uMatType == 1.0 ? 0.45 : 1.0);
-        float grainMod = mix(1.0 - grainAmt, 1.0 + grainAmt, detailH);
-        vec3 albedo = baseColor * grainMod;
+        // Directional micro self-shadow across adjacent wool tufts / woven knots
+        float microShadow = pomMicroShadow(detailUv, detailH, L, effPom * mix(0.5, 1.1, closeBoost));
+
+        // Multi-bounce Warm Wool Scattering in crevices: instead of harsh muddy black/red dots,
+        // deep wool valleys softly bounce warm saturated yarn color like real soft sheep wool!
+        float aoAmt = uDetailAoStr * mix(0.75, 1.15, closeBoost);
+        float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.28, detailH);
+        float macroAo = mix(0.70, 1.03, smoothstep(0.0, 0.85, vMacroH));
+        vec3 bounceTint = mix(pow(max(baseColor, vec3(0.01)), vec3(0.72)), vec3(1.0), detailAo);
+        vec3 softAoColor = mix(baseColor * detailAo, baseColor * bounceTint * (0.72 + 0.28 * detailAo), 0.52);
 
         vec3 col = vec3(0.0);
 
         if (uMatType < 0.5) {
           // === PIPELINE 0: SCULPTED TUFTED WOOL (Cat / Bear / Retro) ===
-          // Soft wrapped wool diffuse (light scatters warmly through wool fibers)
-          float wrapDiff = clamp((dot(N, L) + 0.36) / 1.36, 0.0, 1.0);
-          // Grazing fuzzy wool edge sheen (Charlie-inspired soft rim scattering)
+          float wrapDiff = clamp((dot(N, L) + 0.42) / 1.42, 0.0, 1.0);
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
-          float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff);
+          // Soft plush wool rim fuzz
+          float fuzz = pow(1.0 - ndotv, 2.2) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH);
 
-          vec3 direct = uLightColor * uLightIntensity * wrapDiff;
+          vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
-          col = albedo * (ambient + direct) * detailAo * macroAo;
-          col += uSheenColor * fuzz * 0.22 * (0.45 + 0.55 * length(albedo)) * macroAo;
+          col = softAoColor * (ambient + direct) * macroAo;
+          col += uSheenColor * fuzz * 0.22 * (0.45 + 0.55 * length(baseColor)) * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -959,22 +971,18 @@
           float ndotl = clamp(dot(N, L), 0.0, 1.0);
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
 
-          // Subtle natural velvet nap direction (Hook ready for Baby Step 2 interactive brushing!)
           vec3 napDir = normalize(vec3(0.35, 0.0, 0.93));
           float napShift = dot(normalize(V + L), napDir) * 0.5 + 0.5;
           float velvetFresnel = pow(1.0 - ndotv, 1.85);
-          // Silk velvet: deep rich dark tone head-on, luminous silvery luster at grazing angles!
           float velvetLuster = velvetFresnel * (0.55 + 0.65 * napShift) * uSheen;
-          float velvetDiff = clamp((dot(N, L) + 0.28) / 1.28, 0.0, 1.0);
+          float velvetDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
 
-          vec3 velvetCol = albedo * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * detailAo * macroAo;
-          velvetCol += mix(albedo * 1.4, uSheenColor, 0.55) * velvetLuster * 0.36 * (0.4 + 0.6 * ndotl);
+          vec3 velvetCol = softAoColor * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
+          velvetCol += mix(baseColor * 1.4, uSheenColor, 0.55) * velvetLuster * 0.36 * (0.4 + 0.6 * ndotl);
 
-          // Metallic Brushed Gold Thread (warm GGX-like tight specular glint!)
-          float specPow = 42.0;
-          float goldSpec = pow(ndoth, specPow) * (0.5 + 0.9 * detailH);
+          float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
           vec3 goldTint = vec3(1.0, 0.84, 0.48);
-          vec3 goldCol = albedo * (uAmbientColor * uAmbientIntensity * 0.75 + uLightColor * uLightIntensity * (0.35 + 0.85 * ndotl)) * detailAo * macroAo;
+          vec3 goldCol = baseColor * (uAmbientColor * uAmbientIntensity * 0.75 + uLightColor * uLightIntensity * (0.35 + 0.85 * ndotl)) * detailAo * macroAo;
           goldCol += goldTint * uLightColor * uLightIntensity * goldSpec * 1.15;
           goldCol += goldTint * velvetFresnel * 0.14;
 
@@ -982,15 +990,14 @@
 
         } else {
           // === PIPELINE 2: HAND-KNOTTED PERSIAN WOOL WEAVE ===
-          float wrapDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
+          float wrapDiff = clamp((dot(N, L) + 0.32) / 1.32, 0.0, 1.0);
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
-          // Subtle dry wool luster along horizontal weave knots
           float woolSheen = pow(1.0 - ndotv, 2.8) * uSheen + pow(ndoth, 14.0) * 0.08 * detailH;
 
-          vec3 direct = uLightColor * uLightIntensity * wrapDiff;
+          vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
-          col = albedo * (ambient + direct) * detailAo * macroAo;
+          col = softAoColor * (ambient + direct) * macroAo;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
         }
 
