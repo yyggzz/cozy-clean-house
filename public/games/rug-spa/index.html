@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>地毯深层洗护 3D · Rug Spa — 解压清洁屋</title>
   <meta name="description" content="解压清洁屋 · 分材质 3D PBR 地毯洗护工坊：簇绒雕塑浮雕 + 微距无缝羊毛绒粒、Art Deco 丝绒金线分区反光、手工波斯编织毛结。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧶</text></svg>" />
   <link rel="stylesheet" href="../../assets/theme.css" />
   <style>
     body {
@@ -169,6 +170,8 @@
 
     .control-group {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       align-items: center;
       gap: 5px;
       padding: 5px;
@@ -404,6 +407,7 @@
         <button class="mini-btn active" data-cam="front" type="button">📐 正视立体</button>
         <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
         <button class="mini-btn" data-cam="macro" type="button">🔍 材质微距</button>
+        <button class="mini-btn" data-cam="edge" type="button">🪡 锁边特写</button>
       </div>
 
       <div class="control-group" role="group" aria-label="工坊光照">
@@ -431,7 +435,7 @@
     </div>
 
     <div class="bottom-dock">
-      <div class="gesture-hint">🔍 点「材质微距」对比三种材质：软糯羊毛粒（橘猫/小熊/波普）· 蓝绒闪金线（Art Deco）· 手工织结（波斯）</div>
+      <div class="gesture-hint">🪡 点「锁边特写」近看真 3D 多部件立体锁边毛线环 + 内凹防滑帆布底衬 + 贴地闭塞光影</div>
       <div class="rug-dock" id="rugDock"></div>
     </div>
   </div>
@@ -451,13 +455,19 @@
       persian: { height: '../../assets/textures/detail/persian_height.webp', normal: '../../assets/textures/detail/persian_normal.webp' }
     };
 
+    const OVERLOCK_SPEC = {
+      albedo: '../../assets/textures/detail/overlock_albedo.webp',
+      height: '../../assets/textures/detail/overlock_height.webp',
+      normal: '../../assets/textures/detail/overlock_normal.webp'
+    };
+
     const RUGS = [
       {
         id: 'cat',
         name: '治愈橘猫簇绒毯',
         short: '橘猫簇绒',
-        materialTag: '簇绒管线 · 雕塑厚垫',
-        desc: '真 3D 雕刻厚垫 + 8 步微距视差羊毛绒粒：橘猫与龟背竹真实凸起，凑近看是紧实软糯的羊毛小团颗粒与修剪凹槽。',
+        materialTag: '簇绒管线 · 3D 立体锁边',
+        desc: '真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/cat_albedo.webp',
@@ -466,9 +476,13 @@
         width: 4.5,
         depth: 3.0,
         thickness: 0.082,
-        cornerRadius: 0.048,
-        bevelWidth: 0.034,
+        cornerRadius: 0.052,
+        bevelWidth: 0.042,
         edgeFuzz: 0.0014,
+        bindingRadius: 0.044,
+        bindingStitchFreq: 1.48,
+        bindingOrganic: 0.011,
+        stitchBump: 0.0042,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -477,26 +491,32 @@
         sheen: 0.62,
         sheenColor: new THREE.Color(0xfff5e4),
         hasFringe: false,
-        isShaped: false
+        isShaped: false,
+        edgeLookAt: [1.85, 0.03, 1.15]
       },
       {
         id: 'bear',
         name: '发芽小熊异形毯',
         short: '发芽小熊',
-        materialTag: '簇绒管线 · 3D 异形',
-        desc: '真正的不规则轮廓 3D 异形厚绒毯！圆润自然的小熊轮廓与嫩芽立体隆起，底边紧实落地、焦糖绒色饱满。',
+        materialTag: '簇绒管线 · 3D 异形锁边',
+        desc: '沿小熊与嫩芽真实轮廓扫描生成的 3D 立体包边毛线环 + 隐藏帆布底衬：耳朵与圆脸边缘全程焦糖毛线密实拷边。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/bear_albedo.webp',
         normal: '../../assets/textures/rugs/bear_normal.webp',
         alpha: '../../assets/textures/rugs/bear_alpha.webp',
         height: '../../assets/textures/rugs/bear_height.webp',
+        contourUrl: '../../assets/textures/rugs/bear_contour.json',
         width: 3.9,
         depth: 3.9,
         thickness: 0.082,
         cornerRadius: 0.0,
         bevelWidth: 0.032,
         edgeFuzz: 0.05,
+        bindingRadius: 0.040,
+        bindingStitchFreq: 1.56,
+        bindingOrganic: 0.004,
+        stitchBump: 0.0038,
         detailRepeat: [3.6, 3.6],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -505,14 +525,15 @@
         sheen: 0.64,
         sheenColor: new THREE.Color(0xfff7ec),
         hasFringe: false,
-        isShaped: true
+        isShaped: true,
+        edgeLookAt: [0.92, 0.03, 0.92]
       },
       {
         id: 'artdeco',
         name: 'Art Deco 蓝金丝绒毯',
         short: '午夜蓝丝绒',
-        materialTag: '丝绒管线 · 闪金分区',
-        desc: '真丝天鹅绒 + 金线金属反光分离遮罩！裁去白边并做精致圆角包边，扫光时蓝绒柔润、金线流光。',
+        materialTag: '丝绒管线 · 精工滚边',
+        desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。',
         pipeline: 'velvet',
         matType: 1,
         albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
@@ -521,9 +542,13 @@
         width: 4.5,
         depth: 3.0,
         thickness: 0.038,
-        cornerRadius: 0.022,
-        bevelWidth: 0.018,
+        cornerRadius: 0.024,
+        bevelWidth: 0.024,
         edgeFuzz: 0.0005,
+        bindingRadius: 0.021,
+        bindingStitchFreq: 2.55,
+        bindingOrganic: 0.004,
+        stitchBump: 0.0018,
         detailRepeat: [5.0, 3.3],
         pomScale: 0.0028,
         detailNormalStr: 0.52,
@@ -532,14 +557,15 @@
         sheen: 1.0,
         sheenColor: new THREE.Color(0x7ac4ff),
         hasFringe: false,
-        isShaped: false
+        isShaped: false,
+        edgeLookAt: [1.85, 0.02, 1.15]
       },
       {
         id: 'retro',
         name: '复古波普波浪格毯',
         short: '波普波浪格',
-        materialTag: '簇绒管线 · 剪花厚垫',
-        desc: '厚实雕塑剪花簇绒：圆润紧实的包边侧面 + 自然贴地软影，波浪色块之间带手工剪花立体凹槽。',
+        materialTag: '簇绒管线 · 配色锁边',
+        desc: '厚实雕塑剪花簇绒 + 分段随色 3D 粗羊毛锁边：每段毛线环自动衔接边缘波浪色块，底部内卷贴地自然成影。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/retro_albedo.webp',
@@ -548,9 +574,13 @@
         width: 4.5,
         depth: 3.0,
         thickness: 0.085,
-        cornerRadius: 0.048,
-        bevelWidth: 0.034,
+        cornerRadius: 0.052,
+        bevelWidth: 0.042,
         edgeFuzz: 0.0014,
+        bindingRadius: 0.044,
+        bindingStitchFreq: 1.48,
+        bindingOrganic: 0.011,
+        stitchBump: 0.0042,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -559,24 +589,29 @@
         sheen: 0.56,
         sheenColor: new THREE.Color(0xffebd0),
         hasFringe: false,
-        isShaped: false
+        isShaped: false,
+        edgeLookAt: [1.85, 0.03, 1.15]
       },
       {
         id: 'persian',
         name: '红蓝宝石波斯绒毯',
         short: '波斯宝石毯',
-        materialTag: '波斯管线 · 手工织结',
-        desc: '紧实薄绒手工打结织毯：高清微距经纬织结 + 实拍级手工打结棉线流苏，自然垂落于石砖地面。',
+        materialTag: '波斯管线 · 手工包边流苏',
+        desc: '紧实薄绒手工打结织毯：长边配纤细暗红手工缠绕锁边，短边下摆自然伸出实拍级打结棉线流苏。',
         pipeline: 'persian',
         matType: 2,
         albedo: '../../assets/textures/rugs/persian_albedo.webp',
         normal: '../../assets/textures/rugs/persian_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.04,
-        cornerRadius: 0.012,
-        bevelWidth: 0.018,
+        thickness: 0.042,
+        cornerRadius: 0.014,
+        bevelWidth: 0.022,
         edgeFuzz: 0.0005,
+        bindingRadius: 0.020,
+        bindingStitchFreq: 2.35,
+        bindingOrganic: 0.007,
+        stitchBump: 0.0018,
         detailRepeat: [5.5, 3.7],
         pomScale: 0.006,
         detailNormalStr: 0.98,
@@ -585,7 +620,8 @@
         sheen: 0.48,
         sheenColor: new THREE.Color(0xffe0be),
         hasFringe: true,
-        isShaped: false
+        isShaped: false,
+        edgeLookAt: [2.05, 0.02, 1.12]
       }
     ];
 
@@ -901,24 +937,26 @@
         if (uIsShaped > 0.5) {
           float h = texture2D(uHeightMap, uv).r;
           edgeT = smoothstep(0.0, 0.52, h);
-          return h;
+          // Lift outer perimeter safely inside the 3D swept whipstitch collar while preserving 100% of carved interior relief!
+          return max(h, 0.62 * smoothstep(0.02, 0.32, h));
         }
-        // On our true rounded-corner 3D geometry, uv=0..1 maps directly to the exact rounded perimeter!
+        // Top pile pillows smoothly into the inner shoulder of the separate 3D whipstitch binding collar (ZERO vertical stretched cliff!)
         float sdf = sdRoundedRug(uv);
         float t = clamp(-sdf / max(uBevelWidth, 0.005), 0.0, 1.0);
         edgeT = t;
         float inv = 1.0 - t;
-        float pillowBevel = sqrt(max(0.0, 1.0 - inv * inv));
+        float shoulderCurve = sqrt(max(0.0, 1.0 - inv * inv));
+        float topEdgeProfile = mix(0.64, 1.0, shoulderCurve);
 
         float innerRelief = 1.0;
         if (uHasHeightMap > 0.5) {
           float hm = texture2D(uHeightMap, uv).r;
-          innerRelief = mix(1.0, clamp(hm / 0.92, 0.56, 1.0), smoothstep(0.22, 0.85, t));
+          innerRelief = mix(1.0, clamp(hm / 0.92, 0.56, 1.0), smoothstep(0.18, 0.80, t));
         } else if (uMatType > 1.5) {
-          float wave = (sin(uv.x * 16.0 + uv.y * 9.0) * 0.055 + cos(uv.x * 23.0 - uv.y * 14.0) * 0.035) * pillowBevel;
+          float wave = (sin(uv.x * 16.0 + uv.y * 9.0) * 0.055 + cos(uv.x * 23.0 - uv.y * 14.0) * 0.035) * shoulderCurve;
           innerRelief = clamp(1.0 + wave, 0.88, 1.08);
         }
-        return pillowBevel * innerRelief;
+        return topEdgeProfile * innerRelief;
       }
 
       void main() {
@@ -936,8 +974,8 @@
         float hU = sampleRugHeight(uv + vec2(0.0, eps.y), tmp);
 
         float disp = uThickness * uReliefMult;
-        float dHx = (hR - hL) * disp * 26.0;
-        float dHz = (hU - hD) * disp * 26.0;
+        float dHx = (hR - hL) * disp * 24.0;
+        float dHz = (hU - hD) * disp * 24.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
 
         vec3 pos = position;
@@ -1034,11 +1072,10 @@
       void main() {
         vec2 rawDetailUv = vUv * uDetailRepeat;
 
-        // Rectangular rugs use true smooth MSAA 3D rounded-corner geometry (ZERO discard sawtooth!);
-        // Shaped bear rug uses crisp smooth alpha cutout with zero wobbly distortion.
+        // Shaped bear rug tucks its alpha boundary cleanly INSIDE the 3D swept whipstitch collar (zero jagged cutout edge visible!)
         if (uIsShaped > 0.5) {
           float a = texture2D(uAlpha, vUv).r;
-          if (a < 0.48) discard;
+          if (a < 0.55) discard;
         }
 
         vec3 camVec = cameraPosition - vWorldPos;
@@ -1047,27 +1084,17 @@
         vec3 L = normalize(uLightDir);
         vec3 H = normalize(L + V);
 
-        float closeBoost = smoothstep(5.4, 2.0, camDist);
+        float closeBoost = smoothstep(5.4, 1.6, camDist);
 
-        // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV (top) + Triplanar Side-Wall UV (eliminates vertical barcode stretching on rolled edge!)
+        // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV
         float effPom = uPomScale * uReliefMult;
         vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost);
-        vec3 topDetailN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
-        float topDetailH = texture2D(uDetailHeight, detailUv).r;
-
-        float sideWallFactor = smoothstep(0.62, 0.12, vEdgeT);
-        vec2 sideUv = vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y * 1.55) * 1.55;
-        vec3 sideDetailN = texture2D(uDetailNormal, sideUv).rgb * 2.0 - 1.0;
-        float sideDetailH = texture2D(uDetailHeight, sideUv).r;
-
-        vec3 detailMapN = mix(topDetailN, sideDetailN, sideWallFactor * 0.85);
-        float detailH = mix(topDetailH, sideDetailH, sideWallFactor * 0.85);
+        vec3 detailMapN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
+        float detailH = texture2D(uDetailHeight, detailUv).r;
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        float edgeSafe = smoothstep(0.08, 0.50, vEdgeT);
-        // Pull side-wall albedo slightly inward from the outer stretched rim so wool border color stays crisp and solid!
-        vec2 inwardUv = mix(vec2(0.5), vUv, 1.0 - sideWallFactor * 0.012);
-        vec2 albedoUv = clamp(inwardUv + microShift * 0.65 * edgeSafe, 0.004, 0.996);
+        float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
+        vec2 albedoUv = clamp(vUv + microShift * 0.65 * edgeSafe, 0.004, 0.996);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
         // 2. Reoriented 3-Scale Normal Combination
@@ -1076,23 +1103,22 @@
         float detailWeight = uDetailNormalStr * mix(0.65, 1.18, closeBoost);
         vec3 N = normalize(vec3(
           vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 * edgeSafe + detailMapN.x * detailWeight * 0.65) * nBoost,
-          max(0.18, vGeomNormal.y),
+          max(0.22, vGeomNormal.y),
           vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 * edgeSafe - detailMapN.y * detailWeight * 0.65) * nBoost
         ));
 
-        float microShadow = pomMicroShadow(detailUv, topDetailH, L, effPom * mix(0.5, 1.1, closeBoost) * edgeSafe);
+        float microShadow = pomMicroShadow(detailUv, detailH, L, effPom * mix(0.5, 1.1, closeBoost) * edgeSafe);
 
-        // Multi-bounce Warm Wool Scattering + Crisp Dark Tucked Base Seam
+        // Multi-bounce Warm Wool Scattering + Cozy Inner Binding Seam Crease AO
         float aoAmt = uDetailAoStr * mix(0.75, 1.15, closeBoost);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.28, detailH);
-        float sideWallAo = mix(0.32, 1.02, smoothstep(0.0, 0.42, vEdgeT));
+        float innerSeamAo = mix(0.76, 1.01, smoothstep(0.0, 0.55, vEdgeT));
         float carveAo = mix(0.78, 1.02, smoothstep(0.25, 0.92, vMacroH));
-        float macroAo = sideWallAo * carveAo;
+        float macroAo = innerSeamAo * carveAo;
         vec3 bounceTint = mix(pow(max(baseColor, vec3(0.01)), vec3(0.72)), vec3(1.0), detailAo);
         vec3 softAoColor = mix(baseColor * detailAo, baseColor * bounceTint * (0.72 + 0.28 * detailAo), 0.52);
 
-        // Suppress grazing white fuzz on the lower rolled side wall so edges never look bleached/washed-out!
-        float topSurfaceMask = smoothstep(0.28, 0.88, vEdgeT);
+        float topSurfaceMask = smoothstep(0.15, 0.70, vEdgeT);
 
         vec3 col = vec3(0.0);
 
@@ -1142,6 +1168,157 @@
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           col = softAoColor * (ambient + direct) * macroAo;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
+        }
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `;
+
+    // =========================================================
+    // 5B. DEDICATED 3D SWEPT OVERLOCK / WHIPSTITCH BINDING COLLAR SHADER
+    //     - True 3D undercut cross-section (curls underneath into floor shadow!)
+    //     - Real Nano Banana photographed 3-ply twisted wool whipstitch maps
+    //     - Real 3D yarn-coil vertex micro-displacement along silhouette
+    //     - Per-millimeter color matching from rug's own border albedo
+    // =========================================================
+    const BINDING_VERT = /* glsl */ `
+      attribute float aProfileY;
+      attribute vec3 aTangent;
+      attribute vec2 aRugUv;
+
+      uniform sampler2D uOverlockHeight;
+      uniform float uThickness;
+      uniform float uReliefMult;
+      uniform float uStitchBump;
+
+      varying vec2 vUv;
+      varying vec2 vRugUv;
+      varying vec3 vWorldPos;
+      varying vec3 vGeomNormal;
+      varying vec3 vTangent;
+      varying float vProfileY;
+
+      void main() {
+        vUv = uv;
+        vRugUv = aRugUv;
+        vProfileY = aProfileY;
+
+        // Track relief slider smoothly in height while updating analytical profile normals via inverse-transpose!
+        vec3 basePos = vec3(position.x, 0.0012 + aProfileY * uThickness * uReliefMult, position.z);
+        vec3 geomN = normalize(vec3(normal.x * uReliefMult, normal.y, normal.z * uReliefMult));
+
+        // Real 3D yarn-coil silhouette micro-displacement on the visible outer belly & top shoulder
+        float oh = texture2D(uOverlockHeight, uv).r;
+        float bumpMask = smoothstep(0.03, 0.22, uv.y) * smoothstep(0.95, 0.78, uv.y);
+        vec3 pos = basePos + geomN * ((oh - 0.44) * uStitchBump * bumpMask);
+        pos.y = max(0.0012, pos.y);
+
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+        vWorldPos = worldPos.xyz;
+        vGeomNormal = normalize(mat3(modelMatrix) * geomN);
+        vTangent = normalize(mat3(modelMatrix) * aTangent);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `;
+
+    const BINDING_FRAG = /* glsl */ `
+      uniform sampler2D uAlbedo;
+      uniform sampler2D uOverlockAlbedo;
+      uniform sampler2D uOverlockHeight;
+      uniform sampler2D uOverlockNormal;
+
+      uniform float uMatType;
+      uniform float uSheen;
+      uniform vec3 uSheenColor;
+
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform float uLightIntensity;
+      uniform vec3 uAmbientColor;
+      uniform float uAmbientIntensity;
+
+      varying vec2 vUv;
+      varying vec2 vRugUv;
+      varying vec3 vWorldPos;
+      varying vec3 vGeomNormal;
+      varying vec3 vTangent;
+      varying float vProfileY;
+
+      void main() {
+        vec3 L = normalize(uLightDir);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 H = normalize(L + V);
+
+        // Sample the rug's authentic interior border color at this exact perimeter station
+        vec3 borderColor = texture2D(uAlbedo, clamp(vRugUv, 0.012, 0.988)).rgb;
+        // Tightly twisted whipstitch yarn reads ~6% denser & warmer than flat cut-pile tips
+        vec3 yarnBase = pow(max(borderColor, vec3(0.005)), vec3(1.05)) * 0.96;
+
+        // Sample real Nano Banana 3-ply twisted merino wool overlock maps
+        float yarnGrain = texture2D(uOverlockAlbedo, vUv).r;
+        float stitchH   = texture2D(uOverlockHeight, vUv).r;
+        vec3  stitchN   = texture2D(uOverlockNormal, vUv).rgb * 2.0 - 1.0;
+
+        // Exact orthonormal TBN frame wrapped continuously around the 3D collar
+        vec3 N0 = normalize(vGeomNormal);
+        vec3 T  = normalize(vTangent - N0 * dot(vTangent, N0));
+        vec3 B  = normalize(cross(N0, T));
+
+        float normStr = uMatType < 0.5 ? 1.28 : (uMatType < 1.5 ? 0.62 : 0.96);
+        vec3 N = normalize(T * (stitchN.x * normStr) + B * (stitchN.y * normStr) + N0);
+
+        // Multi-bounce warm yarn scattering inside deep whipstitch valleys (never muddy gray!)
+        float coilAo = mix(0.46, 1.08, stitchH);
+        float fiberMix = mix(0.68, 1.06, yarnGrain);
+        vec3 valleyTint = mix(pow(max(yarnBase, vec3(0.008)), vec3(0.76)), vec3(1.0), stitchH);
+        vec3 yarnAlbedo = mix(yarnBase * coilAo, yarnBase * valleyTint * (0.58 + 0.42 * coilAo), 0.52) * fiberMix;
+
+        // Real 3D Undercut Ground Occlusion + Directional Horizon Self-Shadowing!
+        // Lower belly curls UNDERNEATH (N0.y < 0), naturally dropping into crisp grounded shadow even on sun-facing sides!
+        float geomNdotL = dot(N0, L);
+        float horizonShadow = smoothstep(-0.34, 0.24, geomNdotL);
+        float undercutOcc = mix(0.22, 1.0, smoothstep(-0.62, 0.36, N0.y));
+        float floorProximity = mix(0.40, 1.0, smoothstep(0.0, 0.24, vUv.y));
+        float innerSeamCrease = mix(1.0, 0.66, smoothstep(0.76, 0.95, vUv.y));
+        float totalOcc = undercutOcc * floorProximity * innerSeamCrease;
+
+        float ndotv = clamp(dot(N, V), 0.0, 1.0);
+        float ndoth = clamp(dot(N, H), 0.0, 1.0);
+        float upperShoulderMask = smoothstep(0.32, 0.78, vUv.y);
+
+        vec3 col = vec3(0.0);
+
+        if (uMatType < 0.5) {
+          // Chunky hand-whipstitched merino wool collar (Cat / Bear / Retro)
+          float wrapDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0) * horizonShadow;
+          float woolFuzz = pow(1.0 - ndotv, 2.5) * uSheen * (0.42 + 0.58 * stitchH) * upperShoulderMask * (0.35 + 0.65 * horizonShadow);
+          vec3 direct = uLightColor * uLightIntensity * wrapDiff;
+          vec3 ambient = uAmbientColor * uAmbientIntensity;
+          // Subtle warm stone floor bounce light on the lower undercut curve
+          vec3 floorBounce = vec3(0.95, 0.90, 0.82) * uAmbientIntensity * 0.16 * smoothstep(0.2, -0.7, N0.y) * smoothstep(0.0, 0.18, vUv.y);
+          col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc) + floorBounce);
+          col += uSheenColor * woolFuzz * 0.17 * (0.45 + 0.55 * length(yarnBase)) * totalOcc;
+        } else if (uMatType < 1.5) {
+          // Sleek tailored silk-serged cord piping (Art Deco Velvet)
+          float diff = clamp((dot(N, L) + 0.24) / 1.24, 0.0, 1.0) * horizonShadow;
+          float silkSpec = pow(ndoth, 28.0) * (0.45 + 0.55 * stitchH) * horizonShadow * upperShoulderMask;
+          float silkFresnel = pow(1.0 - ndotv, 2.0) * upperShoulderMask * uSheen;
+          vec3 direct = uLightColor * uLightIntensity * diff;
+          vec3 ambient = uAmbientColor * uAmbientIntensity * 0.92;
+          col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc));
+          col += mix(yarnBase * 1.6, uSheenColor, 0.55) * silkFresnel * 0.28 * totalOcc;
+          col += uLightColor * uLightIntensity * silkSpec * 0.24 * totalOcc;
+        } else {
+          // Slim traditional hand-overcast Persian wool selvedge
+          float wrapDiff = clamp((dot(N, L) + 0.26) / 1.26, 0.0, 1.0) * horizonShadow;
+          float woolSpec = pow(ndoth, 16.0) * 0.09 * stitchH * horizonShadow * upperShoulderMask;
+          float woolRim = pow(1.0 - ndotv, 2.7) * uSheen * upperShoulderMask * 0.14;
+          vec3 direct = uLightColor * uLightIntensity * wrapDiff;
+          vec3 ambient = uAmbientColor * uAmbientIntensity;
+          col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc));
+          col += (uSheenColor * woolRim + uLightColor * uLightIntensity * woolSpec) * totalOcc;
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -1272,7 +1449,7 @@
         geo.computeVertexNormals();
 
         const fringeMesh = new THREE.Mesh(geo, fringeMat);
-        fringeMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.055), 0, 0);
+        fringeMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.032), 0, 0);
         fringeMesh.receiveShadow = true;
         group.add(fringeMesh);
 
@@ -1283,10 +1460,378 @@
           for (let i = 0; i < uv.count; i++) uv.setX(i, 1.0 - uv.getX(i));
         }
         const sMesh = new THREE.Mesh(sGeo, shadowMat);
-        sMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.055), 0.0014, 0.007);
+        sMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.032), 0.0014, 0.007);
         group.add(sMesh);
       }
       return group;
+    }
+
+    // =========================================================
+    // 6B. MULTI-PART 3D CARPET EDGE BUILDERS
+    //     1) Unified Organic Contour (Rectangular Rounded & Bear Die-Cut)
+    //     2) True 3D Undercut Whipstitch Binding Collar (19-ring D-profile)
+    //     3) Recessed Dark Woven Anti-Slip Canvas Backing Plate
+    // =========================================================
+    function organicEdgeDisplacement(x, z, amp) {
+      if (!amp) return 0;
+      return amp * (
+        0.52 * Math.sin(x * 2.15 + z * 1.45 + 0.4) +
+        0.30 * Math.cos(x * 4.30 - z * 3.10 + 1.1) +
+        0.18 * Math.sin(x * 7.80 + z * 6.20 - 0.7)
+      );
+    }
+
+    function organicHeightScale(x, z, amp) {
+      if (!amp) return 1.0;
+      return 1.0 + amp * 2.5 * (
+        0.6 * Math.sin(x * 2.7 - z * 1.9 + 0.8) +
+        0.4 * Math.cos(x * 5.4 + z * 4.1)
+      );
+    }
+
+    function buildCanvasBackingMaterial() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#2d2823';
+      g.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 4) {
+        for (let x = 0; x < 64; x += 4) {
+          const alt = ((x + y) >> 2) & 1;
+          g.fillStyle = alt ? '#3a342e' : '#231f1b';
+          g.fillRect(x, y, 3, 3);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(36, 36);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.96,
+        metalness: 0.0
+      });
+    }
+    const backingMaterial = buildCanvasBackingMaterial();
+
+    function resampleClosedLoop(rawPts, count) {
+      const n = rawPts.length;
+      const cum = [0];
+      for (let i = 0; i < n; i++) {
+        const a = rawPts[i];
+        const b = rawPts[(i + 1) % n];
+        cum.push(cum[i] + Math.hypot(b.x - a.x, b.z - a.z));
+      }
+      const total = cum[n];
+      const out = [];
+      let seg = 0;
+      for (let k = 0; k < count; k++) {
+        const s = (k / count) * total;
+        while (seg < n - 1 && cum[seg + 1] < s) seg++;
+        const len = Math.max(1e-7, cum[seg + 1] - cum[seg]);
+        const t = (s - cum[seg]) / len;
+        const a = rawPts[seg];
+        const b = rawPts[(seg + 1) % n];
+        out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+      }
+      return out;
+    }
+
+    function buildRugContour(rug, bearContourUVs) {
+      let pts;
+      if (rug.isShaped && bearContourUVs) {
+        const raw = bearContourUVs.map(([u, v]) => ({
+          x: (u - 0.5) * rug.width,
+          z: (0.5 - v) * rug.depth
+        }));
+        pts = resampleClosedLoop(raw, 520);
+      } else {
+        // Exact CCW rounded-rectangle perimeter in XZ (+X right, +Z down toward camera)
+        const hx = rug.width * 0.5;
+        const hz = rug.depth * 0.5;
+        const cr = Math.max(0.015, rug.cornerRadius * rug.depth);
+        const ix = hx - cr;
+        const iz = hz - cr;
+        const raw = [];
+        const arcSteps = 22;
+        const lineStepsX = 130;
+        const lineStepsZ = 88;
+        // 1. Bottom edge: left -> right (z = +hz)
+        for (let i = 0; i < lineStepsX; i++) raw.push({ x: -ix + (2 * ix * i) / lineStepsX, z: hz });
+        // 2. Bottom-right corner: angle PI/2 -> 0
+        for (let i = 0; i < arcSteps; i++) {
+          const a = Math.PI * 0.5 * (1 - i / arcSteps);
+          raw.push({ x: ix + Math.cos(a) * cr, z: iz + Math.sin(a) * cr });
+        }
+        // 3. Right edge: bottom -> top (x = +hx)
+        for (let i = 0; i < lineStepsZ; i++) raw.push({ x: hx, z: iz - (2 * iz * i) / lineStepsZ });
+        // 4. Top-right corner: angle 0 -> -PI/2
+        for (let i = 0; i < arcSteps; i++) {
+          const a = -Math.PI * 0.5 * (i / arcSteps);
+          raw.push({ x: ix + Math.cos(a) * cr, z: -iz + Math.sin(a) * cr });
+        }
+        // 5. Top edge: right -> left (z = -hz)
+        for (let i = 0; i < lineStepsX; i++) raw.push({ x: ix - (2 * ix * i) / lineStepsX, z: -hz });
+        // 6. Top-left corner: angle -PI/2 -> -PI
+        for (let i = 0; i < arcSteps; i++) {
+          const a = -Math.PI * 0.5 - Math.PI * 0.5 * (i / arcSteps);
+          raw.push({ x: -ix + Math.cos(a) * cr, z: -iz + Math.sin(a) * cr });
+        }
+        // 7. Left edge: top -> bottom (x = -hx)
+        for (let i = 0; i < lineStepsZ; i++) raw.push({ x: -hx, z: -iz + (2 * iz * i) / lineStepsZ });
+        // 8. Bottom-left corner: angle PI -> PI/2
+        for (let i = 0; i < arcSteps; i++) {
+          const a = Math.PI - Math.PI * 0.5 * (i / arcSteps);
+          raw.push({ x: -ix + Math.cos(a) * cr, z: iz + Math.sin(a) * cr });
+        }
+        pts = resampleClosedLoop(raw, 640);
+      }
+
+      // Verify outward normal winding using centroid dot test (guarantees out = (-tz, tx) points strictly outward!)
+      const n = pts.length;
+      let cx = 0, cz = 0;
+      for (const p of pts) { cx += p.x; cz += p.z; }
+      cx /= n; cz /= n;
+      let dotCheck = 0;
+      for (let i = 0; i < n; i++) {
+        const prev = pts[(i - 1 + n) % n];
+        const next = pts[(i + 1) % n];
+        const tx = next.x - prev.x;
+        const tz = next.z - prev.z;
+        dotCheck += (pts[i].x - cx) * (-tz) + (pts[i].z - cz) * tx;
+      }
+      if (dotCheck < 0) pts.reverse();
+
+      // Apply gentle organic hand-tufted textile wave along outward normal (breaks laser-straight ruler edges!)
+      if (rug.bindingOrganic > 0) {
+        const displaced = pts.map((p, i) => {
+          const prev = pts[(i - 1 + n) % n];
+          const next = pts[(i + 1) % n];
+          const tx = next.x - prev.x;
+          const tz = next.z - prev.z;
+          const len = Math.hypot(tx, tz) || 1;
+          const ox = -tz / len;
+          const oz = tx / len;
+          const d = organicEdgeDisplacement(p.x, p.z, rug.bindingOrganic);
+          return { x: p.x + ox * d, z: p.z + oz * d };
+        });
+        pts = displaced;
+      }
+
+      // Compute smooth tangents, outward normals, curvature & cumulative arc length
+      const stations = [];
+      let acc = 0;
+      for (let i = 0; i < n; i++) {
+        const prev = pts[(i - 1 + n) % n];
+        const next = pts[(i + 1) % n];
+        const tx = next.x - prev.x;
+        const tz = next.z - prev.z;
+        const tLen = Math.hypot(tx, tz) || 1;
+        const utx = tx / tLen;
+        const utz = tz / tLen;
+        const ox = -utz;
+        const oz = utx;
+        if (i > 0) {
+          acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+        }
+        stations.push({ x: pts[i].x, z: pts[i].z, tx: utx, tz: utz, ox, oz, arcLen: acc });
+      }
+      const totalArcLen = acc + Math.hypot(pts[0].x - pts[n - 1].x, pts[0].z - pts[n - 1].z);
+
+      // Light normal smoothing pass for concave niches (e.g., bear ears & sprout)
+      if (rug.isShaped) {
+        for (let pass = 0; pass < 2; pass++) {
+          const nextO = stations.map((s, i) => {
+            const p = stations[(i - 1 + n) % n];
+            const q = stations[(i + 1) % n];
+            const ox = s.ox * 0.5 + (p.ox + q.ox) * 0.25;
+            const oz = s.oz * 0.5 + (p.oz + q.oz) * 0.25;
+            const l = Math.hypot(ox, oz) || 1;
+            return [ox / l, oz / l];
+          });
+          for (let i = 0; i < n; i++) {
+            stations[i].ox = nextO[i][0];
+            stations[i].oz = nextO[i][1];
+            stations[i].tx = nextO[i][1];
+            stations[i].tz = -nextO[i][0];
+          }
+        }
+      }
+
+      // Compute local curvature (for concave self-overlap prevention) & interior border albedo UV
+      const insetDist = rug.bindingRadius * (rug.isShaped ? 1.45 : 1.55);
+      for (let i = 0; i < n; i++) {
+        const s = stations[i];
+        const prev = stations[(i - 1 + n) % n];
+        const next = stations[(i + 1) % n];
+        const ds = Math.hypot(next.x - prev.x, next.z - prev.z) || 0.01;
+        // Signed curvature: positive on convex corners, negative on concave valleys
+        const dOx = next.ox - prev.ox;
+        const dOz = next.oz - prev.oz;
+        s.kappa = (dOx * s.tx + dOz * s.tz) / ds;
+
+        const inX = s.x - s.ox * insetDist;
+        const inZ = s.z - s.oz * insetDist;
+        s.rugU = Math.max(0.012, Math.min(0.988, inX / rug.width + 0.5));
+        s.rugV = Math.max(0.012, Math.min(0.988, -inZ / rug.depth + 0.5));
+        s.heightScale = organicHeightScale(s.x, s.z, rug.bindingOrganic);
+        // On Persian rugs, left/right fringe ends have a slimmer woven heading so fringes tuck cleanly underneath
+        s.fringeEndFactor = rug.hasFringe ? Math.max(0, Math.min(1, (Math.abs(s.ox) - 0.55) / 0.35)) : 0;
+      }
+
+      return { stations, totalArcLen };
+    }
+
+    function buildBindingCollarGeometry(rug, contour) {
+      const { stations, totalArcLen } = contour;
+      const N = stations.length;
+
+      // 19-point gravity-settled plump D-shaped whipstitch cross-section:
+      // [radialFrac (of bindingRadius), heightFrac (of thickness), vCoord (0=floor tuck .. 1=inner pile anchor)]
+      const PROFILE = [
+        [-0.78, 0.015, 0.00],
+        [-0.45, 0.025, 0.05],
+        [-0.08, 0.060, 0.11],
+        [ 0.32, 0.125, 0.17],
+        [ 0.66, 0.215, 0.23],
+        [ 0.89, 0.325, 0.29],
+        [ 0.99, 0.445, 0.36],
+        [ 0.98, 0.575, 0.43],
+        [ 0.88, 0.705, 0.50],
+        [ 0.70, 0.825, 0.57],
+        [ 0.44, 0.925, 0.64],
+        [ 0.14, 0.995, 0.70],
+        [-0.16, 1.022, 0.76],
+        [-0.44, 1.002, 0.81],
+        [-0.68, 0.945, 0.86],
+        [-0.88, 0.855, 0.91],
+        [-1.05, 0.740, 0.95],
+        [-1.20, 0.580, 0.98],
+        [-1.32, 0.380, 1.00]
+      ];
+      const M = PROFILE.length;
+
+      // Precompute analytical 2D profile normals in (radial, height) space
+      const profN = PROFILE.map((_, k) => {
+        const k0 = Math.max(0, k - 1);
+        const k1 = Math.min(M - 1, k + 1);
+        const dr = (PROFILE[k1][0] - PROFILE[k0][0]) * rug.bindingRadius;
+        const dy = (PROFILE[k1][1] - PROFILE[k0][1]) * rug.thickness;
+        // Outward normal for bottom->outer->top->inner profile is (+dy, -dr)
+        const len = Math.hypot(dy, dr) || 1;
+        return [dy / len, -dr / len];
+      });
+
+      // Exact integer number of overlock texture tiles around loop -> 100% seamless loop closure!
+      const totalTiles = Math.max(6, Math.round(totalArcLen * rug.bindingStitchFreq));
+
+      const vertCount = (N + 1) * M;
+      const positions = new Float32Array(vertCount * 3);
+      const normals = new Float32Array(vertCount * 3);
+      const tangents = new Float32Array(vertCount * 3);
+      const uvs = new Float32Array(vertCount * 2);
+      const rugUvs = new Float32Array(vertCount * 2);
+      const profileYs = new Float32Array(vertCount);
+
+      let vi = 0;
+      for (let i = 0; i <= N; i++) {
+        const s = stations[i % N];
+        const u = i === N ? totalTiles : (s.arcLen / totalArcLen) * totalTiles;
+        const radScale = 1.0 - s.fringeEndFactor * 0.28;
+        const R = rug.bindingRadius * radScale;
+        const concaveClamp = s.kappa < 0 ? 1.0 / (1.0 + Math.min(2.0, -s.kappa * R * 1.5)) : 1.0;
+
+        for (let k = 0; k < M; k++) {
+          let rFrac = PROFILE[k][0];
+          if (rFrac < 0) rFrac *= concaveClamp;
+          const yFrac = PROFILE[k][1] * s.heightScale * (1.0 - s.fringeEndFactor * 0.14);
+          const v = PROFILE[k][2];
+
+          const px = s.x + s.ox * (rFrac * R);
+          const pz = s.z + s.oz * (rFrac * R);
+          const py = 0.0012 + yFrac * rug.thickness;
+
+          const nr = profN[k][0];
+          const ny = profN[k][1];
+          const nx = s.ox * nr;
+          const nz = s.oz * nr;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+
+          positions[vi * 3]     = px;
+          positions[vi * 3 + 1] = py;
+          positions[vi * 3 + 2] = pz;
+
+          normals[vi * 3]     = nx / nLen;
+          normals[vi * 3 + 1] = ny / nLen;
+          normals[vi * 3 + 2] = nz / nLen;
+
+          tangents[vi * 3]     = s.tx;
+          tangents[vi * 3 + 1] = 0;
+          tangents[vi * 3 + 2] = s.tz;
+
+          uvs[vi * 2]     = u;
+          uvs[vi * 2 + 1] = v;
+
+          rugUvs[vi * 2]     = s.rugU;
+          rugUvs[vi * 2 + 1] = s.rugV;
+
+          profileYs[vi] = yFrac;
+          vi++;
+        }
+      }
+
+      const indices = [];
+      for (let i = 0; i < N; i++) {
+        for (let k = 0; k < M - 1; k++) {
+          const a = i * M + k;
+          const b = (i + 1) * M + k;
+          const c = (i + 1) * M + (k + 1);
+          const d = i * M + (k + 1);
+          indices.push(a, b, c, a, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geo.setAttribute('aTangent', new THREE.BufferAttribute(tangents, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('aRugUv', new THREE.BufferAttribute(rugUvs, 2));
+      geo.setAttribute('aProfileY', new THREE.BufferAttribute(profileYs, 1));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    function buildBackingMesh(rug, contour) {
+      const { stations } = contour;
+      // Inset cleanly under the overhanging wool belly so peeking from low angles reveals real dark canvas backing!
+      const inset = rug.bindingRadius * 0.58;
+      const stride = Math.max(1, Math.floor(stations.length / 180));
+      const shape = new THREE.Shape();
+      let started = false;
+      for (let i = 0; i < stations.length; i += stride) {
+        const s = stations[i];
+        const bx = s.x - s.ox * inset;
+        const bz = s.z - s.oz * inset;
+        // rotateX(-PI/2) maps (x, y, z) -> (x, z, -y), so shape y = -bz maps back to +bz!
+        if (!started) {
+          shape.moveTo(bx, -bz);
+          started = true;
+        } else {
+          shape.lineTo(bx, -bz);
+        }
+      }
+      shape.closePath();
+
+      const backingH = Math.min(0.014, rug.thickness * 0.24);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: backingH, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, backingMaterial);
+      mesh.position.y = 0.001;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
     }
 
     // =========================================================
@@ -1296,6 +1841,7 @@
     scene.add(rugRoot);
 
     const detailCache = {};
+    let overlockCache = null;
     const rugCache = new Map();
     const dummyWhiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
     const dummyBlackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -1303,33 +1849,46 @@
     dummyBlackTex.needsUpdate = true;
 
     let rugPopAnim = 1;
+    let activeRugIndex = 0;
     let activeContactMesh = null;
     let activeRugThickness = 0.08;
 
     async function loadDetailMaps() {
-      const entries = await Promise.all(
-        Object.entries(DETAIL_SPECS).map(async ([key, spec]) => {
-          const [height, normal] = await Promise.all([
-            loadTex(spec.height, false, 'mirror'),
-            loadTex(spec.normal, false, 'mirror')
-          ]);
-          return [key, { height, normal }];
-        })
-      );
-      entries.forEach(([k, v]) => { detailCache[k] = v; });
+      const [detailEntries, ovAlbedo, ovHeight, ovNormal] = await Promise.all([
+        Promise.all(
+          Object.entries(DETAIL_SPECS).map(async ([key, spec]) => {
+            const [height, normal] = await Promise.all([
+              loadTex(spec.height, false, 'mirror'),
+              loadTex(spec.normal, false, 'mirror')
+            ]);
+            return [key, { height, normal }];
+          })
+        ),
+        loadTex(OVERLOCK_SPEC.albedo, false, true),
+        loadTex(OVERLOCK_SPEC.height, false, true),
+        loadTex(OVERLOCK_SPEC.normal, false, true)
+      ]);
+      detailEntries.forEach(([k, v]) => { detailCache[k] = v; });
+      [ovAlbedo, ovHeight, ovNormal].forEach(t => {
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.ClampToEdgeWrapping;
+        t.needsUpdate = true;
+      });
+      overlockCache = { albedo: ovAlbedo, height: ovHeight, normal: ovNormal };
     }
 
     async function ensureRugAssets(rug) {
       if (rugCache.has(rug.id)) return rugCache.get(rug.id);
-      const [albedo, normal, alpha, height, goldMask] = await Promise.all([
+      const [albedo, normal, alpha, height, goldMask, contourUVs] = await Promise.all([
         loadTex(rug.albedo, true),
         loadTex(rug.normal, false),
         rug.alpha ? loadTex(rug.alpha, false) : Promise.resolve(null),
         rug.height ? loadTex(rug.height, false) : Promise.resolve(null),
-        rug.goldMask ? loadTex(rug.goldMask, false) : Promise.resolve(null)
+        rug.goldMask ? loadTex(rug.goldMask, false) : Promise.resolve(null),
+        rug.contourUrl ? fetch(rug.contourUrl).then(r => r.json()) : Promise.resolve(null)
       ]);
       const bundle = {
-        albedo, normal, alpha, height, goldMask,
+        albedo, normal, alpha, height, goldMask, contourUVs,
         contactShadow: alpha ? makeShapedContactShadowTex(alpha.image) : getRoundedContactTex(rug.cornerRadius)
       };
       rugCache.set(rug.id, bundle);
@@ -1346,6 +1905,7 @@
 
     async function showRug(index) {
       const rug = RUGS[index];
+      activeRugIndex = index;
       activeRugThickness = rug.thickness;
       updateInfoUI(rug, index);
 
@@ -1356,92 +1916,90 @@
         rugRoot.remove(rugRoot.children[0]);
       }
 
-      // 1A. Unshifted 360-degree tight contact occlusion crease (ensures even sun-facing front edge has crisp grounded contact!)
-      const creaseW = rug.isShaped ? rug.width * 1.012 : rug.width * 1.135;
-      const creaseD = rug.isShaped ? rug.depth * 1.012 : rug.depth * 1.135;
+      // Build unified organic 3D perimeter contour shared across Backing + 3D Binding Collar + Top Pile
+      const contour = buildRugContour(rug, assets.contourUVs);
+
+      // 1A. Unshifted 360-degree tight contact occlusion crease directly under the tucked binding collar
+      const creaseW = rug.isShaped ? rug.width * 1.024 : (rug.width + rug.bindingRadius * 1.2) / 0.875;
+      const creaseD = rug.isShaped ? rug.depth * 1.024 : (rug.depth + rug.bindingRadius * 1.2) / 0.875;
       const baseCreaseMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(creaseW, creaseD),
         new THREE.MeshBasicMaterial({
           map: assets.contactShadow,
           transparent: true,
           depthWrite: false,
-          opacity: 0.66
+          opacity: 0.68
         })
       );
       baseCreaseMesh.rotation.x = -Math.PI / 2;
-      baseCreaseMesh.position.y = 0.0013;
+      baseCreaseMesh.position.y = 0.0012;
       rugRoot.add(baseCreaseMesh);
 
       // 1B. Sun-tracked soft ambient penumbra shadow
-      const contactW = rug.isShaped ? rug.width * 1.018 : rug.width * 1.15;
-      const contactD = rug.isShaped ? rug.depth * 1.018 : rug.depth * 1.15;
+      const contactW = rug.isShaped ? rug.width * 1.032 : (rug.width + rug.bindingRadius * 1.6) / 0.875;
+      const contactD = rug.isShaped ? rug.depth * 1.032 : (rug.depth + rug.bindingRadius * 1.6) / 0.875;
       const contactMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(contactW, contactD),
         new THREE.MeshBasicMaterial({
           map: assets.contactShadow,
           transparent: true,
           depthWrite: false,
-          opacity: 0.42
+          opacity: 0.40
         })
       );
       contactMesh.rotation.x = -Math.PI / 2;
-      contactMesh.position.y = 0.0011;
+      contactMesh.position.y = 0.0010;
       activeContactMesh = contactMesh;
       syncContactShadowOffset();
       rugRoot.add(contactMesh);
 
-      // 2. Grounded directional shadow caster sitting FLUSH on y = 0
-      let casterMesh;
-      if (rug.isShaped) {
-        const casterGeo = new THREE.PlaneGeometry(rug.width, rug.depth, 72, 72);
-        casterGeo.rotateX(-Math.PI / 2);
-        casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-        casterMesh.position.y = 0.001;
-        casterMesh.castShadow = true;
-        casterMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-          depthPacking: THREE.RGBADepthPacking,
-          alphaMap: assets.alpha,
-          alphaTest: 0.45,
-          displacementMap: assets.height,
-          displacementScale: rug.thickness * 0.82
-        });
-      } else {
-        // True rounded-rectangle shadow caster matching carpet cornerRadius (ZERO sharp triangle corner shadow!)
-        const cw = rug.width * 0.97;
-        const cd = rug.depth * 0.97;
-        const cr = Math.max(0.02, rug.cornerRadius * rug.depth);
-        const shape = new THREE.Shape();
-        const x = -cw / 2, y = -cd / 2;
-        shape.moveTo(x + cr, y);
-        shape.lineTo(x + cw - cr, y);
-        shape.quadraticCurveTo(x + cw, y, x + cw, y + cr);
-        shape.lineTo(x + cw, y + cd - cr);
-        shape.quadraticCurveTo(x + cw, y + cd, x + cw - cr, y + cd);
-        shape.lineTo(x + cr, y + cd);
-        shape.quadraticCurveTo(x, y + cd, x, y + cd - cr);
-        shape.lineTo(x, y + cr);
-        shape.quadraticCurveTo(x, y, x + cr, y);
-        const boxH = rug.thickness * 0.62;
-        const casterGeo = new THREE.ExtrudeGeometry(shape, { depth: boxH, bevelEnabled: false, curveSegments: 10 });
-        casterGeo.rotateX(-Math.PI / 2);
-        casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-        casterMesh.position.y = 0.001;
-        casterMesh.castShadow = true;
-      }
-      rugRoot.add(casterMesh);
+      // 2. Recessed Dark Woven Anti-Slip Canvas Backing Plate (visible at low angles + casts grounded floor shadow!)
+      const backingMesh = buildBackingMesh(rug, contour);
+      rugRoot.add(backingMesh);
 
-      // 3. True 3D Rounded-Corner Sculpted Rug Geometry (silky MSAA circular corners, ZERO jagged discard bites!)
+      // 3. True Multi-Part 3D Swept Overlock / Whipstitch Binding Collar (with real undercut + twisted yarn maps!)
+      const bindingGeo = buildBindingCollarGeometry(rug, contour);
+      const bindingMat = new THREE.ShaderMaterial({
+        vertexShader: BINDING_VERT,
+        fragmentShader: BINDING_FRAG,
+        uniforms: {
+          uAlbedo: { value: assets.albedo },
+          uOverlockAlbedo: { value: overlockCache.albedo },
+          uOverlockHeight: { value: overlockCache.height },
+          uOverlockNormal: { value: overlockCache.normal },
+          uThickness: { value: rug.thickness },
+          uReliefMult: sharedUniforms.uReliefMult,
+          uStitchBump: { value: rug.stitchBump },
+          uMatType: { value: rug.matType },
+          uSheen: { value: rug.sheen },
+          uSheenColor: { value: rug.sheenColor },
+          uLightDir: sharedUniforms.uLightDir,
+          uLightColor: sharedUniforms.uLightColor,
+          uLightIntensity: sharedUniforms.uLightIntensity,
+          uAmbientColor: sharedUniforms.uAmbientColor,
+          uAmbientIntensity: sharedUniforms.uAmbientIntensity
+        },
+        side: THREE.FrontSide,
+        shadowSide: THREE.DoubleSide
+      });
+      const bindingMesh = new THREE.Mesh(bindingGeo, bindingMat);
+      bindingMesh.castShadow = true;
+      rugRoot.add(bindingMesh);
+
+      // 4. Sculpted Top Pile Mesh (tucks cleanly INSIDE the inner shoulder of the 3D binding collar!)
       const segX = rug.isShaped ? 200 : 220;
       const segZ = rug.isShaped ? 200 : 148;
-      const rugGeo = new THREE.PlaneGeometry(rug.width, rug.depth, segX, segZ);
+      const topW = rug.isShaped ? rug.width : rug.width - rug.bindingRadius * 0.45;
+      const topD = rug.isShaped ? rug.depth : rug.depth - rug.bindingRadius * 0.45;
+      const rugGeo = new THREE.PlaneGeometry(topW, topD, segX, segZ);
       rugGeo.rotateX(-Math.PI / 2);
 
-      if (!rug.isShaped && rug.cornerRadius > 0) {
+      if (!rug.isShaped) {
         const pos = rugGeo.attributes.position;
         const uvAttr = rugGeo.attributes.uv;
-        const hx = rug.width * 0.5;
-        const hz = rug.depth * 0.5;
-        const cr = rug.cornerRadius * rug.depth;
+        const hx = topW * 0.5;
+        const hz = topD * 0.5;
+        const cr = Math.max(0.015, rug.cornerRadius * topD);
         const innerX = hx - cr;
         const innerZ = hz - cr;
         for (let i = 0; i < pos.count; i++) {
@@ -1456,10 +2014,23 @@
             const ez = v * Math.sqrt(Math.max(0, 1 - 0.5 * u * u));
             px = Math.sign(px) * (innerX + ex * cr);
             pz = Math.sign(pz) * (innerZ + ez * cr);
-            pos.setX(i, px);
-            pos.setZ(i, pz);
-            uvAttr.setXY(i, px / rug.width + 0.5, -pz / rug.depth + 0.5);
           }
+          // Sync subtle organic edge wave seamlessly with the 3D binding collar!
+          if (rug.bindingOrganic > 0) {
+            const rx = Math.abs(px) / hx;
+            const rz = Math.abs(pz) / hz;
+            const edgeWeight = Math.max(0, Math.min(1, (Math.max(rx, rz) - 0.45) / 0.55));
+            if (edgeWeight > 0) {
+              const smoothW = edgeWeight * edgeWeight * (3 - 2 * edgeWeight);
+              const wave = organicEdgeDisplacement(px, pz, rug.bindingOrganic) * smoothW;
+              const len = Math.hypot(px / hx, pz / hz) || 1;
+              px += (px / hx / len) * wave;
+              pz += (pz / hz / len) * wave;
+            }
+          }
+          pos.setX(i, px);
+          pos.setZ(i, pz);
+          uvAttr.setXY(i, px / topW + 0.5, -pz / topD + 0.5);
         }
         pos.needsUpdate = true;
         uvAttr.needsUpdate = true;
@@ -1480,7 +2051,7 @@
 
           uIsShaped: { value: rug.isShaped ? 1.0 : 0.0 },
           uMatType: { value: rug.matType },
-          uAspect: { value: rug.width / rug.depth },
+          uAspect: { value: topW / topD },
           uThickness: { value: rug.thickness },
           uCornerRadius: { value: rug.cornerRadius },
           uBevelWidth: { value: rug.bevelWidth },
@@ -1512,25 +2083,36 @@
         rugRoot.add(fringes);
       }
 
+      // If currently in edge close-up mode, smoothly refocus onto the newly selected rug's corner!
+      const edgeBtn = document.querySelector('[data-cam="edge"]');
+      if (edgeBtn && edgeBtn.classList.contains('active') && rug.edgeLookAt) {
+        camState.targetLookX = rug.edgeLookAt[0];
+        camState.targetLookY = rug.edgeLookAt[1];
+        camState.targetLookZ = rug.edgeLookAt[2];
+      }
+
       rugPopAnim = 0;
     }
 
     // =========================================================
-    // 8. STRAIGHT-ON DEFAULT CAMERA + SMOOTH ORBIT & MACRO ZOOM
+    // 8. STRAIGHT-ON DEFAULT CAMERA + SMOOTH ORBIT & EDGE MACRO ZOOM
     // =========================================================
     const CAM_PRESETS = {
-      front: { theta: 0.0, phi: 0.64, radius: 6.15 },
-      top:   { theta: 0.0, phi: 0.03, radius: 6.55 },
-      macro: { theta: 0.0, phi: 0.88, radius: 2.35 }
+      front: { theta: 0.0,  phi: 0.64, radius: 6.15, look: [0, 0.05, 0] },
+      top:   { theta: 0.0,  phi: 0.03, radius: 6.55, look: [0, 0.05, 0] },
+      macro: { theta: 0.0,  phi: 0.88, radius: 2.35, look: [0, 0.05, 0] },
+      edge:  { theta: 0.56, phi: 1.08, radius: 1.08, look: null } // dynamically uses rug.edgeLookAt!
     };
 
     const camState = {
       theta: CAM_PRESETS.front.theta,
       phi: CAM_PRESETS.front.phi,
       radius: CAM_PRESETS.front.radius,
+      lookX: 0, lookY: 0.05, lookZ: 0,
       targetTheta: CAM_PRESETS.front.theta,
       targetPhi: CAM_PRESETS.front.phi,
-      targetRadius: CAM_PRESETS.front.radius
+      targetRadius: CAM_PRESETS.front.radius,
+      targetLookX: 0, targetLookY: 0.05, targetLookZ: 0
     };
 
     let isDragging = false;
@@ -1561,13 +2143,13 @@
         lastX = e.clientX;
         lastY = e.clientY;
         camState.targetTheta -= dx * 0.0065;
-        camState.targetPhi = Math.max(0.03, Math.min(1.26, camState.targetPhi - dy * 0.0055));
+        camState.targetPhi = Math.max(0.03, Math.min(1.36, camState.targetPhi - dy * 0.0055));
         clearCamPresetHighlight();
       } else if (activePointers.size === 2) {
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0) {
-          camState.targetRadius = Math.max(1.35, Math.min(9.2, camState.targetRadius * (lastPinchDist / dist)));
+          camState.targetRadius = Math.max(0.65, Math.min(9.2, camState.targetRadius * (lastPinchDist / dist)));
         }
         lastPinchDist = dist;
         clearCamPresetHighlight();
@@ -1584,7 +2166,7 @@
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      camState.targetRadius = Math.max(1.35, Math.min(9.2, camState.targetRadius + e.deltaY * 0.0032));
+      camState.targetRadius = Math.max(0.65, Math.min(9.2, camState.targetRadius + e.deltaY * 0.0028));
       clearCamPresetHighlight();
     }, { passive: false });
 
@@ -1629,6 +2211,10 @@
         camState.targetTheta = p.theta;
         camState.targetPhi = p.phi;
         camState.targetRadius = p.radius;
+        const look = p.look || RUGS[activeRugIndex].edgeLookAt || [0, 0.05, 0];
+        camState.targetLookX = look[0];
+        camState.targetLookY = look[1];
+        camState.targetLookZ = look[2];
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
       });
     });
@@ -1689,14 +2275,17 @@
       camState.theta += (camState.targetTheta - camState.theta) * 0.1;
       camState.phi += (camState.targetPhi - camState.phi) * 0.1;
       camState.radius += (camState.targetRadius - camState.radius) * 0.1;
+      camState.lookX += (camState.targetLookX - camState.lookX) * 0.1;
+      camState.lookY += (camState.targetLookY - camState.lookY) * 0.1;
+      camState.lookZ += (camState.targetLookZ - camState.lookZ) * 0.1;
 
       const sinPhi = Math.sin(camState.phi);
       camera.position.set(
-        camState.radius * sinPhi * Math.sin(camState.theta),
-        camState.radius * Math.cos(camState.phi),
-        camState.radius * sinPhi * Math.cos(camState.theta)
+        camState.lookX + camState.radius * sinPhi * Math.sin(camState.theta),
+        camState.lookY + camState.radius * Math.cos(camState.phi),
+        camState.lookZ + camState.radius * sinPhi * Math.cos(camState.theta)
       );
-      camera.lookAt(0, 0.05, 0);
+      camera.lookAt(camState.lookX, camState.lookY, camState.lookZ);
 
       if (rugPopAnim < 1) {
         rugPopAnim = Math.min(1, rugPopAnim + 0.065);
