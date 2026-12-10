@@ -465,10 +465,10 @@
         height: '../../assets/textures/rugs/cat_height.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.145,
-        cornerRadius: 0.052,
-        bevelWidth: 0.056,
-        edgeFuzz: 0.0085,
+        thickness: 0.082,
+        cornerRadius: 0.048,
+        bevelWidth: 0.034,
+        edgeFuzz: 0.0014,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -484,7 +484,7 @@
         name: '发芽小熊异形毯',
         short: '发芽小熊',
         materialTag: '簇绒管线 · 3D 异形',
-        desc: '真正的不规则轮廓 3D 异形厚绒毯！圆润厚实的小熊轮廓与嫩芽立体隆起，外圈带真实蓬松焦糖羊毛绒边。',
+        desc: '真正的不规则轮廓 3D 异形厚绒毯！圆润自然的小熊轮廓与嫩芽立体隆起，底边紧实落地、焦糖绒色饱满。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/bear_albedo.webp',
@@ -493,16 +493,16 @@
         height: '../../assets/textures/rugs/bear_height.webp',
         width: 3.9,
         depth: 3.9,
-        thickness: 0.145,
+        thickness: 0.082,
         cornerRadius: 0.0,
-        bevelWidth: 0.05,
-        edgeFuzz: 0.26,
+        bevelWidth: 0.032,
+        edgeFuzz: 0.05,
         detailRepeat: [3.6, 3.6],
         pomScale: 0.009,
         detailNormalStr: 1.05,
         macroNormalStr: 0.88,
         detailAoStr: 0.24,
-        sheen: 0.66,
+        sheen: 0.64,
         sheenColor: new THREE.Color(0xfff7ec),
         hasFringe: false,
         isShaped: true
@@ -520,10 +520,10 @@
         goldMask: '../../assets/textures/rugs/artdeco_gold.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.062,
+        thickness: 0.038,
         cornerRadius: 0.022,
-        bevelWidth: 0.028,
-        edgeFuzz: 0.0022,
+        bevelWidth: 0.018,
+        edgeFuzz: 0.0005,
         detailRepeat: [5.0, 3.3],
         pomScale: 0.0028,
         detailNormalStr: 0.52,
@@ -539,7 +539,7 @@
         name: '复古波普波浪格毯',
         short: '波普波浪格',
         materialTag: '簇绒管线 · 剪花厚垫',
-        desc: '厚实雕塑剪花簇绒：圆润厚实的包边侧面 + 蓬松毛绒外轮廓，波浪色块之间带手工剪花立体凹槽。',
+        desc: '厚实雕塑剪花簇绒：圆润紧实的包边侧面 + 自然贴地软影，波浪色块之间带手工剪花立体凹槽。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/retro_albedo.webp',
@@ -547,10 +547,10 @@
         height: '../../assets/textures/rugs/retro_height.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.15,
-        cornerRadius: 0.052,
-        bevelWidth: 0.056,
-        edgeFuzz: 0.0085,
+        thickness: 0.085,
+        cornerRadius: 0.048,
+        bevelWidth: 0.034,
+        edgeFuzz: 0.0014,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -573,10 +573,10 @@
         normal: '../../assets/textures/rugs/persian_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.06,
-        cornerRadius: 0.014,
-        bevelWidth: 0.025,
-        edgeFuzz: 0.0025,
+        thickness: 0.04,
+        cornerRadius: 0.012,
+        bevelWidth: 0.018,
+        edgeFuzz: 0.0005,
         detailRepeat: [5.5, 3.7],
         pomScale: 0.006,
         detailNormalStr: 0.98,
@@ -608,18 +608,46 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xd5d0c7);
-    scene.fog = new THREE.Fog(0xd5d0c7, 13, 24);
+    scene.background = new THREE.Color(0xcfcac1);
+    scene.fog = new THREE.Fog(0xcfcac1, 11, 21);
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.08, 60);
 
+    // Procedural Photography Studio Softbox Environment (gives honed terrazzo tiles & steel drain realistic sheen!)
+    function createStudioEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x8c9098);
+      const addPanel = (color, intensity, pos, rot, size) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide
+        });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
+        m.position.set(...pos);
+        m.rotation.set(...rot);
+        envScene.add(m);
+      };
+      // Bright sunlit tall studio window on one side
+      addPanel(0xfff4df, 3.6, [6.5, 4.5, 4.0], [0, -Math.PI / 2.6, 0], [8, 6]);
+      // Soft overhead skylight panel
+      addPanel(0xf5f8ff, 1.5, [0, 8.5, 0], [Math.PI / 2, 0, 0], [9, 9]);
+      // Cool shaded opposite wall for natural contrast on glossy stone tiles
+      addPanel(0x525a66, 0.8, [-7, 3.5, -4], [0, Math.PI / 2.5, 0], [10, 6]);
+      const tex = pmrem.fromScene(envScene, 0.045).texture;
+      pmrem.dispose();
+      return tex;
+    }
+    scene.environment = createStudioEnvironment();
+    scene.environmentIntensity = 0.65;
+
     // =========================================================
-    // 3. STUDIO LIGHTING RIG
+    // 3. STUDIO LIGHTING RIG (SUNBEAM POOL + SOFT WINDOW SHADOWS)
     // =========================================================
-    const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0xa8a296, 0.62);
+    const hemiLight = new THREE.HemisphereLight(0xf6f8fc, 0x8e887e, 0.50);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d8, 2.3);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
@@ -629,47 +657,63 @@
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
     keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.00015;
+    keyLight.shadow.bias = -0.00018;
     keyLight.shadow.normalBias = 0.002;
-    keyLight.shadow.radius = 2.6;
+    keyLight.shadow.radius = 5.5;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.45);
+    // Warm sunlit window pool casting rich natural light gradient across the terrazzo floor!
+    const windowSpot = new THREE.SpotLight(0xffe9c2, 22, 18, Math.PI / 4.2, 0.88, 1.5);
+    windowSpot.position.set(4.5, 4.8, 3.2);
+    windowSpot.target.position.set(-0.3, 0, -0.2);
+    scene.add(windowSpot);
+    scene.add(windowSpot.target);
+
+    const fillLight = new THREE.DirectionalLight(0xcfe0ff, 0.42);
     fillLight.position.set(-5, 5, -4);
     scene.add(fillLight);
 
     const LIGHT_PRESETS = {
       morning: {
-        bg: 0xd4cfc6,
-        keyColor: new THREE.Color(0xfff2d8),
-        ambientColor: new THREE.Color(0xcbc8c1),
-        keyInt: 2.3,
-        keyElev: 3.9,
+        bg: 0xcfcac0,
+        keyColor: new THREE.Color(0xfff1d6),
+        ambientColor: new THREE.Color(0xc5c4be),
+        keyInt: 1.85,
+        spotInt: 24,
+        spotColor: 0xffe8be,
+        keyElev: 4.1,
         keyDist: 6.4,
-        hemiInt: 0.60,
-        fillInt: 0.45,
-        exposure: 1.05
-      },
-      studio: {
-        bg: 0xd9dce0,
-        keyColor: new THREE.Color(0xffffff),
-        ambientColor: new THREE.Color(0xdbe0e7),
-        keyInt: 1.8,
-        keyElev: 6.8,
-        keyDist: 4.0,
-        hemiInt: 0.85,
-        fillInt: 0.65,
+        hemiInt: 0.48,
+        fillInt: 0.42,
+        envInt: 0.68,
         exposure: 1.04
       },
+      studio: {
+        bg: 0xd4d8de,
+        keyColor: new THREE.Color(0xffffff),
+        ambientColor: new THREE.Color(0xd5dbe3),
+        keyInt: 1.55,
+        spotInt: 14,
+        spotColor: 0xffffff,
+        keyElev: 6.8,
+        keyDist: 4.0,
+        hemiInt: 0.72,
+        fillInt: 0.58,
+        envInt: 0.75,
+        exposure: 1.03
+      },
       warm: {
-        bg: 0x22201e,
-        keyColor: new THREE.Color(0xffcf94),
-        ambientColor: new THREE.Color(0x4a433d),
-        keyInt: 2.65,
-        keyElev: 3.3,
+        bg: 0x1e1c1a,
+        keyColor: new THREE.Color(0xffcc8f),
+        ambientColor: new THREE.Color(0x453e38),
+        keyInt: 2.15,
+        spotInt: 34,
+        spotColor: 0xffc680,
+        keyElev: 3.4,
         keyDist: 5.8,
-        hemiInt: 0.24,
-        fillInt: 0.28,
+        hemiInt: 0.18,
+        fillInt: 0.22,
+        envInt: 0.35,
         exposure: 1.02
       }
     };
@@ -680,9 +724,9 @@
 
     const sharedUniforms = {
       uLightDir: { value: new THREE.Vector3(0.6, 0.6, 0.5).normalize() },
-      uLightColor: { value: new THREE.Color(0xfff2d8) },
+      uLightColor: { value: new THREE.Color(0xfff1d6) },
       uLightIntensity: { value: 1.25 },
-      uAmbientColor: { value: new THREE.Color(0xcbc8c1) },
+      uAmbientColor: { value: new THREE.Color(0xc5c4be) },
       uAmbientIntensity: { value: 0.52 },
       uReliefMult: { value: 1.0 }
     };
@@ -695,6 +739,7 @@
       keyLight.intensity = p.keyInt;
       hemiLight.intensity = p.hemiInt;
       fillLight.intensity = p.fillInt;
+      scene.environmentIntensity = p.envInt;
       renderer.toneMappingExposure = p.exposure;
 
       const rad = (sunAngleDeg * Math.PI) / 180;
@@ -704,16 +749,27 @@
         Math.sin(rad) * p.keyDist
       );
 
+      // Sync warm window sunbeam pool with the sun direction!
+      windowSpot.color.setHex(p.spotColor);
+      windowSpot.intensity = p.spotInt;
+      windowSpot.position.set(
+        Math.cos(rad) * (p.keyDist * 0.82),
+        p.keyElev * 1.15,
+        Math.sin(rad) * (p.keyDist * 0.82)
+      );
+      windowSpot.target.position.set(-Math.cos(rad) * 0.45, 0, -Math.sin(rad) * 0.45);
+      windowSpot.target.updateMatrixWorld();
+
       sharedUniforms.uLightDir.value.copy(keyLight.position).normalize();
       sharedUniforms.uLightColor.value.copy(p.keyColor);
-      sharedUniforms.uLightIntensity.value = p.keyInt * 0.56;
+      sharedUniforms.uLightIntensity.value = p.keyInt * 0.68;
       sharedUniforms.uAmbientColor.value.copy(p.ambientColor);
-      sharedUniforms.uAmbientIntensity.value = p.hemiInt * 0.85;
+      sharedUniforms.uAmbientIntensity.value = p.hemiInt * 0.96;
     }
     updateLighting();
 
     // =========================================================
-    // 4. FLOOR & DRAIN
+    // 4. ARCHITECTURAL HONED TERRAZZO FLOOR & DRAIN
     // =========================================================
     const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     const texLoader = new THREE.TextureLoader();
@@ -741,11 +797,46 @@
       });
     }
 
+    // Build a procedural satin-stone roughness & micro-variation map so terrazzo tiles catch soft light & sheen!
+    function buildFloorRoughnessTex(albedoImg) {
+      const S = 512;
+      const c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      g.drawImage(albedoImg, 0, 0, S, S);
+      const id = g.getImageData(0, 0, S, S);
+      const d = id.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = (y * S + x) * 4;
+          const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+          // Organic cloudy satin stone polish variation (some spots slightly glossier like damp honed stone!)
+          const wave = Math.sin(x * 0.025 + y * 0.018) * 0.08 + Math.cos(x * 0.042 - y * 0.031) * 0.06;
+          // Darker grout grooves -> matte rough (0.95); terrazzo stone face -> refined satin (0.42..0.64)
+          const isGrout = lum < 0.66 ? 1.0 : 0.0;
+          const rough = isGrout > 0.5
+            ? 0.96
+            : Math.max(0.34, Math.min(0.74, 0.52 + wave + (0.78 - lum) * 0.45));
+          const v = Math.round(rough * 255);
+          d[i] = d[i + 1] = d[i + 2] = v;
+          d[i + 3] = 255;
+        }
+      }
+      g.putImageData(id, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5.2, 5.2);
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.74,
-      metalness: 0.04,
-      normalScale: new THREE.Vector2(0.55, 0.55)
+      color: 0xf4f2ed,
+      roughness: 1.0,
+      metalness: 0.05,
+      normalScale: new THREE.Vector2(0.85, 0.85)
     });
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
@@ -951,17 +1042,15 @@
 
       void main() {
         vec2 rawDetailUv = vUv * uDetailRepeat;
-        float edgeWoolH = texture2D(uDetailHeight, rawDetailUv).r;
 
-        // Organic rounded-corner + micro-fuzzy wool silhouette (destroys razor-sharp 90° edges!)
+        // Smooth continuous organic wool silhouette (ZERO pixel-crumb flaking!)
+        float gentleWave = (sin(vUv.x * 95.0 + vUv.y * 65.0) * 0.5 + cos(vUv.y * 110.0 - vUv.x * 75.0) * 0.5);
         if (uIsShaped > 0.5) {
           float a = texture2D(uAlpha, vUv).r;
-          float fuzzyA = a + (edgeWoolH - 0.5) * uEdgeFuzz;
-          if (fuzzyA < 0.48) discard;
+          if (a + gentleWave * uEdgeFuzz < 0.48) discard;
         } else {
           float sdf = sdRoundedRugFrag(vUv);
-          float fuzzySdf = sdf + (0.48 - edgeWoolH) * uEdgeFuzz;
-          if (fuzzySdf > 0.0) discard;
+          if (sdf + gentleWave * uEdgeFuzz > 0.0) discard;
         }
 
         vec3 camVec = cameraPosition - vWorldPos;
@@ -979,43 +1068,47 @@
         float detailH = texture2D(uDetailHeight, detailUv).r;
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        vec2 albedoUv = clamp(vUv + microShift * 0.65, 0.002, 0.998);
+        // Fade POM shift smoothly near the rolled side edge so texture never stretches or smears along edges!
+        float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
+        vec2 albedoUv = clamp(vUv + microShift * 0.65 * edgeSafe, 0.003, 0.997);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
-        // 2. Reoriented 3-Scale Normal Combination (preserves strong rounded side-wall normal!)
+        // 2. Reoriented 3-Scale Normal Combination
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.72 + 0.30 * uReliefMult;
         float detailWeight = uDetailNormalStr * mix(0.65, 1.18, closeBoost);
         vec3 N = normalize(vec3(
           vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 + detailMapN.x * detailWeight * 0.62) * nBoost,
-          max(0.14, vGeomNormal.y),
+          max(0.18, vGeomNormal.y),
           vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 - detailMapN.y * detailWeight * 0.62) * nBoost
         ));
 
         float microShadow = pomMicroShadow(detailUv, detailH, L, effPom * mix(0.5, 1.1, closeBoost));
 
-        // Multi-bounce Warm Wool Scattering + Thick Rolled-Under Edge Occlusion (makes carpet thickness unmistakably solid!)
+        // Multi-bounce Warm Wool Scattering + Crisp Dark Tucked Base Seam (clear physical boundary where wool meets stone!)
         float aoAmt = uDetailAoStr * mix(0.75, 1.15, closeBoost);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.28, detailH);
-        float sideWallAo = mix(0.54, 1.03, smoothstep(0.0, 0.55, vEdgeT));
+        float sideWallAo = mix(0.36, 1.02, smoothstep(0.0, 0.46, vEdgeT));
         float carveAo = mix(0.78, 1.02, smoothstep(0.25, 0.92, vMacroH));
         float macroAo = sideWallAo * carveAo;
         vec3 bounceTint = mix(pow(max(baseColor, vec3(0.01)), vec3(0.72)), vec3(1.0), detailAo);
         vec3 softAoColor = mix(baseColor * detailAo, baseColor * bounceTint * (0.72 + 0.28 * detailAo), 0.52);
 
+        // Suppress grazing white fuzz on the lower rolled side wall so edges never look bleached/washed-out!
+        float topSurfaceMask = smoothstep(0.28, 0.88, vEdgeT);
+
         vec3 col = vec3(0.0);
 
         if (uMatType < 0.5) {
           // === PIPELINE 0: SCULPTED TUFTED WOOL (Cat / Bear / Retro) ===
-          float wrapDiff = clamp((dot(N, L) + 0.42) / 1.42, 0.0, 1.0);
+          float wrapDiff = clamp((dot(N, L) + 0.38) / 1.38, 0.0, 1.0);
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
-          // Soft plush wool rim fuzz
-          float fuzz = pow(1.0 - ndotv, 2.2) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH);
+          float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
 
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           col = softAoColor * (ambient + direct) * macroAo;
-          col += uSheenColor * fuzz * 0.22 * (0.45 + 0.55 * length(baseColor)) * macroAo;
+          col += uSheenColor * fuzz * 0.16 * (0.45 + 0.55 * length(baseColor)) * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -1026,12 +1119,12 @@
 
           vec3 napDir = normalize(vec3(0.35, 0.0, 0.93));
           float napShift = dot(normalize(V + L), napDir) * 0.5 + 0.5;
-          float velvetFresnel = pow(1.0 - ndotv, 1.85);
+          float velvetFresnel = pow(1.0 - ndotv, 1.85) * topSurfaceMask;
           float velvetLuster = velvetFresnel * (0.55 + 0.65 * napShift) * uSheen;
           float velvetDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
 
           vec3 velvetCol = softAoColor * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
-          velvetCol += mix(baseColor * 1.4, uSheenColor, 0.55) * velvetLuster * 0.36 * (0.4 + 0.6 * ndotl);
+          velvetCol += mix(baseColor * 1.4, uSheenColor, 0.55) * velvetLuster * 0.34 * (0.4 + 0.6 * ndotl);
 
           float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
           vec3 goldTint = vec3(1.0, 0.84, 0.48);
@@ -1300,10 +1393,26 @@
           displacementScale: rug.thickness * 0.82
         });
       } else {
-        const boxH = rug.thickness * 0.68;
-        const casterGeo = new THREE.BoxGeometry(rug.width * 0.96, boxH, rug.depth * 0.95);
+        // True rounded-rectangle shadow caster matching carpet cornerRadius (ZERO sharp triangle corner shadow!)
+        const cw = rug.width * 0.97;
+        const cd = rug.depth * 0.97;
+        const cr = Math.max(0.02, rug.cornerRadius * rug.depth);
+        const shape = new THREE.Shape();
+        const x = -cw / 2, y = -cd / 2;
+        shape.moveTo(x + cr, y);
+        shape.lineTo(x + cw - cr, y);
+        shape.quadraticCurveTo(x + cw, y, x + cw, y + cr);
+        shape.lineTo(x + cw, y + cd - cr);
+        shape.quadraticCurveTo(x + cw, y + cd, x + cw - cr, y + cd);
+        shape.lineTo(x + cr, y + cd);
+        shape.quadraticCurveTo(x, y + cd, x, y + cd - cr);
+        shape.lineTo(x, y + cr);
+        shape.quadraticCurveTo(x, y, x + cr, y);
+        const boxH = rug.thickness * 0.62;
+        const casterGeo = new THREE.ExtrudeGeometry(shape, { depth: boxH, bevelEnabled: false, curveSegments: 10 });
+        casterGeo.rotateX(-Math.PI / 2);
         casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-        casterMesh.position.y = boxH * 0.5 + 0.001;
+        casterMesh.position.y = 0.001;
         casterMesh.castShadow = true;
       }
       rugRoot.add(casterMesh);
@@ -1570,6 +1679,7 @@
       floorNormal.repeat.set(5.2, 5.2);
       floorMat.map = floorAlbedo;
       floorMat.normalMap = floorNormal;
+      floorMat.roughnessMap = buildFloorRoughnessTex(floorAlbedo.image);
       floorMat.needsUpdate = true;
       loaderSub.textContent = '55%';
 
