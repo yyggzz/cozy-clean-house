@@ -465,7 +465,10 @@
         height: '../../assets/textures/rugs/cat_height.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.11,
+        thickness: 0.145,
+        cornerRadius: 0.052,
+        bevelWidth: 0.056,
+        edgeFuzz: 0.0085,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -481,7 +484,7 @@
         name: '发芽小熊异形毯',
         short: '发芽小熊',
         materialTag: '簇绒管线 · 3D 异形',
-        desc: '真正的不规则轮廓 3D 异形厚绒毯！圆润厚实的小熊轮廓与嫩芽立体隆起，表面覆盖软绵绵的微距簇绒羊毛粒。',
+        desc: '真正的不规则轮廓 3D 异形厚绒毯！圆润厚实的小熊轮廓与嫩芽立体隆起，外圈带真实蓬松焦糖羊毛绒边。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/bear_albedo.webp',
@@ -490,7 +493,10 @@
         height: '../../assets/textures/rugs/bear_height.webp',
         width: 3.9,
         depth: 3.9,
-        thickness: 0.12,
+        thickness: 0.145,
+        cornerRadius: 0.0,
+        bevelWidth: 0.05,
+        edgeFuzz: 0.26,
         detailRepeat: [3.6, 3.6],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -506,7 +512,7 @@
         name: 'Art Deco 蓝金丝绒毯',
         short: '午夜蓝丝绒',
         materialTag: '丝绒管线 · 闪金分区',
-        desc: '真丝天鹅绒 + 金线金属反光分离遮罩！扫动阳光角度或转动视角，午夜蓝丝绒泛起柔滑银蓝光泽，金线闪耀细腻金属微光。',
+        desc: '真丝天鹅绒 + 金线金属反光分离遮罩！裁去白边并做精致圆角包边，扫光时蓝绒柔润、金线流光。',
         pipeline: 'velvet',
         matType: 1,
         albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
@@ -514,7 +520,10 @@
         goldMask: '../../assets/textures/rugs/artdeco_gold.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.042,
+        thickness: 0.062,
+        cornerRadius: 0.022,
+        bevelWidth: 0.028,
+        edgeFuzz: 0.0022,
         detailRepeat: [5.0, 3.3],
         pomScale: 0.0028,
         detailNormalStr: 0.52,
@@ -530,7 +539,7 @@
         name: '复古波普波浪格毯',
         short: '波普波浪格',
         materialTag: '簇绒管线 · 剪花厚垫',
-        desc: '厚实雕塑剪花簇绒：波浪色块与小花在 3D 网格上清晰隆起，交界处是手工剪刀斜切出的立体 V 形沟槽。',
+        desc: '厚实雕塑剪花簇绒：圆润厚实的包边侧面 + 蓬松毛绒外轮廓，波浪色块之间带手工剪花立体凹槽。',
         pipeline: 'tufted',
         matType: 0,
         albedo: '../../assets/textures/rugs/retro_albedo.webp',
@@ -538,7 +547,10 @@
         height: '../../assets/textures/rugs/retro_height.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.115,
+        thickness: 0.15,
+        cornerRadius: 0.052,
+        bevelWidth: 0.056,
+        edgeFuzz: 0.0085,
         detailRepeat: [4.2, 2.8],
         pomScale: 0.009,
         detailNormalStr: 1.05,
@@ -554,14 +566,17 @@
         name: '红蓝宝石波斯绒毯',
         short: '波斯宝石毯',
         materialTag: '波斯管线 · 手工织结',
-        desc: '紧实薄绒手工打结织毯：叠加高频经纬编织毛结细节与自然贴地微褶皱，凑近微距能清晰看见一排排手工羊毛织结！',
+        desc: '紧实薄绒手工打结织毯：高清微距经纬织结 + 实拍级手工打结棉线流苏，自然垂落于石砖地面。',
         pipeline: 'persian',
         matType: 2,
         albedo: '../../assets/textures/rugs/persian_albedo.webp',
         normal: '../../assets/textures/rugs/persian_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.046,
+        thickness: 0.06,
+        cornerRadius: 0.014,
+        bevelWidth: 0.025,
+        edgeFuzz: 0.0025,
         detailRepeat: [5.5, 3.7],
         pomScale: 0.006,
         detailNormalStr: 0.98,
@@ -769,49 +784,71 @@
     const RUG_VERT = /* glsl */ `
       uniform sampler2D uHeightMap;
       uniform float uHasHeightMap;
+      uniform float uIsShaped;
       uniform float uThickness;
       uniform float uReliefMult;
       uniform float uAspect;
       uniform float uMatType;
+      uniform float uCornerRadius;
+      uniform float uBevelWidth;
 
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vGeomNormal;
       varying float vMacroH;
+      varying float vEdgeT;
 
-      float sampleRugHeight(vec2 uv) {
+      // Signed distance to a rounded rectangle in aspect-corrected UV space (negative = inside, 0 = edge)
+      float sdRoundedRug(vec2 uv) {
+        vec2 halfSize = vec2(uAspect * 0.5, 0.5) - vec2(0.012);
+        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
+        vec2 q = abs(p) - halfSize + uCornerRadius;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCornerRadius;
+      }
+
+      float sampleRugHeight(vec2 uv, out float edgeT) {
+        if (uIsShaped > 0.5) {
+          float h = texture2D(uHeightMap, uv).r;
+          edgeT = smoothstep(0.0, 0.52, h);
+          return h;
+        }
+        float sdf = sdRoundedRug(uv);
+        // True quarter-circle pillowy rolled side wall (rises steeply from floor like real thick bound wool!)
+        float t = clamp(-sdf / max(uBevelWidth, 0.005), 0.0, 1.0);
+        edgeT = t;
+        float inv = 1.0 - t;
+        float pillowBevel = sqrt(max(0.0, 1.0 - inv * inv));
+
+        float innerRelief = 1.0;
         if (uHasHeightMap > 0.5) {
-          return texture2D(uHeightMap, uv).r;
+          // Use inner carved valleys from height map while our analytical SDF shapes the crisp rounded thick wall!
+          float hm = texture2D(uHeightMap, uv).r;
+          innerRelief = mix(1.0, clamp(hm / 0.92, 0.52, 1.0), smoothstep(0.2, 0.85, t));
+        } else if (uMatType > 1.5) {
+          float wave = (sin(uv.x * 16.0 + uv.y * 9.0) * 0.055 + cos(uv.x * 23.0 - uv.y * 14.0) * 0.035) * pillowBevel;
+          innerRelief = clamp(1.0 + wave, 0.88, 1.08);
         }
-        // Smooth pillowy bound edge bevel for Velvet & Persian rugs
-        float dx = min(uv.x, 1.0 - uv.x) * uAspect;
-        float dy = min(uv.y, 1.0 - uv.y);
-        float edge = min(dx, dy);
-        float bevel = smoothstep(0.0, 0.026, edge);
-        float baseH = sqrt(bevel);
-        // Subtle natural woven floor-drape ripple for Persian rug
-        if (uMatType > 1.5) {
-          float wave = (sin(uv.x * 16.0 + uv.y * 9.0) * 0.05 + cos(uv.x * 23.0 - uv.y * 14.0) * 0.035) * baseH;
-          return clamp(baseH + wave, 0.0, 1.0);
-        }
-        return baseH;
+        return pillowBevel * innerRelief;
       }
 
       void main() {
         vUv = uv;
-        float h = sampleRugHeight(uv);
+        float edgeT;
+        float h = sampleRugHeight(uv, edgeT);
         vMacroH = h;
+        vEdgeT = edgeT;
 
-        // Compute true 3D geometric normal from heightfield finite differences (gives real sunlit rounded carpet edges & carved bevel walls!)
-        vec2 eps = vec2(1.0 / 260.0, 1.0 / 180.0);
-        float hL = sampleRugHeight(uv - vec2(eps.x, 0.0));
-        float hR = sampleRugHeight(uv + vec2(eps.x, 0.0));
-        float hD = sampleRugHeight(uv - vec2(0.0, eps.y));
-        float hU = sampleRugHeight(uv + vec2(0.0, eps.y));
+        // Crisp finite-difference 3D normal so rounded thick carpet side walls catch real sunlight & side-wall shadow!
+        vec2 eps = vec2(1.0 / 280.0, 1.0 / 200.0);
+        float tmp;
+        float hL = sampleRugHeight(uv - vec2(eps.x, 0.0), tmp);
+        float hR = sampleRugHeight(uv + vec2(eps.x, 0.0), tmp);
+        float hD = sampleRugHeight(uv - vec2(0.0, eps.y), tmp);
+        float hU = sampleRugHeight(uv + vec2(0.0, eps.y), tmp);
 
         float disp = uThickness * uReliefMult;
-        float dHx = (hR - hL) * disp * 18.0;
-        float dHz = (hU - hD) * disp * 18.0;
+        float dHx = (hR - hL) * disp * 30.0;
+        float dHz = (hU - hD) * disp * 30.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
 
         vec3 pos = position;
@@ -833,6 +870,9 @@
 
       uniform float uIsShaped;
       uniform float uMatType; // 0 = Tufted Wool, 1 = Silk Velvet, 2 = Persian Weave
+      uniform float uAspect;
+      uniform float uCornerRadius;
+      uniform float uEdgeFuzz;
       uniform vec2 uDetailRepeat;
       uniform float uPomScale;
       uniform float uDetailNormalStr;
@@ -852,13 +892,19 @@
       varying vec3 vWorldPos;
       varying vec3 vGeomNormal;
       varying float vMacroH;
+      varying float vEdgeT;
+
+      float sdRoundedRugFrag(vec2 uv) {
+        vec2 halfSize = vec2(uAspect * 0.5, 0.5) - vec2(0.012);
+        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
+        vec2 q = abs(p) - halfSize + uCornerRadius;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCornerRadius;
+      }
 
       // 16-Step Offset-Limited Steep Parallax Occlusion Mapping (zero grazing smear or slice banding!)
       vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost) {
         if (pomDepth <= 0.0004) return baseDetailUv;
 
-        // Tangent space of horizontal rug plane: T=(1,0,0), B=(0,0,-1), N=(0,1,0)
-        // Offset limiting (+0.48 on z) prevents grazing-angle stretching artifacts!
         vec3 Vts = normalize(vec3(viewDirWorld.x, -viewDirWorld.z, max(viewDirWorld.y, 0.12)));
         float numSteps = mix(8.0, 16.0, closeBoost);
         float layerDepth = 1.0 / numSteps;
@@ -904,9 +950,18 @@
       }
 
       void main() {
+        vec2 rawDetailUv = vUv * uDetailRepeat;
+        float edgeWoolH = texture2D(uDetailHeight, rawDetailUv).r;
+
+        // Organic rounded-corner + micro-fuzzy wool silhouette (destroys razor-sharp 90° edges!)
         if (uIsShaped > 0.5) {
           float a = texture2D(uAlpha, vUv).r;
-          if (a < 0.42) discard;
+          float fuzzyA = a + (edgeWoolH - 0.5) * uEdgeFuzz;
+          if (fuzzyA < 0.48) discard;
+        } else {
+          float sdf = sdRoundedRugFrag(vUv);
+          float fuzzySdf = sdf + (0.48 - edgeWoolH) * uEdgeFuzz;
+          if (fuzzySdf > 0.0) discard;
         }
 
         vec3 camVec = cameraPosition - vWorldPos;
@@ -918,35 +973,33 @@
         float closeBoost = smoothstep(5.4, 2.0, camDist);
 
         // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV
-        vec2 rawDetailUv = vUv * uDetailRepeat;
         float effPom = uPomScale * uReliefMult;
         vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost);
         vec3 detailMapN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
         float detailH = texture2D(uDetailHeight, detailUv).r;
 
-        // Clean parallax shift without frosted-glass smudge
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        vec2 albedoUv = clamp(vUv + microShift * 0.65, 0.001, 0.999);
+        vec2 albedoUv = clamp(vUv + microShift * 0.65, 0.002, 0.998);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
-        // 2. Reoriented 3-Scale Normal Combination
+        // 2. Reoriented 3-Scale Normal Combination (preserves strong rounded side-wall normal!)
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.72 + 0.30 * uReliefMult;
         float detailWeight = uDetailNormalStr * mix(0.65, 1.18, closeBoost);
         vec3 N = normalize(vec3(
           vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 + detailMapN.x * detailWeight * 0.62) * nBoost,
-          max(0.28, vGeomNormal.y),
+          max(0.14, vGeomNormal.y),
           vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 - detailMapN.y * detailWeight * 0.62) * nBoost
         ));
 
-        // Directional micro self-shadow across adjacent wool tufts / woven knots
         float microShadow = pomMicroShadow(detailUv, detailH, L, effPom * mix(0.5, 1.1, closeBoost));
 
-        // Multi-bounce Warm Wool Scattering in crevices: instead of harsh muddy black/red dots,
-        // deep wool valleys softly bounce warm saturated yarn color like real soft sheep wool!
+        // Multi-bounce Warm Wool Scattering + Thick Rolled-Under Edge Occlusion (makes carpet thickness unmistakably solid!)
         float aoAmt = uDetailAoStr * mix(0.75, 1.15, closeBoost);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.28, detailH);
-        float macroAo = mix(0.70, 1.03, smoothstep(0.0, 0.85, vMacroH));
+        float sideWallAo = mix(0.54, 1.03, smoothstep(0.0, 0.55, vEdgeT));
+        float carveAo = mix(0.78, 1.02, smoothstep(0.25, 0.92, vMacroH));
+        float macroAo = sideWallAo * carveAo;
         vec3 bounceTint = mix(pow(max(baseColor, vec3(0.01)), vec3(0.72)), vec3(1.0), detailAo);
         vec3 softAoColor = mix(baseColor * detailAo, baseColor * bounceTint * (0.72 + 0.28 * detailAo), 0.52);
 
@@ -1008,25 +1061,38 @@
     `;
 
     // =========================================================
-    // 6. PHYSICALLY GROUNDED CONTACT CREASE & DENSE PERSIAN FRINGES
+    // 6. PHYSICALLY GROUNDED ROUNDED CONTACT SHADOW & REAL PERSIAN FRINGES
     // =========================================================
-    function makeRectContactShadowTex() {
+    function makeRoundedContactShadowTex(radiusPx = 28) {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const g = c.getContext('2d');
       g.clearRect(0, 0, 512, 512);
-      // Very tight grounded contact occlusion directly under rug base seam (no wide floating drop-shadow!)
-      g.filter = 'blur(10px)';
+      const drawRR = (pad, rad) => {
+        g.beginPath();
+        g.roundRect(pad, pad, 512 - pad * 2, 512 - pad * 2, rad);
+        g.fill();
+      };
+      // Tight soft ambient grounding penumbra
+      g.filter = 'blur(9px)';
       g.fillStyle = 'rgba(20, 17, 14, 0.24)';
-      g.fillRect(24, 24, 464, 464);
-      g.filter = 'blur(3.5px)';
-      g.fillStyle = 'rgba(14, 11, 9, 0.58)';
-      g.fillRect(28, 28, 456, 456);
+      drawRR(28, radiusPx);
+      // Crisp dark contact crease directly under the thick rounded wool edge!
+      g.filter = 'blur(3px)';
+      g.fillStyle = 'rgba(14, 11, 9, 0.56)';
+      drawRR(32, radiusPx);
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
     }
-    const rectContactTex = makeRectContactShadowTex();
+    const rectContactCache = new Map();
+    function getRoundedContactTex(cornerRadius) {
+      const radPx = Math.round(cornerRadius * 480);
+      if (!rectContactCache.has(radPx)) {
+        rectContactCache.set(radPx, makeRoundedContactShadowTex(radPx));
+      }
+      return rectContactCache.get(radPx);
+    }
 
     function makeShapedContactShadowTex(alphaImg) {
       const c = document.createElement('canvas');
@@ -1044,12 +1110,10 @@
       }
       tg.putImageData(id, 0, 0);
 
-      // Soft tight ambient grounding penumbra
-      g.globalAlpha = 0.30;
-      g.filter = 'blur(9px)';
+      g.globalAlpha = 0.28;
+      g.filter = 'blur(8px)';
       g.drawImage(tmp, 0, 0);
-      // Tight dark contact crease hugging the exact bottom wool rim!
-      g.globalAlpha = 0.62;
+      g.globalAlpha = 0.58;
       g.filter = 'blur(2.5px)';
       g.drawImage(tmp, 0, 0);
       g.globalAlpha = 1;
@@ -1059,143 +1123,58 @@
       return tex;
     }
 
-    // Build ultra-dense, soft hand-knotted cotton-wool Persian fringe strip + soft floor shadow
-    let cachedFringeMats = null;
-    function getPersianFringeMaterials() {
-      if (cachedFringeMats) return cachedFringeMats;
-      const W = 256, H = 1024;
-      const colorCanvas = document.createElement('canvas');
-      colorCanvas.width = W; colorCanvas.height = H;
-      const cg = colorCanvas.getContext('2d');
-
-      const shadowCanvas = document.createElement('canvas');
-      shadowCanvas.width = W; shadowCanvas.height = H;
-      const sg = shadowCanvas.getContext('2d');
-
-      // Deterministic PRNG for natural organic hand-knotted tassels
-      let seed = 1337;
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-
-      const tones = ['#f4ede0', '#eae0ce', '#f8f3e9', '#dfd4bf', '#efe6d5'];
-
-      // 1. Hand-knotted cotton tufts (130 knotted bundles × 3 twisted strands = ~390 fine threads per side!)
-      const bundles = 132;
-      for (let b = 0; b < bundles; b++) {
-        const baseY = ((b + 0.5) / bundles) * (H - 16) + 8;
-        const bundleDrift = (rand() - 0.5) * 9;
-        const bundleLen = W * (0.74 + rand() * 0.21);
-
-        // Draw subtle braided knot right where tassel exits the rug edge
-        cg.fillStyle = '#e2d6c0';
-        cg.beginPath();
-        cg.ellipse(10, baseY, 7.5, 4.2, 0, 0, Math.PI * 2);
-        cg.fill();
-        cg.strokeStyle = 'rgba(110, 92, 68, 0.35)';
-        cg.lineWidth = 1.2;
-        cg.stroke();
-
-        // 3 fine organic wavy cotton yarns emerging from each knot
-        for (let s = 0; s < 3; s++) {
-          const y0 = baseY + (s - 1) * 1.9;
-          const yMid = y0 + bundleDrift * 0.45 + (rand() - 0.5) * 5.5;
-          const yEnd = y0 + bundleDrift + (rand() - 0.5) * 9.5;
-          const xEnd = bundleLen * (0.9 + rand() * 0.12);
-          const lw = 1.6 + rand() * 1.1;
-
-          // Shadow pass
-          sg.strokeStyle = 'rgba(18, 14, 10, 0.28)';
-          sg.lineWidth = lw + 1.4;
-          sg.lineCap = 'round';
-          sg.beginPath();
-          sg.moveTo(6, y0 + 2);
-          sg.quadraticCurveTo(xEnd * 0.52, yMid + 2, xEnd, yEnd + 2);
-          sg.stroke();
-
-          // Soft cotton thread pass
-          cg.strokeStyle = tones[Math.floor(rand() * tones.length)];
-          cg.lineWidth = lw;
-          cg.lineCap = 'round';
-          cg.beginPath();
-          cg.moveTo(8, y0);
-          cg.quadraticCurveTo(xEnd * 0.52, yMid, xEnd, yEnd);
-          cg.stroke();
-
-          // Subtle yarn twist micro-highlight along thread
-          cg.strokeStyle = 'rgba(255, 252, 245, 0.45)';
-          cg.lineWidth = 0.7;
-          cg.beginPath();
-          cg.moveTo(12, y0 - 0.5);
-          cg.quadraticCurveTo(xEnd * 0.5, yMid - 0.6, xEnd * 0.88, yEnd - 0.4);
-          cg.stroke();
-        }
-      }
-
-      // Soft braided cotton selvedge header strip hiding the seam cleanly
-      const headerGrad = cg.createLinearGradient(0, 0, 16, 0);
-      headerGrad.addColorStop(0, '#cfc2aa');
-      headerGrad.addColorStop(0.55, '#ece3d2');
-      headerGrad.addColorStop(1, 'rgba(236, 227, 210, 0)');
-      cg.fillStyle = headerGrad;
-      cg.fillRect(0, 4, 16, H - 8);
-
-      // Soft blur on shadow canvas so fringe shadow looks velvety on stone tiles
-      const blurredShadow = document.createElement('canvas');
-      blurredShadow.width = W; blurredShadow.height = H;
-      const bsg = blurredShadow.getContext('2d');
-      bsg.filter = 'blur(3.2px)';
-      bsg.drawImage(shadowCanvas, 0, 0);
-
-      const colorTex = new THREE.CanvasTexture(colorCanvas);
-      colorTex.colorSpace = THREE.SRGBColorSpace;
-      colorTex.anisotropy = maxAniso;
-      colorTex.needsUpdate = true;
-
-      const shadowTex = new THREE.CanvasTexture(blurredShadow);
-      shadowTex.anisotropy = maxAniso;
-      shadowTex.needsUpdate = true;
-
-      cachedFringeMats = {
-        fringeMat: new THREE.MeshStandardMaterial({
-          map: colorTex,
-          transparent: true,
-          alphaTest: 0.06,
-          roughness: 0.94,
-          metalness: 0.0,
-          side: THREE.DoubleSide
-        }),
-        shadowMat: new THREE.MeshBasicMaterial({
-          map: shadowTex,
-          transparent: true,
-          depthWrite: false,
-          opacity: 0.85
-        })
-      };
-      return cachedFringeMats;
+    // Photorealistic Nano Banana Hand-Knotted Cotton Persian Fringe Materials
+    let fringeMatPromise = null;
+    function loadPersianFringeMaterials() {
+      if (fringeMatPromise) return fringeMatPromise;
+      fringeMatPromise = Promise.all([
+        loadTex('../../assets/textures/persian_fringe_rgba.webp', true, false),
+        loadTex('../../assets/textures/persian_fringe_shadow.webp', false, false)
+      ]).then(([colorTex, shadowTex]) => {
+        [colorTex, shadowTex].forEach(t => {
+          t.wrapS = THREE.ClampToEdgeWrapping;
+          t.wrapT = THREE.MirroredRepeatWrapping;
+          t.repeat.set(1, 3.6);
+          t.needsUpdate = true;
+        });
+        return {
+          fringeMat: new THREE.MeshStandardMaterial({
+            map: colorTex,
+            transparent: true,
+            alphaTest: 0.04,
+            roughness: 0.94,
+            metalness: 0.0,
+            side: THREE.DoubleSide
+          }),
+          shadowMat: new THREE.MeshBasicMaterial({
+            map: shadowTex,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.72
+          })
+        };
+      });
+      return fringeMatPromise;
     }
 
-    function createFringesGroup(w, d) {
+    async function createFringesGroup(w, d) {
       const group = new THREE.Group();
-      const { fringeMat, shadowMat } = getPersianFringeMaterials();
-      const fringeLen = 0.22;
+      const { fringeMat, shadowMat } = await loadPersianFringeMaterials();
+      const fringeLen = 0.26;
 
       for (const side of [-1, 1]) {
-        // Sloped 3D fringe strip: emerges smoothly from carpet edge (y=0.020) and drapes flat onto floor (y=0.003)!
-        const geo = new THREE.PlaneGeometry(fringeLen, d * 0.992, 8, 1);
+        // Sloped 3D fringe strip: hand-tied knots tuck right under the red carpet seam and drape smoothly flat onto stone tiles!
+        const geo = new THREE.PlaneGeometry(fringeLen, d * 0.96, 10, 1);
         geo.rotateX(-Math.PI / 2);
         const pos = geo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
-          const lx = pos.getX(i); // -fringeLen/2 .. +fringeLen/2
-          // frac=0 at rug edge, frac=1 at outer tips
+          const lx = pos.getX(i);
           const frac = side > 0
             ? (lx + fringeLen * 0.5) / fringeLen
             : (fringeLen * 0.5 - lx) / fringeLen;
-          const drapeY = 0.003 + Math.pow(1.0 - frac, 2.2) * 0.017;
+          const drapeY = 0.003 + Math.pow(1.0 - frac, 2.4) * 0.020;
           pos.setY(i, drapeY);
         }
-        // Flip UV horizontally on left side so knots attach to the carpet edge on both sides!
         if (side < 0) {
           const uv = geo.attributes.uv;
           for (let i = 0; i < uv.count; i++) uv.setX(i, 1.0 - uv.getX(i));
@@ -1203,19 +1182,18 @@
         geo.computeVertexNormals();
 
         const fringeMesh = new THREE.Mesh(geo, fringeMat);
-        fringeMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.015), 0, 0);
+        fringeMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.055), 0, 0);
         fringeMesh.receiveShadow = true;
         group.add(fringeMesh);
 
-        // Grounded floor shadow directly under the cotton fringe strands
-        const sGeo = new THREE.PlaneGeometry(fringeLen, d * 0.992);
+        const sGeo = new THREE.PlaneGeometry(fringeLen, d * 0.96);
         sGeo.rotateX(-Math.PI / 2);
         if (side < 0) {
           const uv = sGeo.attributes.uv;
           for (let i = 0; i < uv.count; i++) uv.setX(i, 1.0 - uv.getX(i));
         }
         const sMesh = new THREE.Mesh(sGeo, shadowMat);
-        sMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.015), 0.0015, 0.008);
+        sMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.055), 0.0014, 0.007);
         group.add(sMesh);
       }
       return group;
@@ -1262,7 +1240,7 @@
       ]);
       const bundle = {
         albedo, normal, alpha, height, goldMask,
-        contactShadow: alpha ? makeShapedContactShadowTex(alpha.image) : rectContactTex
+        contactShadow: alpha ? makeShapedContactShadowTex(alpha.image) : getRoundedContactTex(rug.cornerRadius)
       };
       rugCache.set(rug.id, bundle);
       return bundle;
@@ -1271,7 +1249,7 @@
     function syncContactShadowOffset() {
       if (!activeContactMesh) return;
       const L = sharedUniforms.uLightDir.value;
-      const shift = Math.min(0.055, activeRugThickness * 0.42);
+      const shift = Math.min(0.052, activeRugThickness * 0.36);
       activeContactMesh.position.x = -L.x * shift;
       activeContactMesh.position.z = -L.z * shift;
     }
@@ -1288,9 +1266,9 @@
         rugRoot.remove(rugRoot.children[0]);
       }
 
-      // 1. Tight physically grounded contact AO crease directly underneath the rug base seam!
-      const contactW = rug.isShaped ? rug.width * 1.008 : rug.width * 1.115;
-      const contactD = rug.isShaped ? rug.depth * 1.008 : rug.depth * 1.115;
+      // 1. Tight physically grounded rounded contact AO crease
+      const contactW = rug.isShaped ? rug.width * 1.006 : rug.width * 1.085;
+      const contactD = rug.isShaped ? rug.depth * 1.006 : rug.depth * 1.085;
       const contactMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(contactW, contactD),
         new THREE.MeshBasicMaterial({
@@ -1306,7 +1284,7 @@
       syncContactShadowOffset();
       rugRoot.add(contactMesh);
 
-      // 2. Grounded directional shadow caster sitting FLUSH on y = 0 (zero floating gap!)
+      // 2. Grounded directional shadow caster sitting FLUSH on y = 0
       let casterMesh;
       if (rug.isShaped) {
         const casterGeo = new THREE.PlaneGeometry(rug.width, rug.depth, 72, 72);
@@ -1319,19 +1297,18 @@
           alphaMap: assets.alpha,
           alphaTest: 0.45,
           displacementMap: assets.height,
-          displacementScale: rug.thickness * 0.85
+          displacementScale: rug.thickness * 0.82
         });
       } else {
-        const boxH = rug.thickness * 0.72;
-        const casterGeo = new THREE.BoxGeometry(rug.width * 0.992, boxH, rug.depth * 0.992);
+        const boxH = rug.thickness * 0.68;
+        const casterGeo = new THREE.BoxGeometry(rug.width * 0.96, boxH, rug.depth * 0.95);
         casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-        // Bottom of box sits flush on y = 0.001!
         casterMesh.position.y = boxH * 0.5 + 0.001;
         casterMesh.castShadow = true;
       }
       rugRoot.add(casterMesh);
 
-      // 3. High-Subdivision True 3D Sculpted Rug Mesh sitting FLUSH on floor (y = 0.0015)
+      // 3. High-Subdivision True 3D Sculpted Rug Mesh with Rounded Corners + Thick Rolled Side Wall + Fuzzy Wool Edge!
       const segX = rug.isShaped ? 200 : 220;
       const segZ = rug.isShaped ? 200 : 148;
       const rugGeo = new THREE.PlaneGeometry(rug.width, rug.depth, segX, segZ);
@@ -1354,6 +1331,9 @@
           uMatType: { value: rug.matType },
           uAspect: { value: rug.width / rug.depth },
           uThickness: { value: rug.thickness },
+          uCornerRadius: { value: rug.cornerRadius },
+          uBevelWidth: { value: rug.bevelWidth },
+          uEdgeFuzz: { value: rug.edgeFuzz },
           uReliefMult: sharedUniforms.uReliefMult,
           uDetailRepeat: { value: new THREE.Vector2(rug.detailRepeat[0], rug.detailRepeat[1]) },
           uPomScale: { value: rug.pomScale },
@@ -1377,7 +1357,8 @@
       rugRoot.add(rugMesh);
 
       if (rug.hasFringe) {
-        rugRoot.add(createFringesGroup(rug.width, rug.depth));
+        const fringes = await createFringesGroup(rug.width, rug.depth);
+        rugRoot.add(fringes);
       }
 
       rugPopAnim = 0;
