@@ -889,9 +889,9 @@
       varying float vMacroH;
       varying float vEdgeT;
 
-      // Signed distance to a rounded rectangle in aspect-corrected UV space (negative = inside, 0 = edge)
+      // Signed distance to a rounded rectangle in aspect-corrected UV space (exact 0.0 on true rounded mesh perimeter!)
       float sdRoundedRug(vec2 uv) {
-        vec2 halfSize = vec2(uAspect * 0.5, 0.5) - vec2(0.012);
+        vec2 halfSize = vec2(uAspect * 0.5, 0.5);
         vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
         vec2 q = abs(p) - halfSize + uCornerRadius;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCornerRadius;
@@ -903,8 +903,8 @@
           edgeT = smoothstep(0.0, 0.52, h);
           return h;
         }
+        // On our true rounded-corner 3D geometry, uv=0..1 maps directly to the exact rounded perimeter!
         float sdf = sdRoundedRug(uv);
-        // True quarter-circle pillowy rolled side wall (rises steeply from floor like real thick bound wool!)
         float t = clamp(-sdf / max(uBevelWidth, 0.005), 0.0, 1.0);
         edgeT = t;
         float inv = 1.0 - t;
@@ -912,9 +912,8 @@
 
         float innerRelief = 1.0;
         if (uHasHeightMap > 0.5) {
-          // Use inner carved valleys from height map while our analytical SDF shapes the crisp rounded thick wall!
           float hm = texture2D(uHeightMap, uv).r;
-          innerRelief = mix(1.0, clamp(hm / 0.92, 0.52, 1.0), smoothstep(0.2, 0.85, t));
+          innerRelief = mix(1.0, clamp(hm / 0.92, 0.56, 1.0), smoothstep(0.22, 0.85, t));
         } else if (uMatType > 1.5) {
           float wave = (sin(uv.x * 16.0 + uv.y * 9.0) * 0.055 + cos(uv.x * 23.0 - uv.y * 14.0) * 0.035) * pillowBevel;
           innerRelief = clamp(1.0 + wave, 0.88, 1.08);
@@ -929,7 +928,6 @@
         vMacroH = h;
         vEdgeT = edgeT;
 
-        // Crisp finite-difference 3D normal so rounded thick carpet side walls catch real sunlight & side-wall shadow!
         vec2 eps = vec2(1.0 / 280.0, 1.0 / 200.0);
         float tmp;
         float hL = sampleRugHeight(uv - vec2(eps.x, 0.0), tmp);
@@ -938,8 +936,8 @@
         float hU = sampleRugHeight(uv + vec2(0.0, eps.y), tmp);
 
         float disp = uThickness * uReliefMult;
-        float dHx = (hR - hL) * disp * 30.0;
-        float dHz = (hU - hD) * disp * 30.0;
+        float dHx = (hR - hL) * disp * 26.0;
+        float dHz = (hU - hD) * disp * 26.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
 
         vec3 pos = position;
@@ -984,13 +982,6 @@
       varying vec3 vGeomNormal;
       varying float vMacroH;
       varying float vEdgeT;
-
-      float sdRoundedRugFrag(vec2 uv) {
-        vec2 halfSize = vec2(uAspect * 0.5, 0.5) - vec2(0.012);
-        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
-        vec2 q = abs(p) - halfSize + uCornerRadius;
-        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCornerRadius;
-      }
 
       // 16-Step Offset-Limited Steep Parallax Occlusion Mapping (zero grazing smear or slice banding!)
       vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost) {
@@ -1043,14 +1034,11 @@
       void main() {
         vec2 rawDetailUv = vUv * uDetailRepeat;
 
-        // Smooth continuous organic wool silhouette (ZERO pixel-crumb flaking!)
-        float gentleWave = (sin(vUv.x * 95.0 + vUv.y * 65.0) * 0.5 + cos(vUv.y * 110.0 - vUv.x * 75.0) * 0.5);
+        // Rectangular rugs use true smooth MSAA 3D rounded-corner geometry (ZERO discard sawtooth!);
+        // Shaped bear rug uses crisp smooth alpha cutout with zero wobbly distortion.
         if (uIsShaped > 0.5) {
           float a = texture2D(uAlpha, vUv).r;
-          if (a + gentleWave * uEdgeFuzz < 0.48) discard;
-        } else {
-          float sdf = sdRoundedRugFrag(vUv);
-          if (sdf + gentleWave * uEdgeFuzz > 0.0) discard;
+          if (a < 0.48) discard;
         }
 
         vec3 camVec = cameraPosition - vWorldPos;
@@ -1417,11 +1405,40 @@
       }
       rugRoot.add(casterMesh);
 
-      // 3. High-Subdivision True 3D Sculpted Rug Mesh with Rounded Corners + Thick Rolled Side Wall + Fuzzy Wool Edge!
+      // 3. True 3D Rounded-Corner Sculpted Rug Geometry (silky MSAA circular corners, ZERO jagged discard bites!)
       const segX = rug.isShaped ? 200 : 220;
       const segZ = rug.isShaped ? 200 : 148;
       const rugGeo = new THREE.PlaneGeometry(rug.width, rug.depth, segX, segZ);
       rugGeo.rotateX(-Math.PI / 2);
+
+      if (!rug.isShaped && rug.cornerRadius > 0) {
+        const pos = rugGeo.attributes.position;
+        const uvAttr = rugGeo.attributes.uv;
+        const hx = rug.width * 0.5;
+        const hz = rug.depth * 0.5;
+        const cr = rug.cornerRadius * rug.depth;
+        const innerX = hx - cr;
+        const innerZ = hz - cr;
+        for (let i = 0; i < pos.count; i++) {
+          let px = pos.getX(i);
+          let pz = pos.getZ(i);
+          const ax = Math.abs(px);
+          const az = Math.abs(pz);
+          if (ax > innerX && az > innerZ) {
+            const u = (ax - innerX) / cr;
+            const v = (az - innerZ) / cr;
+            const ex = u * Math.sqrt(Math.max(0, 1 - 0.5 * v * v));
+            const ez = v * Math.sqrt(Math.max(0, 1 - 0.5 * u * u));
+            px = Math.sign(px) * (innerX + ex * cr);
+            pz = Math.sign(pz) * (innerZ + ez * cr);
+            pos.setX(i, px);
+            pos.setZ(i, pz);
+            uvAttr.setXY(i, px / rug.width + 0.5, -pz / rug.depth + 0.5);
+          }
+        }
+        pos.needsUpdate = true;
+        uvAttr.needsUpdate = true;
+      }
 
       const rugMat = new THREE.ShaderMaterial({
         vertexShader: RUG_VERT,
