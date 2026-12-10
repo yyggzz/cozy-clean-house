@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>地毯深层洗护 3D · Rug Spa — 解压清洁屋</title>
-  <meta name="description" content="解压清洁屋 · 实拍级 Three.js PBR 3D 地毯洗护工坊：精选 5 款高精簇绒与真丝天鹅绒地毯，体验立体织物凹凸光影与 3D 异形绒毯。" />
+  <meta name="description" content="解压清洁屋 · 实拍级 Three.js 3D 多层体积毛绒地毯工坊：真实立体毛纤维渲染、3D 异形小熊绒毯与自然光影。" />
   <link rel="stylesheet" href="../../assets/theme.css" />
   <style>
     body {
@@ -93,13 +93,12 @@
       white-space: nowrap;
     }
 
-    /* Fullscreen 3D Viewport */
     .stage-wrap {
       position: relative;
       flex: 1;
       width: 100%;
       overflow: hidden;
-      background: #d8d4cb;
+      background: #d5d0c7;
     }
 
     canvas#webglCanvas {
@@ -114,13 +113,12 @@
       cursor: grabbing;
     }
 
-    /* Top-left floating rug info card */
     .rug-info-float {
       position: absolute;
       top: 14px;
       left: 14px;
       z-index: 10;
-      max-width: 310px;
+      max-width: 315px;
       padding: 11px 14px;
       border-radius: 13px;
       background: color-mix(in srgb, var(--surface) 88%, transparent);
@@ -158,7 +156,6 @@
       color: var(--text-muted);
     }
 
-    /* Top-right Camera & Light Quick Controls */
     .studio-controls {
       position: absolute;
       top: 14px;
@@ -215,7 +212,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      width: 210px;
+      width: 215px;
     }
 
     .slider-row {
@@ -239,7 +236,6 @@
       margin: 0;
     }
 
-    /* Bottom Rug Switcher Dock */
     .bottom-dock {
       position: absolute;
       bottom: 16px;
@@ -258,7 +254,7 @@
       font-weight: 600;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(18, 22, 26, 0.72);
+      background: rgba(18, 22, 26, 0.74);
       color: #f8fafc;
       backdrop-filter: blur(6px);
       pointer-events: none;
@@ -331,7 +327,6 @@
       margin-top: 1px;
     }
 
-    /* Loading overlay */
     .loader-overlay {
       position: absolute;
       inset: 0;
@@ -367,13 +362,13 @@
         <a href="../../" class="btn" style="padding:6px 10px;font-size:12.5px">← <span class="hide-xs">清洁屋</span></a>
         <div class="title-icon">🫧</div>
         <div style="min-width:0">
-          <h1 class="title-main">地毯深层洗护 · 3D PBR 工坊</h1>
-          <p class="title-sub">Baby Step 1 · 实拍级织物法线、3D 异形厚绒与自然光影验证</p>
+          <h1 class="title-main">地毯深层洗护 · 3D 体积绒毛工坊</h1>
+          <p class="title-sub">Baby Step 1.5 · 24层 GPU Shell Texturing 真实立体毛纤维渲染</p>
         </div>
       </div>
 
       <div class="topbar-right">
-        <span class="step-badge hide-xs">Step 1 / 5 · 质感地基</span>
+        <span class="step-badge hide-xs">24层立体毛壳 · 60fps</span>
         <a href="./classic.html" class="btn" style="padding:6px 10px;font-size:12px" title="打开之前的 2D 完整可玩版">
           <span>🎮</span>
           <span class="hide-xs">2D 可玩版</span>
@@ -388,28 +383,25 @@
   <div class="stage-wrap" id="stageWrap">
     <canvas id="webglCanvas"></canvas>
 
-    <!-- Loading Curtain -->
     <div class="loader-overlay" id="loaderOverlay">
-      <div style="font-size:32px">🫧</div>
-      <div style="font-size:14px;font-weight:700">正在加载 3D 洗护工坊与高清织物贴图…</div>
+      <div style="font-size:32px">🧶</div>
+      <div style="font-size:14px;font-weight:700">正在编织 24 层 3D 立体毛绒纤维…</div>
       <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
     </div>
 
-    <!-- Floating Rug Info -->
     <div class="rug-info-float">
       <div class="rug-info-top">
         <span id="infoName" class="rug-info-name">治愈橘猫簇绒毯</span>
         <span id="infoMat" class="rug-mat-pill">立体厚簇绒</span>
       </div>
       <p id="infoDesc" class="rug-info-desc">
-        手工厚绒簇绒材质，猫咪与龟背竹轮廓带真实凹凸沟槽，侧光下每根毛线都清晰立体。
+        24 层 GPU 立体毛壳渲染：凑近微距能看到成千上万根真实立起的毛线纤维、根部自阴影与边缘蓬松毛刺。
       </p>
     </div>
 
-    <!-- Floating Studio Lighting & Camera Controls -->
     <div class="studio-controls">
       <div class="control-group" role="group" aria-label="相机视角">
-        <button class="mini-btn active" data-cam="angle" type="button">📐 斜侧质感</button>
+        <button class="mini-btn active" data-cam="front" type="button">📐 正视立体</button>
         <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
         <button class="mini-btn" data-cam="macro" type="button">🔍 绒毛微距</button>
       </div>
@@ -423,24 +415,23 @@
       <div class="slider-panel">
         <div class="slider-row">
           <div class="slider-label">
-            <span>☀️ 扫过阳光角度</span>
-            <span id="sunVal" class="tabular">38°</span>
+            <span>🧶 3D 绒毛真实高度</span>
+            <span id="pileVal" class="tabular">100%</span>
           </div>
-          <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
+          <input id="pileSlider" type="range" min="25" max="200" value="100" />
         </div>
         <div class="slider-row">
           <div class="slider-label">
-            <span>🧶 织物凹凸深度</span>
-            <span id="bumpVal" class="tabular">100%</span>
+            <span>☀️ 扫过阳光角度</span>
+            <span id="sunVal" class="tabular">36°</span>
           </div>
-          <input id="normalSlider" type="range" min="0" max="180" value="100" />
+          <input id="sunAngleSlider" type="range" min="0" max="360" value="36" />
         </div>
       </div>
     </div>
 
-    <!-- Bottom Rug Selector Dock -->
     <div class="bottom-dock">
-      <div class="gesture-hint">🖱️ 拖动旋转视角 · 滚轮/双指缩放看毛绒细节 · 下方切换 5 款地毯</div>
+      <div class="gesture-hint">🔍 点右上角「绒毛微距」并拖动旋转，近距离感受真实 3D 立体毛纤维与视差！</div>
       <div class="rug-dock" id="rugDock"></div>
     </div>
   </div>
@@ -449,25 +440,29 @@
     import * as THREE from '../../vendor/three.module.min.js';
 
     // =========================================================
-    // 1. RUG CATALOG (OUR 5 LOCKED-IN HERO RUGS)
+    // 1. RUG CATALOG WITH VOLUMETRIC SHELL PARAMETERS
     // =========================================================
+    const SHELL_COUNT = 24;
+
     const RUGS = [
       {
         id: 'cat',
         name: '治愈橘猫簇绒毯',
         short: '橘猫簇绒',
-        materialTag: '立体厚簇绒',
-        desc: '厚实蓬松的手工簇绒羊毛，橘猫、龟背竹与雏菊边缘带清晰剪花立体沟槽，斜射阳光下毛线层次感极强。',
+        materialTag: '长毛厚簇绒',
+        desc: '长绒手工簇绒材质：每根毛束都有真实的 3D 高度、微弯弧度与根部深阴影，微距下蓬松立体得像真羊毛。',
         albedo: '../../assets/textures/rugs/cat_albedo.webp',
         normal: '../../assets/textures/rugs/cat_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.085,
-        normalScale: 1.45,
-        roughness: 0.92,
-        sheen: 0.85,
-        sheenRoughness: 0.62,
-        sheenColor: 0xfff5e4,
+        pileHeight: 0.145,
+        strandDensity: [215, 145],
+        strandTaper: 1.25,
+        strandLean: 0.24,
+        sheen: 0.55,
+        sheenColor: new THREE.Color(0xfff4e0),
+        aoStrength: 0.62,
+        carveDepth: 0.28,
         hasFringe: false,
         isShaped: false
       },
@@ -475,20 +470,22 @@
         id: 'bear',
         name: '发芽小熊异形毯',
         short: '发芽小熊',
-        materialTag: '3D 异形簇绒',
-        desc: '真正的不规则轮廓 3D 异形绒毯！波浪形小熊耳朵与头顶嫩芽带圆润厚边与真实异形软阴影。',
+        materialTag: '3D 异形厚绒',
+        desc: '真正的不规则轮廓 3D 异形绒毯！波浪形小熊耳朵边缘布满真实立起的绒毛与贴地软阴影。',
         albedo: '../../assets/textures/rugs/bear_albedo.webp',
         normal: '../../assets/textures/rugs/bear_normal.webp',
         alpha: '../../assets/textures/rugs/bear_alpha.webp',
         height: '../../assets/textures/rugs/bear_height.webp',
         width: 3.85,
         depth: 3.85,
-        thickness: 0.11,
-        normalScale: 1.45,
-        roughness: 0.93,
-        sheen: 0.9,
-        sheenRoughness: 0.6,
-        sheenColor: 0xfff7ec,
+        pileHeight: 0.15,
+        strandDensity: [195, 195],
+        strandTaper: 1.22,
+        strandLean: 0.25,
+        sheen: 0.58,
+        sheenColor: new THREE.Color(0xfff6e8),
+        aoStrength: 0.64,
+        carveDepth: 0.26,
         hasFringe: false,
         isShaped: true
       },
@@ -496,18 +493,20 @@
         id: 'artdeco',
         name: 'Art Deco 蓝金丝绒毯',
         short: '午夜蓝丝绒',
-        materialTag: '真丝天鹅绒',
-        desc: '1920s 复古午夜蓝宝石真丝天鹅绒，低角度掠射光下自带细腻丝绒光泽（Baby Step 2 顺逆毛手感的最佳主角！）。',
+        materialTag: '高密真丝绒',
+        desc: '超细高密度丝绒短毛，掠射角下呈现出真丝天鹅绒特有的蓝银高光与深邃绒底（下一步接入顺逆毛梳理！）。',
         albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
         normal: '../../assets/textures/rugs/artdeco_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.055,
-        normalScale: 0.95,
-        roughness: 0.58,
-        sheen: 1.0,
-        sheenRoughness: 0.28,
-        sheenColor: 0x6ea8e5,
+        pileHeight: 0.085,
+        strandDensity: [420, 280],
+        strandTaper: 1.05,
+        strandLean: 0.16,
+        sheen: 0.92,
+        sheenColor: new THREE.Color(0x7cc0ff),
+        aoStrength: 0.52,
+        carveDepth: 0.15,
         hasFringe: false,
         isShaped: false
       },
@@ -515,18 +514,20 @@
         id: 'retro',
         name: '复古波普波浪格毯',
         short: '波普波浪格',
-        materialTag: '高密剪花绒',
-        desc: '70s 扭曲波浪棋盘格 + 立体小花，每个色块之间都有鲜明的手工修剪斜坡，扫动光源时凹凸反差极爽。',
+        materialTag: '雕塑剪花绒',
+        desc: '色块之间带深邃的 3D 手工修剪沟槽，波浪格子与复古小花真实凸起在绒面之上。',
         albedo: '../../assets/textures/rugs/retro_albedo.webp',
         normal: '../../assets/textures/rugs/retro_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.085,
-        normalScale: 1.5,
-        roughness: 0.9,
-        sheen: 0.78,
-        sheenRoughness: 0.65,
-        sheenColor: 0xffe8cc,
+        pileHeight: 0.145,
+        strandDensity: [220, 148],
+        strandTaper: 1.25,
+        strandLean: 0.2,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xffe8c8),
+        aoStrength: 0.64,
+        carveDepth: 0.34,
         hasFringe: false,
         isShaped: false
       },
@@ -534,25 +535,27 @@
         id: 'persian',
         name: '红蓝宝石波斯绒毯',
         short: '波斯宝石毯',
-        materialTag: '手工打结羊毛',
-        desc: '经典宝石红与藏蓝交织的复古波斯手工织毯，两侧配有真实 3D 立体米白色流苏。',
+        materialTag: '细密羊毛结',
+        desc: '紧实细密的手工打结波斯短绒，质感厚重沉稳，两侧配 3D 立体米白色流苏。',
         albedo: '../../assets/textures/rugs/persian_albedo.webp',
         normal: '../../assets/textures/rugs/persian_normal.webp',
         width: 4.5,
         depth: 3.0,
-        thickness: 0.06,
-        normalScale: 1.25,
-        roughness: 0.84,
-        sheen: 0.85,
-        sheenRoughness: 0.48,
-        sheenColor: 0xffd7b0,
+        pileHeight: 0.095,
+        strandDensity: [330, 220],
+        strandTaper: 1.12,
+        strandLean: 0.14,
+        sheen: 0.62,
+        sheenColor: new THREE.Color(0xffdcb8),
+        aoStrength: 0.56,
+        carveDepth: 0.18,
         hasFringe: true,
         isShaped: false
       }
     ];
 
     // =========================================================
-    // 2. THREE.JS SCENE, RENDERER & PROCEDURAL STUDIO ENV
+    // 2. THREE.JS SCENE & RENDERER
     // =========================================================
     const canvas = document.getElementById('webglCanvas');
     const stageWrap = document.getElementById('stageWrap');
@@ -565,7 +568,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -573,48 +576,15 @@
     scene.background = new THREE.Color(0xd5d0c7);
     scene.fog = new THREE.Fog(0xd5d0c7, 13, 24);
 
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
-
-    // Build a procedural photography softbox environment map (zero external HDRI!)
-    function createStudioEnvironment() {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x9ea3aa);
-
-      const addPanel = (color, intensity, pos, rot, size) => {
-        const mat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(color).multiplyScalar(intensity),
-          side: THREE.DoubleSide
-        });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
-        mesh.position.set(...pos);
-        mesh.rotation.set(...rot);
-        envScene.add(mesh);
-      };
-
-      // Big warm sunlit studio window on left-front
-      addPanel(0xfff4e0, 2.8, [-6, 5, 3], [0, Math.PI / 2.4, 0], [8, 6]);
-      // Overhead softbox diffuser
-      addPanel(0xffffff, 1.8, [0, 8, 0], [Math.PI / 2, 0, 0], [10, 10]);
-      // Cool subtle skylight fill on right
-      addPanel(0xdbeafe, 1.4, [7, 4, -2], [0, -Math.PI / 2, 0], [7, 5]);
-      // Warm terrazzo floor bounce
-      addPanel(0xc8c2b6, 0.7, [0, -4, 0], [-Math.PI / 2, 0, 0], [14, 14]);
-
-      const envTex = pmrem.fromScene(envScene, 0.045).texture;
-      pmrem.dispose();
-      return envTex;
-    }
-    scene.environment = createStudioEnvironment();
-    scene.environmentIntensity = 0.55;
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.08, 60);
 
     // =========================================================
-    // 3. STUDIO LIGHTING RIG (3 MOOD PRESETS + LIVE SUN ANGLE)
+    // 3. LIGHTING RIG (BALANCED FOR RICH 3D CONTRAST)
     // =========================================================
-    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xb8b2a6, 0.75);
+    const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0xa8a296, 0.58);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff3de, 2.1);
+    const keyLight = new THREE.DirectionalLight(0xfff1d8, 2.35);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
@@ -624,64 +594,72 @@
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
     keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.015;
-    keyLight.shadow.radius = 3.2;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.01;
+    keyLight.shadow.radius = 3.5;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.55);
-    fillLight.position.set(-5, 6, -4);
+    const fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.45);
+    fillLight.position.set(-5, 5, -4);
     scene.add(fillLight);
 
     const LIGHT_PRESETS = {
       morning: {
-        bg: 0xd5d0c7,
-        keyColor: 0xfff1d6,
-        keyInt: 2.25,
-        keyElev: 4.3,
+        bg: 0xd4cfc6,
+        keyColor: new THREE.Color(0xfff0d4),
+        ambientColor: new THREE.Color(0xc8c5be),
+        keyInt: 2.35,
+        keyElev: 4.0,
         keyDist: 6.4,
-        hemiInt: 0.72,
-        fillInt: 0.55,
-        envInt: 0.55,
-        exposure: 1.07
+        hemiInt: 0.56,
+        fillInt: 0.44,
+        exposure: 1.04
       },
       studio: {
-        bg: 0xdadce0,
-        keyColor: 0xffffff,
-        keyInt: 1.65,
-        keyElev: 7.2,
-        keyDist: 3.6,
-        hemiInt: 0.98,
-        fillInt: 0.72,
-        envInt: 0.65,
-        exposure: 1.05
+        bg: 0xd9dce0,
+        keyColor: new THREE.Color(0xffffff),
+        ambientColor: new THREE.Color(0xd8dde4),
+        keyInt: 1.85,
+        keyElev: 6.8,
+        keyDist: 4.0,
+        hemiInt: 0.82,
+        fillInt: 0.62,
+        exposure: 1.03
       },
       warm: {
-        bg: 0x262422,
-        keyColor: 0xffd29d,
-        keyInt: 2.6,
-        keyElev: 3.6,
+        bg: 0x22201e,
+        keyColor: new THREE.Color(0xffcc8f),
+        ambientColor: new THREE.Color(0x47413c),
+        keyInt: 2.7,
+        keyElev: 3.4,
         keyDist: 5.8,
-        hemiInt: 0.28,
-        fillInt: 0.35,
-        envInt: 0.32,
+        hemiInt: 0.22,
+        fillInt: 0.26,
         exposure: 1.0
       }
     };
 
     let currentLightPreset = 'morning';
-    let sunAngleDeg = 38;
-    let normalMult = 1.0;
+    let sunAngleDeg = 36;
+    let pileMult = 1.0;
+
+    const sharedUniforms = {
+      uLightDir: { value: new THREE.Vector3(0.6, 0.6, 0.5).normalize() },
+      uLightColor: { value: new THREE.Color(0xfff0d4) },
+      uLightIntensity: { value: 1.25 },
+      uAmbientColor: { value: new THREE.Color(0xc8c5be) },
+      uAmbientIntensity: { value: 0.52 },
+      uPileMult: { value: 1.0 }
+    };
 
     function updateLighting() {
       const p = LIGHT_PRESETS[currentLightPreset];
       scene.background.setHex(p.bg);
       scene.fog.color.setHex(p.bg);
-      keyLight.color.setHex(p.keyColor);
+      keyLight.color.copy(p.keyColor);
       keyLight.intensity = p.keyInt;
       hemiLight.intensity = p.hemiInt;
       fillLight.intensity = p.fillInt;
-      scene.environmentIntensity = p.envInt;
       renderer.toneMappingExposure = p.exposure;
 
       const rad = (sunAngleDeg * Math.PI) / 180;
@@ -690,11 +668,17 @@
         p.keyElev,
         Math.sin(rad) * p.keyDist
       );
+
+      sharedUniforms.uLightDir.value.copy(keyLight.position).normalize();
+      sharedUniforms.uLightColor.value.copy(p.keyColor);
+      sharedUniforms.uLightIntensity.value = p.keyInt * 0.56;
+      sharedUniforms.uAmbientColor.value.copy(p.ambientColor);
+      sharedUniforms.uAmbientIntensity.value = p.hemiInt * 0.82;
     }
     updateLighting();
 
     // =========================================================
-    // 4. TEXTURE LOADER + ARCHITECTURAL FLOOR & DRAIN PROP
+    // 4. FLOOR & STAINLESS DRAIN
     // =========================================================
     const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     const texLoader = new THREE.TextureLoader();
@@ -715,117 +699,282 @@
       });
     }
 
-    // Studio Terrazzo Floor
-    const floorGeo = new THREE.PlaneGeometry(24, 24);
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.72,
+      roughness: 0.74,
       metalness: 0.04,
       normalScale: new THREE.Vector2(0.55, 0.55)
     });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    // 3D Brushed Stainless Steel Floor Drain in wash-bay corner
     function buildFloorDrain() {
       const g = new THREE.Group();
-      const steelMat = new THREE.MeshStandardMaterial({
-        color: 0xbec5cc,
-        roughness: 0.32,
-        metalness: 0.85
-      });
-      const darkMat = new THREE.MeshStandardMaterial({
-        color: 0x1a1e22,
-        roughness: 0.9,
-        metalness: 0.2
-      });
-
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xbec5cc, roughness: 0.34, metalness: 0.84 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.9, metalness: 0.2 });
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.014, 0.54), steelMat);
       base.position.y = 0.005;
       base.receiveShadow = true;
       g.add(base);
-
       const recess = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), darkMat);
       recess.rotation.x = -Math.PI / 2;
       recess.position.y = 0.013;
       g.add(recess);
-
       for (let i = -3; i <= 3; i++) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.006, 0.026), steelMat);
         bar.position.set(0, 0.014, i * 0.056);
         bar.receiveShadow = true;
         g.add(bar);
       }
-
       g.position.set(3.25, 0, 2.05);
       return g;
     }
     scene.add(buildFloorDrain());
 
     // =========================================================
-    // 5. SCULPTED 3D RUG BUILDER (RECTANGULAR + TRUE DIE-CUT SHAPED!)
+    // 5. GPU 24-LAYER SHELL TEXTURING SHADER (TRUE 3D VOLUMETRIC FUR!)
     // =========================================================
-    const rugRoot = new THREE.Group();
-    scene.add(rugRoot);
+    const SHELL_VERT = /* glsl */ `
+      attribute float aShellH;
+      uniform float uPileHeight;
+      uniform float uPileMult;
 
-    const textureCache = new Map();
-    let activeRugMesh = null;
-    let activeRugDef = null;
-    let activeRugMaterial = null;
-    let rugPopAnim = 1;
+      varying vec2 vUv;
+      varying float vShellH;
+      varying vec3 vWorldPos;
 
-    // Create a subdivided rectangular plane with soft pillowy beveled edges so rugs have real physical thickness!
-    function createPlushRectGeometry(w, d, thickness, segX = 140, segZ = 94) {
-      const geo = new THREE.PlaneGeometry(w, d, segX, segZ);
-      geo.rotateX(-Math.PI / 2);
-      const pos = geo.attributes.position;
-      const edgeBevel = 0.14;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const distX = w * 0.5 - Math.abs(x);
-        const distZ = d * 0.5 - Math.abs(z);
-        const edgeDist = Math.min(distX, distZ);
-        let h = 1.0;
-        if (edgeDist < edgeBevel) {
-          const t = Math.max(0, edgeDist / edgeBevel);
-          // Smooth pillowy convex roll-off to the floor
-          h = Math.sin(t * Math.PI * 0.5);
-        }
-        // Tiny organic handmade wool undulation
-        const wave = (Math.sin(x * 7.5 + z * 5.2) * 0.004 + Math.cos(x * 13.0 - z * 9.0) * 0.0025) * h;
-        pos.setY(i, h * thickness + wave);
+      void main() {
+        vUv = uv;
+        vShellH = aShellH;
+
+        vec3 pos = position;
+        // Stack each shell vertically from backing (0) to plush fiber tips (pileHeight)
+        pos.y += aShellH * uPileHeight * uPileMult;
+
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+        vWorldPos = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
-      geo.computeVertexNormals();
-      return geo;
+    `;
+
+    const SHELL_FRAG = /* glsl */ `
+      uniform sampler2D uAlbedo;
+      uniform sampler2D uNormal;
+      uniform sampler2D uAlpha;
+      uniform sampler2D uHeight;
+      uniform float uIsShaped;
+      uniform float uAspect;
+      uniform vec2 uDensity;
+      uniform float uTaper;
+      uniform float uLean;
+      uniform float uSheen;
+      uniform vec3 uSheenColor;
+      uniform float uAoStrength;
+      uniform float uCarveDepth;
+
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform float uLightIntensity;
+      uniform vec3 uAmbientColor;
+      uniform float uAmbientIntensity;
+
+      varying vec2 vUv;
+      varying float vShellH;
+      varying vec3 vWorldPos;
+
+      // Fast deterministic 2D hash -> vec3
+      vec3 hash32(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+        p3 += dot(p3, p3.yxz + 33.33);
+        return fract((p3.xxy + p3.yzz) * p3.zyx);
+      }
+
+      void main() {
+        // 1. Silhouette & rounded perimeter bevel
+        float shapeMask = 1.0;
+        float bevelHeight = 1.0;
+
+        if (uIsShaped > 0.5) {
+          shapeMask = texture2D(uAlpha, vUv).r;
+          if (shapeMask < 0.35) discard;
+          float hMap = texture2D(uHeight, vUv).r;
+          bevelHeight = mix(0.32, 1.0, smoothstep(0.08, 0.85, hMap));
+        } else {
+          float dx = min(vUv.x, 1.0 - vUv.x) * uAspect;
+          float dy = min(vUv.y, 1.0 - vUv.y);
+          float edge = min(dx, dy);
+          // Natural pillowy curved edge roll-off + slightly fuzzy yarn perimeter
+          bevelHeight = smoothstep(0.0, 0.032, edge);
+          bevelHeight = mix(0.28, 1.0, sqrt(bevelHeight));
+        }
+
+        // 2. Sample rug normal & derive subtle carved tufting groove height!
+        vec3 mapN = texture2D(uNormal, vUv).rgb * 2.0 - 1.0;
+        // Steep gradient = carved valley between tufted color shapes -> slightly shorter fibers!
+        float slope = length(mapN.xy);
+        float carveHeight = 1.0 - clamp(slope * uCarveDepth * 1.35, 0.0, 0.42);
+
+        // 3. Individual 3D wool tuft lattice (infinite sharpness even in extreme macro zoom!)
+        vec2 gridUv = vUv * uDensity;
+        vec2 cellId = floor(gridUv);
+        vec2 cellLocal = fract(gridUv) - 0.5;
+
+        // Check nearest jittered tuft strand in 3x3 neighborhood so adjacent tufts overlap naturally
+        float bestDist = 10.0;
+        vec2 bestDelta = vec2(0.0);
+        vec3 bestRand = vec3(0.5);
+
+        for (int oy = -1; oy <= 1; oy++) {
+          for (int ox = -1; ox <= 1; ox++) {
+            vec2 nb = vec2(float(ox), float(oy));
+            vec2 id = cellId + nb;
+            vec3 rnd = hash32(id);
+
+            // Organic jittered tuft root position
+            vec2 jitter = (rnd.xy - 0.5) * 0.58;
+            // Subtle organic fiber bend/splay as height rises (quadratic curve!)
+            vec2 leanDir = normalize(rnd.xy - 0.5 + 0.001);
+            vec2 bend = leanDir * (vShellH * vShellH) * uLean * (0.6 + 0.8 * rnd.z);
+
+            vec2 delta = (cellLocal - nb) - jitter - bend;
+            float d = length(delta);
+            if (d < bestDist) {
+              bestDist = d;
+              bestDelta = delta;
+              bestRand = rnd;
+            }
+          }
+        }
+
+        // Per-tuft random max height so carpet surface looks organically fluffy, not flat-cut!
+        float strandMaxH = (0.72 + 0.34 * bestRand.z) * bevelHeight * carveHeight;
+
+        // Micro fuzz noise inside each yarn tuft
+        float microFuzz = hash32(floor(vUv * uDensity * 3.2)).x;
+
+        // Shell 0 is solid backing cloth (no holes showing floor through)
+        if (vShellH > 0.001) {
+          float localH = vShellH / max(strandMaxH, 0.05);
+          if (localH > 1.0) discard;
+
+          // Yarn tuft tapers smoothly from thick root to fluffy tip
+          float radius = mix(0.64, 0.13, pow(localH, uTaper));
+          // Slight fuzzy irregularity along yarn edge
+          radius *= (0.86 + 0.24 * microFuzz);
+          if (bestDist > radius) discard;
+        }
+
+        // 4. Sample crisp base color slightly offset by tuft bend so tips carry their root color!
+        vec2 sampleUv = clamp(vUv - (bestRand.xy - 0.5) * 0.0015 * vShellH, 0.002, 0.998);
+        vec3 baseColor = texture2D(uAlbedo, sampleUv).rgb;
+
+        // Subtle per-tuft yarn tonal variation (gives ultra-realistic tactile texture in macro!)
+        float yarnTone = 0.94 + 0.12 * bestRand.x + 0.05 * (microFuzz - 0.5);
+        baseColor *= yarnTone;
+
+        // 5. True 3D Lighting: combine Macro Carved Normal + Individual Tuft Radial Normal!
+        vec3 tuftN = normalize(vec3(bestDelta.x * 2.1, 0.85, bestDelta.y * 2.1));
+        vec3 macroN = normalize(vec3(mapN.x * 0.65, 1.0, -mapN.y * 0.65));
+        vec3 N = normalize(mix(macroN, tuftN, 0.58));
+
+        vec3 L = normalize(uLightDir);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Soft wrapped diffuse (wool scatters light softly across fibers!)
+        float ndotl = dot(N, L);
+        float wrapDiff = clamp((ndotl + 0.38) / 1.38, 0.0, 1.0);
+        // Subtle directional micro-shadow on individual tuft side away from sun
+        float tuftSideLit = clamp(dot(tuftN, L) * 0.55 + 0.55, 0.35, 1.15);
+
+        // CRITICAL FOR 3D DEPTH: Root-to-Tip Self-Shadowing Ambient Occlusion!
+        float rootAo = mix(1.0 - uAoStrength, 1.08, pow(vShellH, 0.62));
+        // Carved grooves are also subtly darker inside!
+        float grooveAo = mix(0.76, 1.0, carveHeight);
+        float totalAo = rootAo * grooveAo;
+
+        // Grazing-angle plush wool / velvet rim sheen (Fresnel scattering on fiber tips!)
+        float fresnel = pow(1.0 - clamp(dot(vec3(0.0, 1.0, 0.0), V), 0.0, 1.0), 2.3);
+        float tipSheen = fresnel * smoothstep(0.25, 1.0, vShellH) * uSheen * (0.45 + 0.55 * wrapDiff);
+
+        vec3 directLight = uLightColor * uLightIntensity * wrapDiff * tuftSideLit;
+        vec3 ambientLight = uAmbientColor * uAmbientIntensity;
+
+        vec3 col = baseColor * (ambientLight + directLight) * totalAo;
+        col += uSheenColor * tipSheen * 0.24 * (0.4 + 0.6 * length(baseColor));
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `;
+
+    // =========================================================
+    // 6. GROUNDED CONTACT AO SHADOW GENERATOR
+    // =========================================================
+    function makeRectContactShadowTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 256, 256);
+      g.filter = 'blur(12px)';
+      g.fillStyle = 'rgba(20, 17, 13, 0.52)';
+      g.fillRect(22, 22, 212, 212);
+      g.filter = 'blur(4px)';
+      g.fillStyle = 'rgba(20, 17, 13, 0.62)';
+      g.fillRect(26, 26, 204, 204);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const rectContactTex = makeRectContactShadowTex();
+
+    function makeShapedContactShadowTex(alphaImg) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      // Draw blurred dark silhouette from alphaImg
+      const tmp = document.createElement('canvas');
+      tmp.width = 256; tmp.height = 256;
+      const tg = tmp.getContext('2d');
+      tg.drawImage(alphaImg, 0, 0, 256, 256);
+      const id = tg.getImageData(0, 0, 256, 256);
+      for (let i = 0; i < id.data.length; i += 4) {
+        const a = id.data[i]; // grayscale alpha
+        id.data[i] = 22;
+        id.data[i + 1] = 18;
+        id.data[i + 2] = 14;
+        id.data[i + 3] = Math.round(a * 0.72);
+      }
+      tg.putImageData(id, 0, 0);
+
+      g.filter = 'blur(9px)';
+      g.drawImage(tmp, 0, 0);
+      g.filter = 'blur(3px)';
+      g.drawImage(tmp, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
     }
 
-    // Build realistic 3D fringes on left & right edges for Persian rug
+    // 3D Persian Fringes
     function createFringesGroup(w, d) {
       const group = new THREE.Group();
       const countPerSide = 68;
       const geo = new THREE.CylinderGeometry(0.007, 0.0055, 0.19, 5);
       geo.rotateZ(Math.PI / 2);
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xf0e7d5,
-        roughness: 0.92,
-        metalness: 0.0
-      });
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf0e7d5, roughness: 0.92 });
       const inst = new THREE.InstancedMesh(geo, mat, countPerSide * 2);
       inst.castShadow = true;
       inst.receiveShadow = true;
-
       const dummy = new THREE.Object3D();
       let idx = 0;
-      for (let side of [-1, 1]) {
+      for (const side of [-1, 1]) {
         for (let i = 0; i < countPerSide; i++) {
-          const frac = (i + 0.5) / countPerSide;
-          const z = (frac - 0.5) * (d - 0.08);
-          const jitter = Math.sin(i * 4.7 + side) * 0.08;
-          dummy.position.set(side * (w * 0.5 + 0.085), 0.01, z);
-          dummy.rotation.set(0, jitter, side * -0.05);
+          const z = ((i + 0.5) / countPerSide - 0.5) * (d - 0.08);
+          dummy.position.set(side * (w * 0.5 + 0.085), 0.012, z);
+          dummy.rotation.set(0, Math.sin(i * 4.7 + side) * 0.09, side * -0.05);
           dummy.updateMatrix();
           inst.setMatrixAt(idx++, dummy.matrix);
         }
@@ -835,21 +984,32 @@
       return group;
     }
 
+    // =========================================================
+    // 7. BUILD & SWITCH VOLUMETRIC 3D RUG
+    // =========================================================
+    const rugRoot = new THREE.Group();
+    scene.add(rugRoot);
+
+    const textureCache = new Map();
+    const dummyWhiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    dummyWhiteTex.needsUpdate = true;
+
+    let activeShellMat = null;
+    let activeRugDef = null;
+    let rugPopAnim = 1;
+
     async function ensureRugAssets(rug) {
       if (textureCache.has(rug.id)) return textureCache.get(rug.id);
-      const tasks = [
-        loadTex(rug.albedo, true),
-        loadTex(rug.normal, false)
-      ];
+      const tasks = [loadTex(rug.albedo, true), loadTex(rug.normal, false)];
       if (rug.alpha) tasks.push(loadTex(rug.alpha, false));
       if (rug.height) tasks.push(loadTex(rug.height, false));
-
       const res = await Promise.all(tasks);
       const bundle = {
         albedo: res[0],
         normal: res[1],
         alpha: rug.alpha ? res[2] : null,
-        height: rug.height ? res[3] : null
+        height: rug.height ? res[3] : null,
+        contactShadow: rug.alpha ? makeShapedContactShadowTex(res[2].image) : rectContactTex
       };
       textureCache.set(rug.id, bundle);
       return bundle;
@@ -862,85 +1022,120 @@
 
       const assets = await ensureRugAssets(rug);
 
-      // Clear previous rug cleanly
       while (rugRoot.children.length > 0) {
-        const child = rugRoot.children[0];
-        rugRoot.remove(child);
+        rugRoot.remove(rugRoot.children[0]);
       }
 
-      const matOpts = {
-        map: assets.albedo,
-        normalMap: assets.normal,
-        normalScale: new THREE.Vector2(rug.normalScale * normalMult, rug.normalScale * normalMult),
-        roughness: rug.roughness,
-        metalness: 0.0,
-        sheen: rug.sheen,
-        sheenRoughness: rug.sheenRoughness,
-        sheenColor: new THREE.Color(rug.sheenColor)
-      };
+      // 1. Tight grounded contact ambient-occlusion shadow on the terrazzo floor!
+      const contactW = rug.isShaped ? rug.width * 1.03 : rug.width * 1.18;
+      const contactD = rug.isShaped ? rug.depth * 1.03 : rug.depth * 1.24;
+      const contactMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(contactW, contactD),
+        new THREE.MeshBasicMaterial({
+          map: assets.contactShadow,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.78
+        })
+      );
+      contactMesh.rotation.x = -Math.PI / 2;
+      contactMesh.position.y = 0.002;
+      rugRoot.add(contactMesh);
 
-      let mesh;
+      // 2. Invisible directional shadow-caster volume so sunlight casts real angled shadow onto floor
+      const casterGeo = rug.isShaped
+        ? new THREE.PlaneGeometry(rug.width, rug.depth)
+        : new THREE.BoxGeometry(rug.width * 0.985, rug.pileHeight * 0.72, rug.depth * 0.985);
+      if (rug.isShaped) casterGeo.rotateX(-Math.PI / 2);
+
+      const casterMat = new THREE.MeshBasicMaterial({
+        colorWrite: false,
+        depthWrite: false
+      });
+      const casterMesh = new THREE.Mesh(casterGeo, casterMat);
+      casterMesh.position.y = rug.pileHeight * 0.45;
+      casterMesh.castShadow = true;
       if (rug.isShaped) {
-        // True 3D irregular die-cut bear rug with real alpha shadow & convex plush displacement!
-        const geo = new THREE.PlaneGeometry(rug.width, rug.depth, 160, 160);
-        geo.rotateX(-Math.PI / 2);
-        matOpts.alphaMap = assets.alpha;
-        matOpts.alphaTest = 0.42;
-        matOpts.displacementMap = assets.height;
-        matOpts.displacementScale = rug.thickness;
-        matOpts.side = THREE.DoubleSide;
-
-        const mat = new THREE.MeshPhysicalMaterial(matOpts);
-        activeRugMaterial = mat;
-        mesh = new THREE.Mesh(geo, mat);
-        mesh.position.y = 0.002;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-
-        // Ensure shadow map uses the exact bear alpha silhouette & plush displacement!
-        mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+        casterMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
           depthPacking: THREE.RGBADepthPacking,
           alphaMap: assets.alpha,
-          alphaTest: 0.42,
-          displacementMap: assets.height,
-          displacementScale: rug.thickness
+          alphaTest: 0.45
         });
-      } else {
-        const geo = createPlushRectGeometry(rug.width, rug.depth, rug.thickness);
-        const mat = new THREE.MeshPhysicalMaterial(matOpts);
-        activeRugMaterial = mat;
-        mesh = new THREE.Mesh(geo, mat);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
       }
+      rugRoot.add(casterMesh);
 
-      activeRugMesh = mesh;
-      rugRoot.add(mesh);
+      // 3. 24-Layer Instanced GPU Shell-Textured Volumetric Carpet! (1 single draw call!)
+      const baseGeo = new THREE.PlaneGeometry(rug.width, rug.depth, 1, 1);
+      baseGeo.rotateX(-Math.PI / 2);
+
+      const shellHeights = new Float32Array(SHELL_COUNT);
+      for (let i = 0; i < SHELL_COUNT; i++) {
+        shellHeights[i] = i / (SHELL_COUNT - 1);
+      }
+      baseGeo.setAttribute('aShellH', new THREE.InstancedBufferAttribute(shellHeights, 1));
+
+      const shellMat = new THREE.ShaderMaterial({
+        vertexShader: SHELL_VERT,
+        fragmentShader: SHELL_FRAG,
+        uniforms: {
+          uAlbedo: { value: assets.albedo },
+          uNormal: { value: assets.normal },
+          uAlpha: { value: assets.alpha || dummyWhiteTex },
+          uHeight: { value: assets.height || dummyWhiteTex },
+          uIsShaped: { value: rug.isShaped ? 1.0 : 0.0 },
+          uAspect: { value: rug.width / rug.depth },
+          uPileHeight: { value: rug.pileHeight },
+          uPileMult: sharedUniforms.uPileMult,
+          uDensity: { value: new THREE.Vector2(rug.strandDensity[0], rug.strandDensity[1]) },
+          uTaper: { value: rug.strandTaper },
+          uLean: { value: rug.strandLean },
+          uSheen: { value: rug.sheen },
+          uSheenColor: { value: rug.sheenColor },
+          uAoStrength: { value: rug.aoStrength },
+          uCarveDepth: { value: rug.carveDepth },
+          uLightDir: sharedUniforms.uLightDir,
+          uLightColor: sharedUniforms.uLightColor,
+          uLightIntensity: sharedUniforms.uLightIntensity,
+          uAmbientColor: sharedUniforms.uAmbientColor,
+          uAmbientIntensity: sharedUniforms.uAmbientIntensity
+        },
+        side: THREE.DoubleSide
+      });
+      activeShellMat = shellMat;
+
+      const shellInstanced = new THREE.InstancedMesh(baseGeo, shellMat, SHELL_COUNT);
+      const identity = new THREE.Matrix4();
+      for (let i = 0; i < SHELL_COUNT; i++) {
+        shellInstanced.setMatrixAt(i, identity);
+      }
+      shellInstanced.instanceMatrix.needsUpdate = true;
+      shellInstanced.position.y = 0.005;
+      shellInstanced.frustumCulled = false;
+      rugRoot.add(shellInstanced);
 
       if (rug.hasFringe) {
         rugRoot.add(createFringesGroup(rug.width, rug.depth));
       }
 
-      // Soft drop-in pop animation
       rugPopAnim = 0;
     }
 
     // =========================================================
-    // 6. SMOOTH DAMPED ORBIT / TILT / ZOOM CAMERA
+    // 8. STRAIGHT-ON DEFAULT CAMERA + SMOOTH ORBIT & ZOOM
     // =========================================================
     const CAM_PRESETS = {
-      angle: { theta: 0.14, phi: 0.62, radius: 6.35, targetY: 0.02 },
-      top:   { theta: 0.0,  phi: 0.04, radius: 6.6,  targetY: 0.0 },
-      macro: { theta: 0.42, phi: 0.96, radius: 3.15, targetY: 0.05 }
+      front: { theta: 0.0,  phi: 0.64, radius: 6.15 },
+      top:   { theta: 0.0,  phi: 0.03, radius: 6.55 },
+      macro: { theta: 0.08, phi: 1.12, radius: 2.35 }
     };
 
     const camState = {
-      theta: CAM_PRESETS.angle.theta,
-      phi: CAM_PRESETS.angle.phi,
-      radius: CAM_PRESETS.angle.radius,
-      targetTheta: CAM_PRESETS.angle.theta,
-      targetPhi: CAM_PRESETS.angle.phi,
-      targetRadius: CAM_PRESETS.angle.radius
+      theta: CAM_PRESETS.front.theta,
+      phi: CAM_PRESETS.front.phi,
+      radius: CAM_PRESETS.front.radius,
+      targetTheta: CAM_PRESETS.front.theta,
+      targetPhi: CAM_PRESETS.front.phi,
+      targetRadius: CAM_PRESETS.front.radius
     };
 
     let isDragging = false;
@@ -965,20 +1160,19 @@
     canvas.addEventListener('pointermove', e => {
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
       if (activePointers.size === 1 && isDragging) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
         camState.targetTheta -= dx * 0.0065;
-        camState.targetPhi = Math.max(0.03, Math.min(1.18, camState.targetPhi - dy * 0.0055));
+        camState.targetPhi = Math.max(0.03, Math.min(1.26, camState.targetPhi - dy * 0.0055));
         clearCamPresetHighlight();
       } else if (activePointers.size === 2) {
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0) {
-          camState.targetRadius = Math.max(2.1, Math.min(9.5, camState.targetRadius * (lastPinchDist / dist)));
+          camState.targetRadius = Math.max(1.6, Math.min(9.2, camState.targetRadius * (lastPinchDist / dist)));
         }
         lastPinchDist = dist;
         clearCamPresetHighlight();
@@ -995,7 +1189,7 @@
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      camState.targetRadius = Math.max(2.1, Math.min(9.5, camState.targetRadius + e.deltaY * 0.0035));
+      camState.targetRadius = Math.max(1.6, Math.min(9.2, camState.targetRadius + e.deltaY * 0.0032));
       clearCamPresetHighlight();
     }, { passive: false });
 
@@ -1004,7 +1198,7 @@
     }
 
     // =========================================================
-    // 7. UI BINDINGS
+    // 9. UI BINDINGS
     // =========================================================
     function updateInfoUI(rug, idx) {
       document.getElementById('infoName').textContent = rug.name;
@@ -1058,17 +1252,13 @@
       updateLighting();
     });
 
-    document.getElementById('normalSlider').addEventListener('input', e => {
+    document.getElementById('pileSlider').addEventListener('input', e => {
       const pct = Number(e.target.value);
-      normalMult = pct / 100;
-      document.getElementById('bumpVal').textContent = `${pct}%`;
-      if (activeRugMaterial && activeRugDef) {
-        const s = activeRugDef.normalScale * normalMult;
-        activeRugMaterial.normalScale.set(s, s);
-      }
+      pileMult = pct / 100;
+      document.getElementById('pileVal').textContent = `${pct}%`;
+      sharedUniforms.uPileMult.value = pileMult;
     });
 
-    // Theme toggle
     const THEME_KEY = 'cozy_clean_theme';
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
@@ -1084,7 +1274,7 @@
     };
 
     // =========================================================
-    // 8. RESIZE & ANIMATION LOOP
+    // 10. RESIZE & ANIMATION LOOP
     // =========================================================
     function handleResize() {
       const w = stageWrap.clientWidth;
@@ -1100,7 +1290,6 @@
     function animate() {
       requestAnimationFrame(animate);
 
-      // Smooth damped camera interpolation
       camState.theta += (camState.targetTheta - camState.theta) * 0.1;
       camState.phi += (camState.targetPhi - camState.phi) * 0.1;
       camState.radius += (camState.targetRadius - camState.radius) * 0.1;
@@ -1111,9 +1300,8 @@
         camState.radius * Math.cos(camState.phi),
         camState.radius * sinPhi * Math.cos(camState.theta)
       );
-      camera.lookAt(0, 0.04, 0);
+      camera.lookAt(0, 0.06, 0);
 
-      // Smooth spring scale when switching rugs
       if (rugPopAnim < 1) {
         rugPopAnim = Math.min(1, rugPopAnim + 0.065);
         const ease = 1 - Math.pow(1 - rugPopAnim, 3);
@@ -1124,9 +1312,6 @@
       renderer.render(scene, camera);
     }
 
-    // =========================================================
-    // 9. BOOT: LOAD FLOOR + PRELOAD HERO RUGS
-    // =========================================================
     async function boot() {
       buildRugDock();
       const loaderSub = document.getElementById('loaderSub');
@@ -1145,7 +1330,6 @@
       floorMat.needsUpdate = true;
       loaderSub.textContent = '45%';
 
-      // Show first rug immediately
       await showRug(0);
       loaderSub.textContent = '100%';
 
@@ -1153,7 +1337,6 @@
       overlay.classList.add('fade-out');
       setTimeout(() => overlay.remove(), 400);
 
-      // Background preload the remaining 4 rugs so switching is instant!
       for (let i = 1; i < RUGS.length; i++) {
         ensureRugAssets(RUGS[i]).catch(() => {});
       }
