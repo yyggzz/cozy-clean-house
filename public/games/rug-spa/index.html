@@ -1049,16 +1049,25 @@
 
         float closeBoost = smoothstep(5.4, 2.0, camDist);
 
-        // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV
+        // 1. Artifact-free 16-Step Parallax Occlusion Mapped Micro-Detail UV (top) + Triplanar Side-Wall UV (eliminates vertical barcode stretching on rolled edge!)
         float effPom = uPomScale * uReliefMult;
         vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost);
-        vec3 detailMapN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
-        float detailH = texture2D(uDetailHeight, detailUv).r;
+        vec3 topDetailN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
+        float topDetailH = texture2D(uDetailHeight, detailUv).r;
+
+        float sideWallFactor = smoothstep(0.62, 0.12, vEdgeT);
+        vec2 sideUv = vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y * 1.55) * 1.55;
+        vec3 sideDetailN = texture2D(uDetailNormal, sideUv).rgb * 2.0 - 1.0;
+        float sideDetailH = texture2D(uDetailHeight, sideUv).r;
+
+        vec3 detailMapN = mix(topDetailN, sideDetailN, sideWallFactor * 0.85);
+        float detailH = mix(topDetailH, sideDetailH, sideWallFactor * 0.85);
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        // Fade POM shift smoothly near the rolled side edge so texture never stretches or smears along edges!
-        float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
-        vec2 albedoUv = clamp(vUv + microShift * 0.65 * edgeSafe, 0.003, 0.997);
+        float edgeSafe = smoothstep(0.08, 0.50, vEdgeT);
+        // Pull side-wall albedo slightly inward from the outer stretched rim so wool border color stays crisp and solid!
+        vec2 inwardUv = mix(vec2(0.5), vUv, 1.0 - sideWallFactor * 0.012);
+        vec2 albedoUv = clamp(inwardUv + microShift * 0.65 * edgeSafe, 0.004, 0.996);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
         // 2. Reoriented 3-Scale Normal Combination
@@ -1066,17 +1075,17 @@
         float nBoost = 0.72 + 0.30 * uReliefMult;
         float detailWeight = uDetailNormalStr * mix(0.65, 1.18, closeBoost);
         vec3 N = normalize(vec3(
-          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 + detailMapN.x * detailWeight * 0.62) * nBoost,
+          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.52 * edgeSafe + detailMapN.x * detailWeight * 0.65) * nBoost,
           max(0.18, vGeomNormal.y),
-          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 - detailMapN.y * detailWeight * 0.62) * nBoost
+          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.52 * edgeSafe - detailMapN.y * detailWeight * 0.65) * nBoost
         ));
 
-        float microShadow = pomMicroShadow(detailUv, detailH, L, effPom * mix(0.5, 1.1, closeBoost));
+        float microShadow = pomMicroShadow(detailUv, topDetailH, L, effPom * mix(0.5, 1.1, closeBoost) * edgeSafe);
 
-        // Multi-bounce Warm Wool Scattering + Crisp Dark Tucked Base Seam (clear physical boundary where wool meets stone!)
+        // Multi-bounce Warm Wool Scattering + Crisp Dark Tucked Base Seam
         float aoAmt = uDetailAoStr * mix(0.75, 1.15, closeBoost);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.28, detailH);
-        float sideWallAo = mix(0.36, 1.02, smoothstep(0.0, 0.46, vEdgeT));
+        float sideWallAo = mix(0.32, 1.02, smoothstep(0.0, 0.42, vEdgeT));
         float carveAo = mix(0.78, 1.02, smoothstep(0.25, 0.92, vMacroH));
         float macroAo = sideWallAo * carveAo;
         vec3 bounceTint = mix(pow(max(baseColor, vec3(0.01)), vec3(0.72)), vec3(1.0), detailAo);
@@ -1347,20 +1356,36 @@
         rugRoot.remove(rugRoot.children[0]);
       }
 
-      // 1. Tight physically grounded rounded contact AO crease
-      const contactW = rug.isShaped ? rug.width * 1.006 : rug.width * 1.085;
-      const contactD = rug.isShaped ? rug.depth * 1.006 : rug.depth * 1.085;
+      // 1A. Unshifted 360-degree tight contact occlusion crease (ensures even sun-facing front edge has crisp grounded contact!)
+      const creaseW = rug.isShaped ? rug.width * 1.012 : rug.width * 1.135;
+      const creaseD = rug.isShaped ? rug.depth * 1.012 : rug.depth * 1.135;
+      const baseCreaseMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(creaseW, creaseD),
+        new THREE.MeshBasicMaterial({
+          map: assets.contactShadow,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.66
+        })
+      );
+      baseCreaseMesh.rotation.x = -Math.PI / 2;
+      baseCreaseMesh.position.y = 0.0013;
+      rugRoot.add(baseCreaseMesh);
+
+      // 1B. Sun-tracked soft ambient penumbra shadow
+      const contactW = rug.isShaped ? rug.width * 1.018 : rug.width * 1.15;
+      const contactD = rug.isShaped ? rug.depth * 1.018 : rug.depth * 1.15;
       const contactMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(contactW, contactD),
         new THREE.MeshBasicMaterial({
           map: assets.contactShadow,
           transparent: true,
           depthWrite: false,
-          opacity: 0.72
+          opacity: 0.42
         })
       );
       contactMesh.rotation.x = -Math.PI / 2;
-      contactMesh.position.y = 0.0012;
+      contactMesh.position.y = 0.0011;
       activeContactMesh = contactMesh;
       syncContactShadowOffset();
       rugRoot.add(contactMesh);
