@@ -385,7 +385,7 @@
 
     <div class="loader-overlay" id="loaderOverlay">
       <div style="font-size:32px">🧶</div>
-      <div style="font-size:14px;font-weight:700">正在编织 24 层 3D 立体毛绒纤维…</div>
+      <div style="font-size:14px;font-weight:700">正在编织 32 层 3D 立体毛绒纤维…</div>
       <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
     </div>
 
@@ -395,7 +395,7 @@
         <span id="infoMat" class="rug-mat-pill">立体厚簇绒</span>
       </div>
       <p id="infoDesc" class="rug-info-desc">
-        24 层 GPU 立体毛壳渲染：凑近微距能看到成千上万根真实立起的毛线纤维、根部自阴影与边缘蓬松毛刺。
+        32 层 GPU 立体毛壳渲染：凑近微距能看到成千上万根真实立起的毛线纤维、根部自阴影与边缘蓬松毛刺。
       </p>
     </div>
 
@@ -440,29 +440,28 @@
     import * as THREE from '../../vendor/three.module.min.js';
 
     // =========================================================
-    // 1. RUG CATALOG WITH VOLUMETRIC SHELL PARAMETERS
+    // 1. RUG CATALOG WITH REALISTIC PLUSH TUFTED WOOL PARAMETERS
     // =========================================================
-    const SHELL_COUNT = 24;
+    const SHELL_COUNT = 32;
 
     const RUGS = [
       {
         id: 'cat',
         name: '治愈橘猫簇绒毯',
         short: '橘猫簇绒',
-        materialTag: '长毛厚簇绒',
-        desc: '长绒手工簇绒材质：每根毛束都有真实的 3D 高度、微弯弧度与根部深阴影，微距下蓬松立体得像真羊毛。',
+        materialTag: '蓬松厚簇绒',
+        desc: '32 层高密圆头簇绒羊毛：真实 ~2cm 蓬松绒厚、圆润毛线团质感与雕刻沟槽，凑近看也是软乎乎的毛绒而非尖刺。',
         albedo: '../../assets/textures/rugs/cat_albedo.webp',
         normal: '../../assets/textures/rugs/cat_normal.webp',
         width: 4.5,
         depth: 3.0,
-        pileHeight: 0.145,
-        strandDensity: [215, 145],
-        strandTaper: 1.25,
-        strandLean: 0.24,
-        sheen: 0.55,
-        sheenColor: new THREE.Color(0xfff4e0),
-        aoStrength: 0.62,
-        carveDepth: 0.28,
+        pileHeight: 0.058,
+        strandDensity: [420, 280],
+        strandLean: 0.12,
+        sheen: 0.62,
+        sheenColor: new THREE.Color(0xfff6e8),
+        aoStrength: 0.42,
+        carveDepth: 0.34,
         hasFringe: false,
         isShaped: false
       },
@@ -471,21 +470,20 @@
         name: '发芽小熊异形毯',
         short: '发芽小熊',
         materialTag: '3D 异形厚绒',
-        desc: '真正的不规则轮廓 3D 异形绒毯！波浪形小熊耳朵边缘布满真实立起的绒毛与贴地软阴影。',
+        desc: '真正的不规则轮廓 3D 异形绒毯！圆滚滚的波浪形小熊耳朵带真实厚绒边缘与贴地软阴影。',
         albedo: '../../assets/textures/rugs/bear_albedo.webp',
         normal: '../../assets/textures/rugs/bear_normal.webp',
         alpha: '../../assets/textures/rugs/bear_alpha.webp',
         height: '../../assets/textures/rugs/bear_height.webp',
         width: 3.85,
         depth: 3.85,
-        pileHeight: 0.15,
-        strandDensity: [195, 195],
-        strandTaper: 1.22,
-        strandLean: 0.25,
-        sheen: 0.58,
-        sheenColor: new THREE.Color(0xfff6e8),
-        aoStrength: 0.64,
-        carveDepth: 0.26,
+        pileHeight: 0.062,
+        strandDensity: [380, 380],
+        strandLean: 0.13,
+        sheen: 0.65,
+        sheenColor: new THREE.Color(0xfff8ee),
+        aoStrength: 0.44,
+        carveDepth: 0.32,
         hasFringe: false,
         isShaped: true
       },
@@ -494,19 +492,18 @@
         name: 'Art Deco 蓝金丝绒毯',
         short: '午夜蓝丝绒',
         materialTag: '高密真丝绒',
-        desc: '超细高密度丝绒短毛，掠射角下呈现出真丝天鹅绒特有的蓝银高光与深邃绒底（下一步接入顺逆毛梳理！）。',
+        desc: '超细高密度丝绒短毛，表面如绸缎般平滑细密，掠射光下泛起蓝银丝绒柔光（下一步接入顺逆毛梳理！）。',
         albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
         normal: '../../assets/textures/rugs/artdeco_normal.webp',
         width: 4.5,
         depth: 3.0,
-        pileHeight: 0.085,
-        strandDensity: [420, 280],
-        strandTaper: 1.05,
-        strandLean: 0.16,
-        sheen: 0.92,
-        sheenColor: new THREE.Color(0x7cc0ff),
-        aoStrength: 0.52,
-        carveDepth: 0.15,
+        pileHeight: 0.032,
+        strandDensity: [640, 425],
+        strandLean: 0.08,
+        sheen: 0.95,
+        sheenColor: new THREE.Color(0x88c9ff),
+        aoStrength: 0.32,
+        carveDepth: 0.16,
         hasFringe: false,
         isShaped: false
       },
@@ -515,19 +512,18 @@
         name: '复古波普波浪格毯',
         short: '波普波浪格',
         materialTag: '雕塑剪花绒',
-        desc: '色块之间带深邃的 3D 手工修剪沟槽，波浪格子与复古小花真实凸起在绒面之上。',
+        desc: '平剪厚实的手工剪花簇绒，每个波浪色块之间有清晰的雕刻凹槽，色块饱满立体。',
         albedo: '../../assets/textures/rugs/retro_albedo.webp',
         normal: '../../assets/textures/rugs/retro_normal.webp',
         width: 4.5,
         depth: 3.0,
-        pileHeight: 0.145,
-        strandDensity: [220, 148],
-        strandTaper: 1.25,
-        strandLean: 0.2,
-        sheen: 0.5,
-        sheenColor: new THREE.Color(0xffe8c8),
-        aoStrength: 0.64,
-        carveDepth: 0.34,
+        pileHeight: 0.056,
+        strandDensity: [430, 286],
+        strandLean: 0.10,
+        sheen: 0.56,
+        sheenColor: new THREE.Color(0xffedd4),
+        aoStrength: 0.44,
+        carveDepth: 0.40,
         hasFringe: false,
         isShaped: false
       },
@@ -535,20 +531,19 @@
         id: 'persian',
         name: '红蓝宝石波斯绒毯',
         short: '波斯宝石毯',
-        materialTag: '细密羊毛结',
-        desc: '紧实细密的手工打结波斯短绒，质感厚重沉稳，两侧配 3D 立体米白色流苏。',
+        materialTag: '紧实羊毛结',
+        desc: '细密平齐的手工打结波斯短绒，沉稳厚重，两侧配有 3D 立体米白色流苏。',
         albedo: '../../assets/textures/rugs/persian_albedo.webp',
         normal: '../../assets/textures/rugs/persian_normal.webp',
         width: 4.5,
         depth: 3.0,
-        pileHeight: 0.095,
-        strandDensity: [330, 220],
-        strandTaper: 1.12,
-        strandLean: 0.14,
-        sheen: 0.62,
-        sheenColor: new THREE.Color(0xffdcb8),
-        aoStrength: 0.56,
-        carveDepth: 0.18,
+        pileHeight: 0.038,
+        strandDensity: [540, 360],
+        strandLean: 0.07,
+        sheen: 0.65,
+        sheenColor: new THREE.Color(0xffe0c0),
+        aoStrength: 0.36,
+        carveDepth: 0.20,
         hasFringe: true,
         isShaped: false
       }
@@ -767,7 +762,6 @@
       uniform float uIsShaped;
       uniform float uAspect;
       uniform vec2 uDensity;
-      uniform float uTaper;
       uniform float uLean;
       uniform float uSheen;
       uniform vec3 uSheenColor;
@@ -784,44 +778,50 @@
       varying float vShellH;
       varying vec3 vWorldPos;
 
-      // Fast deterministic 2D hash -> vec3
       vec3 hash32(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
         p3 += dot(p3, p3.yxz + 33.33);
         return fract((p3.xxy + p3.yzz) * p3.zyx);
       }
 
-      void main() {
-        // 1. Silhouette & rounded perimeter bevel
-        float shapeMask = 1.0;
-        float bevelHeight = 1.0;
+      // Smooth 2D value noise for soft cloudy wool fiber fuzz
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash32(i + vec2(0.0, 0.0)).x;
+        float b = hash32(i + vec2(1.0, 0.0)).x;
+        float c = hash32(i + vec2(0.0, 1.0)).x;
+        float d = hash32(i + vec2(1.0, 1.0)).x;
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
 
+      void main() {
+        // 1. Silhouette & plush rounded edge roll-off
+        float bevelHeight = 1.0;
         if (uIsShaped > 0.5) {
-          shapeMask = texture2D(uAlpha, vUv).r;
-          if (shapeMask < 0.35) discard;
+          float shapeMask = texture2D(uAlpha, vUv).r;
+          if (shapeMask < 0.38) discard;
           float hMap = texture2D(uHeight, vUv).r;
-          bevelHeight = mix(0.32, 1.0, smoothstep(0.08, 0.85, hMap));
+          bevelHeight = mix(0.35, 1.0, smoothstep(0.06, 0.82, hMap));
         } else {
           float dx = min(vUv.x, 1.0 - vUv.x) * uAspect;
           float dy = min(vUv.y, 1.0 - vUv.y);
           float edge = min(dx, dy);
-          // Natural pillowy curved edge roll-off + slightly fuzzy yarn perimeter
-          bevelHeight = smoothstep(0.0, 0.032, edge);
-          bevelHeight = mix(0.28, 1.0, sqrt(bevelHeight));
+          bevelHeight = smoothstep(0.0, 0.028, edge);
+          bevelHeight = mix(0.35, 1.0, sqrt(bevelHeight));
         }
 
-        // 2. Sample rug normal & derive subtle carved tufting groove height!
+        // 2. Macro carved tufting relief (grooves between color blocks are physically lower!)
         vec3 mapN = texture2D(uNormal, vUv).rgb * 2.0 - 1.0;
-        // Steep gradient = carved valley between tufted color shapes -> slightly shorter fibers!
         float slope = length(mapN.xy);
-        float carveHeight = 1.0 - clamp(slope * uCarveDepth * 1.35, 0.0, 0.42);
+        float carveHeight = 1.0 - clamp(slope * uCarveDepth * 1.45, 0.0, 0.48);
 
-        // 3. Individual 3D wool tuft lattice (infinite sharpness even in extreme macro zoom!)
+        // 3. Dense soft sheared wool tufts (blunt rounded domes, NEVER pointy spikes!)
         vec2 gridUv = vUv * uDensity;
         vec2 cellId = floor(gridUv);
         vec2 cellLocal = fract(gridUv) - 0.5;
 
-        // Check nearest jittered tuft strand in 3x3 neighborhood so adjacent tufts overlap naturally
         float bestDist = 10.0;
         vec2 bestDelta = vec2(0.0);
         vec3 bestRand = vec3(0.5);
@@ -832,11 +832,9 @@
             vec2 id = cellId + nb;
             vec3 rnd = hash32(id);
 
-            // Organic jittered tuft root position
-            vec2 jitter = (rnd.xy - 0.5) * 0.58;
-            // Subtle organic fiber bend/splay as height rises (quadratic curve!)
+            vec2 jitter = (rnd.xy - 0.5) * 0.56;
             vec2 leanDir = normalize(rnd.xy - 0.5 + 0.001);
-            vec2 bend = leanDir * (vShellH * vShellH) * uLean * (0.6 + 0.8 * rnd.z);
+            vec2 bend = leanDir * (vShellH * vShellH) * uLean * (0.5 + 0.8 * rnd.z);
 
             vec2 delta = (cellLocal - nb) - jitter - bend;
             float d = length(delta);
@@ -848,61 +846,56 @@
           }
         }
 
-        // Per-tuft random max height so carpet surface looks organically fluffy, not flat-cut!
-        float strandMaxH = (0.72 + 0.34 * bestRand.z) * bevelHeight * carveHeight;
+        // Evenly sheared plush carpet height with gentle organic fluff (+/- 12%)
+        float fluffNoise = vnoise(vUv * uDensity * 0.45);
+        float strandMaxH = (0.86 + 0.14 * bestRand.z + 0.08 * (fluffNoise - 0.5)) * bevelHeight * carveHeight;
 
-        // Micro fuzz noise inside each yarn tuft
-        float microFuzz = hash32(floor(vUv * uDensity * 3.2)).x;
+        // Soft micro wool fiber texture inside each tuft
+        float microWool = vnoise(vUv * uDensity * 2.4 + bestRand.xy * 5.0);
 
-        // Shell 0 is solid backing cloth (no holes showing floor through)
+        float localH = 0.0;
         if (vShellH > 0.001) {
-          float localH = vShellH / max(strandMaxH, 0.05);
+          localH = vShellH / max(strandMaxH, 0.05);
           if (localH > 1.0) discard;
 
-          // Yarn tuft tapers smoothly from thick root to fluffy tip
-          float radius = mix(0.64, 0.13, pow(localH, uTaper));
-          // Slight fuzzy irregularity along yarn edge
-          radius *= (0.86 + 0.24 * microFuzz);
+          // BLUNT ROUNDED DOME profile: stays full-bodied like cut wool yarn, rounds smoothly at top!
+          float dome = sqrt(max(0.0001, 1.0 - pow(clamp(localH, 0.0, 1.0), 3.6)));
+          float radius = 0.56 * dome + 0.10 * (1.0 - localH);
+          // Soft organic fuzzy yarn outline
+          radius *= (0.86 + 0.24 * microWool);
           if (bestDist > radius) discard;
         }
 
-        // 4. Sample crisp base color slightly offset by tuft bend so tips carry their root color!
-        vec2 sampleUv = clamp(vUv - (bestRand.xy - 0.5) * 0.0015 * vShellH, 0.002, 0.998);
-        vec3 baseColor = texture2D(uAlbedo, sampleUv).rgb;
+        // 4. Preserve razor-sharp Nano Banana woven artwork + subtle wool yarn grain
+        vec3 baseColor = texture2D(uAlbedo, vUv).rgb;
+        float yarnGrain = 0.96 + 0.08 * (bestRand.x - 0.5) + 0.06 * (microWool - 0.5);
+        baseColor *= yarnGrain;
 
-        // Subtle per-tuft yarn tonal variation (gives ultra-realistic tactile texture in macro!)
-        float yarnTone = 0.94 + 0.12 * bestRand.x + 0.05 * (microFuzz - 0.5);
-        baseColor *= yarnTone;
-
-        // 5. True 3D Lighting: combine Macro Carved Normal + Individual Tuft Radial Normal!
-        vec3 tuftN = normalize(vec3(bestDelta.x * 2.1, 0.85, bestDelta.y * 2.1));
-        vec3 macroN = normalize(vec3(mapN.x * 0.65, 1.0, -mapN.y * 0.65));
-        vec3 N = normalize(mix(macroN, tuftN, 0.58));
+        // 5. Soft plush dome lighting (combining macro carved normal + gentle rounded yarn dome normal)
+        vec3 domeN = normalize(vec3(bestDelta.x * 0.95, 1.35 + localH * 0.65, bestDelta.y * 0.95));
+        vec3 macroN = normalize(vec3(mapN.x * 0.95, 1.0, -mapN.y * 0.95));
+        vec3 N = normalize(mix(macroN, domeN, 0.34));
 
         vec3 L = normalize(uLightDir);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        // Soft wrapped diffuse (wool scatters light softly across fibers!)
-        float ndotl = dot(N, L);
-        float wrapDiff = clamp((ndotl + 0.38) / 1.38, 0.0, 1.0);
-        // Subtle directional micro-shadow on individual tuft side away from sun
-        float tuftSideLit = clamp(dot(tuftN, L) * 0.55 + 0.55, 0.35, 1.15);
+        // Soft wool scatter lighting
+        float wrapDiff = clamp((dot(N, L) + 0.45) / 1.45, 0.0, 1.0);
 
-        // CRITICAL FOR 3D DEPTH: Root-to-Tip Self-Shadowing Ambient Occlusion!
-        float rootAo = mix(1.0 - uAoStrength, 1.08, pow(vShellH, 0.62));
-        // Carved grooves are also subtly darker inside!
-        float grooveAo = mix(0.76, 1.0, carveHeight);
+        // Soft root-to-tip depth shading + carved groove shadow
+        float rootAo = mix(1.0 - uAoStrength, 1.04, pow(vShellH, 0.48));
+        float grooveAo = mix(0.74, 1.0, carveHeight);
         float totalAo = rootAo * grooveAo;
 
-        // Grazing-angle plush wool / velvet rim sheen (Fresnel scattering on fiber tips!)
-        float fresnel = pow(1.0 - clamp(dot(vec3(0.0, 1.0, 0.0), V), 0.0, 1.0), 2.3);
-        float tipSheen = fresnel * smoothstep(0.25, 1.0, vShellH) * uSheen * (0.45 + 0.55 * wrapDiff);
+        // Soft velvety rim glow along grazing angles
+        float fresnel = pow(1.0 - clamp(dot(vec3(0.0, 1.0, 0.0), V), 0.0, 1.0), 2.5);
+        float tipSheen = fresnel * smoothstep(0.35, 1.0, vShellH) * uSheen * (0.45 + 0.55 * wrapDiff);
 
-        vec3 directLight = uLightColor * uLightIntensity * wrapDiff * tuftSideLit;
+        vec3 directLight = uLightColor * uLightIntensity * wrapDiff;
         vec3 ambientLight = uAmbientColor * uAmbientIntensity;
 
         vec3 col = baseColor * (ambientLight + directLight) * totalAo;
-        col += uSheenColor * tipSheen * 0.24 * (0.4 + 0.6 * length(baseColor));
+        col += uSheenColor * tipSheen * 0.22 * (0.45 + 0.55 * length(baseColor));
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -1087,7 +1080,6 @@
           uPileHeight: { value: rug.pileHeight },
           uPileMult: sharedUniforms.uPileMult,
           uDensity: { value: new THREE.Vector2(rug.strandDensity[0], rug.strandDensity[1]) },
-          uTaper: { value: rug.strandTaper },
           uLean: { value: rug.strandLean },
           uSheen: { value: rug.sheen },
           uSheenColor: { value: rug.sheenColor },
@@ -1124,9 +1116,9 @@
     // 8. STRAIGHT-ON DEFAULT CAMERA + SMOOTH ORBIT & ZOOM
     // =========================================================
     const CAM_PRESETS = {
-      front: { theta: 0.0,  phi: 0.64, radius: 6.15 },
-      top:   { theta: 0.0,  phi: 0.03, radius: 6.55 },
-      macro: { theta: 0.08, phi: 1.12, radius: 2.35 }
+      front: { theta: 0.0, phi: 0.64, radius: 6.15 },
+      top:   { theta: 0.0, phi: 0.03, radius: 6.55 },
+      macro: { theta: 0.0, phi: 0.94, radius: 2.85 }
     };
 
     const camState = {
