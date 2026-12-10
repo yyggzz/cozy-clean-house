@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>地毯深层洗护 · Rug Spa — 解压清洁屋</title>
-  <meta name="description" content="解压清洁屋首发小游戏《地毯深层洗护》：吸尘除杂、喷绵密泡沫、电动刷狂刷、橡胶刮水器推黑水浪、高压清水冲亮，自带 ASMR 音效与工具升级。" />
+  <title>地毯深层洗护 3D · Rug Spa — 解压清洁屋</title>
+  <meta name="description" content="解压清洁屋 · 实拍级 Three.js PBR 3D 地毯洗护工坊：精选 5 款高精簇绒与真丝天鹅绒地毯，体验立体织物凹凸光影与 3D 异形绒毯。" />
   <link rel="stylesheet" href="../../assets/theme.css" />
   <style>
     body {
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       user-select: none;
@@ -16,26 +18,19 @@
     }
 
     .topbar {
-      position: sticky;
-      top: 0;
+      position: relative;
       z-index: 20;
-      background: color-mix(in srgb, var(--surface) 90%, transparent);
-      backdrop-filter: blur(10px);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 0 14px;
+      flex-shrink: 0;
     }
 
     .topbar-inner {
-      min-height: 56px;
-      padding: 8px 0;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 8px 14px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
@@ -45,18 +40,6 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      min-width: 0;
-    }
-
-    .back-btn {
-      padding: 6px 10px;
-      font-size: 12.5px;
-    }
-
-    .title-group {
-      display: flex;
-      align-items: center;
-      gap: 9px;
       min-width: 0;
     }
 
@@ -75,7 +58,7 @@
 
     .title-main {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       line-height: 1.2;
       white-space: nowrap;
@@ -100,2462 +83,1088 @@
       flex-shrink: 0;
     }
 
-    .shop-dot {
-      width: 7px;
-      height: 7px;
+    .step-badge {
+      padding: 4px 10px;
       border-radius: 999px;
-      background: var(--success);
-      display: inline-block;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    main {
-      flex: 1;
-      padding: 14px 0 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* Order Strip */
-    .order-strip {
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .order-info {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-      flex: 1 1 320px;
-    }
-
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-
-    .order-head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .rug-name {
-      font-size: 14.5px;
-      font-weight: 700;
-    }
-
-    .reward-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
       font-size: 12px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .customer-note {
-      margin: 3px 0 0;
-      font-size: 12.5px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .level-pills {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
+      font-weight: 700;
       white-space: nowrap;
-      flex-shrink: 0;
     }
 
-    .level-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .level-btn:hover {
-      border-color: var(--border-strong);
-    }
-
-    .level-btn.active {
-      background: var(--accent);
-      color: var(--accent-fg);
-      border-color: transparent;
-    }
-
-    /* 5-Step Progress Strip */
-    .steps-panel {
-      padding: 11px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .step-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 7px;
-    }
-
-    .step-pill {
-      border-radius: 9px;
-      padding: 7px 6px;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-muted);
-      opacity: 0.68;
-      transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
-      overflow: hidden;
-    }
-
-    .step-pill.active {
-      background: var(--accent);
-      color: var(--accent-fg);
-      border-color: transparent;
-      opacity: 1;
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
-    }
-
-    .step-pill.done {
-      background: var(--success-soft);
-      color: var(--success);
-      border-color: color-mix(in srgb, var(--success) 25%, var(--border));
-      opacity: 1;
-    }
-
-    .step-label-short {
-      display: none;
-    }
-
-    .hint-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 9px;
-      border-top: 1px solid var(--border);
-    }
-
-    .hint-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1 1 260px;
-    }
-
-    .hint-text {
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.35;
-    }
-
-    .progress-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 170px;
-    }
-
-    .progress-track {
+    /* Fullscreen 3D Viewport */
+    .stage-wrap {
+      position: relative;
       flex: 1;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: var(--accent);
-      transition: width 0.12s linear;
-    }
-
-    .progress-num {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 700;
-      width: 38px;
-      text-align: right;
-    }
-
-    /* Stage */
-    .stage-panel {
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      position: relative;
-    }
-
-    .canvas-wrapper {
-      position: relative;
       width: 100%;
-      aspect-ratio: 16 / 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
+      background: #d8d4cb;
     }
 
-    canvas#gameCanvas {
+    canvas#webglCanvas {
       width: 100%;
       height: 100%;
       display: block;
       touch-action: none;
-      cursor: none;
+      cursor: grab;
     }
 
-    canvas#gameCanvas.show-cursor {
-      cursor: ew-resize;
+    canvas#webglCanvas:active {
+      cursor: grabbing;
     }
 
-    .toast-layer {
+    /* Top-left floating rug info card */
+    .rug-info-float {
       position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
+      top: 14px;
+      left: 14px;
       z-index: 10;
-    }
-
-    @keyframes floatPop {
-      0% { transform: translate(-50%, 0) scale(0.85); opacity: 0; }
-      20% { transform: translate(-50%, -10px) scale(1.04); opacity: 1; }
-      80% { transform: translate(-50%, -18px) scale(1); opacity: 1; }
-      100% { transform: translate(-50%, -28px) scale(0.96); opacity: 0; }
-    }
-
-    .toast-pop {
-      position: absolute;
-      left: 50%;
-      top: 28px;
-      padding: 7px 16px;
-      border-radius: 999px;
-      background: rgba(18, 22, 26, 0.88);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      box-shadow: var(--shadow-md);
-      backdrop-filter: blur(6px);
-      animation: floatPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* Before/After Compare Overlay */
-    .compare-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    .compare-line {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: #ffffff;
-      box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
-    }
-
-    .compare-knob {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 40px;
-      height: 40px;
-      border-radius: 999px;
-      background: #ffffff;
-      color: #111827;
-      border: 2px solid #e5e7eb;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .compare-tag {
-      position: absolute;
-      top: 12px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #ffffff;
-      backdrop-filter: blur(6px);
-    }
-
-    .compare-tag-before {
-      left: 12px;
-      background: rgba(17, 24, 39, 0.72);
-    }
-
-    .compare-tag-after {
-      right: 12px;
-      background: rgba(15, 118, 110, 0.88);
-    }
-
-    /* Completion Floating Bar */
-    .complete-banner {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 28px);
-      max-width: 580px;
-      z-index: 20;
-      background: color-mix(in srgb, var(--surface) 95%, transparent);
-      backdrop-filter: blur(10px);
+      max-width: 310px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: var(--shadow-lg);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
     }
 
-    .complete-left {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-      flex: 1 1 240px;
-    }
-
-    .complete-title-row {
+    .rug-info-top {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .complete-title {
-      font-size: 14px;
+    .rug-info-name {
+      font-size: 14.5px;
       font-weight: 800;
     }
 
-    .earned-badge {
-      font-size: 12px;
+    .rug-mat-pill {
+      font-size: 11.5px;
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: var(--success-soft);
-      color: var(--success);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
-    .complete-praise {
-      margin: 2px 0 0;
+    .rug-info-desc {
+      margin: 4px 0 0;
       font-size: 12px;
+      line-height: 1.45;
       color: var(--text-muted);
     }
 
-    .complete-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    /* Footer Utility Row */
-    .utility-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-      padding: 0 4px;
-    }
-
-    .utility-btns {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 12px;
-    }
-
-    /* Shop Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.52);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-lg);
-      overflow: hidden;
-    }
-
-    .modal-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .modal-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .modal-sub {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .modal-body {
-      padding: 14px 16px;
+    /* Top-right Camera & Light Quick Controls */
+    .studio-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: flex-end;
+      gap: 8px;
     }
 
-    .shop-row {
+    .control-group {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 12px;
-      border-radius: 12px;
+      gap: 5px;
+      padding: 5px;
+      border-radius: 11px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mini-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover {
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
+      color: var(--text);
     }
 
-    .shop-item-left {
+    .mini-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .slider-panel {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
       display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      min-width: 0;
+      flex-direction: column;
+      gap: 8px;
+      width: 210px;
     }
 
-    .shop-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Bottom Rug Switcher Dock */
+    .bottom-dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      max-width: calc(100% - 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gesture-hint {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(18, 22, 26, 0.72);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .rug-dock {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 19px;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .rug-card-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px 5px 5px;
+      border-radius: 11px;
+      border: 1.5px solid transparent;
+      background: var(--surface-subtle);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+      text-align: left;
+    }
+
+    .rug-card-btn:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .rug-card-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .rug-thumb {
+      width: 44px;
+      height: 32px;
+      border-radius: 7px;
+      object-fit: cover;
+      background: #e5e2db;
       flex-shrink: 0;
     }
 
-    .shop-name {
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.25;
+    .rug-thumb.shaped {
+      object-fit: contain;
+      background: transparent;
     }
 
-    .shop-desc {
-      font-size: 12px;
+    .rug-btn-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .rug-btn-tag {
+      font-size: 11px;
       color: var(--text-muted);
-      margin-top: 2px;
-      line-height: 1.35;
+      line-height: 1.2;
+      margin-top: 1px;
     }
 
-    .shop-lvl {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--accent);
-      margin-top: 4px;
-    }
-
-    .modal-foot {
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-subtle);
+    /* Loading overlay */
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: var(--bg);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.35s ease;
     }
 
-    @media (max-width: 700px) {
-      .step-label-full { display: none; }
-      .step-label-short { display: inline; }
-      .step-pill { flex-direction: column; gap: 2px; font-size: 11.5px; padding: 6px 4px; }
+    .loader-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
       .hide-xs { display: none; }
-      .progress-wrap { width: 100%; }
+      .rug-info-float { max-width: 215px; padding: 8px 10px; top: 10px; left: 10px; }
+      .rug-info-desc { display: none; }
+      .studio-controls { top: 10px; right: 10px; }
+      .slider-panel { width: 175px; padding: 8px 10px; }
+      .gesture-hint { font-size: 11px; }
     }
   </style>
 </head>
 <body>
-  <!-- Header -->
   <header class="topbar">
-    <div class="container topbar-inner">
+    <div class="topbar-inner">
       <div class="topbar-left">
-        <a href="../../" class="btn back-btn" title="返回解压清洁屋首页">← <span class="hide-xs">清洁屋</span></a>
-        <div class="title-group">
-          <div class="title-icon">🫧</div>
-          <div style="min-width:0">
-            <h1 class="title-main">地毯深层洗护</h1>
-            <p id="orderSubtitle" class="title-sub">订单 #1 · 波斯复古织毯</p>
-          </div>
+        <a href="../../" class="btn" style="padding:6px 10px;font-size:12.5px">← <span class="hide-xs">清洁屋</span></a>
+        <div class="title-icon">🫧</div>
+        <div style="min-width:0">
+          <h1 class="title-main">地毯深层洗护 · 3D PBR 工坊</h1>
+          <p class="title-sub">Baby Step 1 · 实拍级织物法线、3D 异形厚绒与自然光影验证</p>
         </div>
       </div>
 
       <div class="topbar-right">
-        <div class="pill tabular" title="金币">
-          <span>🪙</span>
-          <span id="coinDisplay">0</span>
-        </div>
-
-        <button id="shopToggleBtn" class="btn" type="button">
-          <span>🧰</span>
-          <span class="hide-xs">升级工具</span>
-          <span id="shopBadge" class="shop-dot hidden"></span>
-        </button>
-
-        <button id="soundToggleBtn" class="btn" type="button" title="开关 ASMR 音效">
-          <span id="soundIcon">🔊</span>
-          <span id="soundLabel" class="hide-xs">ASMR</span>
-        </button>
-
-        <button id="themeToggleBtn" class="btn" type="button" title="切换明暗主题">
+        <span class="step-badge hide-xs">Step 1 / 5 · 质感地基</span>
+        <a href="./classic.html" class="btn" style="padding:6px 10px;font-size:12px" title="打开之前的 2D 完整可玩版">
+          <span>🎮</span>
+          <span class="hide-xs">2D 可玩版</span>
+        </a>
+        <button id="themeToggleBtn" class="btn" type="button" style="padding:6px 10px" title="切换界面主题">
           <span id="themeIcon">🌙</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Order & Level Selector -->
-    <section class="panel order-strip">
-      <div class="order-info">
-        <div id="customerAvatar" class="avatar">👴</div>
-        <div style="min-width:0">
-          <div class="order-head">
-            <span id="rugTitle" class="rug-name">波斯复古织毯</span>
-            <span id="rugRewardTag" class="reward-tag">报酬 🪙 120</span>
-          </div>
-          <p id="customerNote" class="customer-note">
-            “从爷爷阁楼翻出来的老地毯，积了十年灰和泥巴，拜托让它重获新生！”
-          </p>
-        </div>
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="webglCanvas"></canvas>
+
+    <!-- Loading Curtain -->
+    <div class="loader-overlay" id="loaderOverlay">
+      <div style="font-size:32px">🫧</div>
+      <div style="font-size:14px;font-weight:700">正在加载 3D 洗护工坊与高清织物贴图…</div>
+      <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
+    </div>
+
+    <!-- Floating Rug Info -->
+    <div class="rug-info-float">
+      <div class="rug-info-top">
+        <span id="infoName" class="rug-info-name">治愈橘猫簇绒毯</span>
+        <span id="infoMat" class="rug-mat-pill">立体厚簇绒</span>
+      </div>
+      <p id="infoDesc" class="rug-info-desc">
+        手工厚绒簇绒材质，猫咪与龟背竹轮廓带真实凹凸沟槽，侧光下每根毛线都清晰立体。
+      </p>
+    </div>
+
+    <!-- Floating Studio Lighting & Camera Controls -->
+    <div class="studio-controls">
+      <div class="control-group" role="group" aria-label="相机视角">
+        <button class="mini-btn active" data-cam="angle" type="button">📐 斜侧质感</button>
+        <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
+        <button class="mini-btn" data-cam="macro" type="button">🔍 绒毛微距</button>
       </div>
 
-      <div id="levelPills" class="level-pills"></div>
-    </section>
-
-    <!-- 5-Step Progress Bar -->
-    <section class="panel steps-panel">
-      <div id="stepStrip" class="step-grid"></div>
-
-      <div class="hint-bar">
-        <div class="hint-left">
-          <span id="stepActionIcon" style="font-size:17px">🧹</span>
-          <span id="stepHintText" class="hint-text">按住拖动吸尘嘴，清走地毯上的干泥块、落叶和灰尘！</span>
-        </div>
-        <div class="progress-wrap">
-          <div class="progress-track">
-            <div id="stepProgressFill" class="progress-fill"></div>
-          </div>
-          <span id="stepProgressText" class="progress-num tabular">0%</span>
-        </div>
+      <div class="control-group" role="group" aria-label="工坊光照">
+        <button class="mini-btn active" data-light="morning" type="button">☀️ 晨光</button>
+        <button class="mini-btn" data-light="studio" type="button">💡 柔光</button>
+        <button class="mini-btn" data-light="warm" type="button">🌙 暖夜</button>
       </div>
-    </section>
 
-    <!-- Interactive Canvas Play Stage -->
-    <section class="panel stage-panel">
-      <div id="canvasWrapper" class="canvas-wrapper">
-        <canvas id="gameCanvas"></canvas>
-
-        <div id="toastLayer" class="toast-layer"></div>
-
-        <!-- Before / After Comparison Slider -->
-        <div id="compareOverlay" class="compare-overlay hidden">
-          <div id="compareLine" class="compare-line" style="left: 50%">
-            <div class="compare-knob">⇄</div>
+      <div class="slider-panel">
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>☀️ 扫过阳光角度</span>
+            <span id="sunVal" class="tabular">38°</span>
           </div>
-          <div class="compare-tag compare-tag-before">清洗前 Before</div>
-          <div class="compare-tag compare-tag-after">✨ 清洗后 After</div>
+          <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
         </div>
-
-        <!-- Completion Action Bar -->
-        <div id="completeBanner" class="complete-banner hidden">
-          <div class="complete-left">
-            <div style="font-size:26px">✨</div>
-            <div style="min-width:0">
-              <div class="complete-title-row">
-                <span class="complete-title">焕然一新！三星完美洗护</span>
-                <span id="earnedCoinsLabel" class="earned-badge">+120 🪙</span>
-              </div>
-              <p id="customerPraise" class="complete-praise">左右拖动画面对比清洗前后效果！</p>
-            </div>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>🧶 织物凹凸深度</span>
+            <span id="bumpVal" class="tabular">100%</span>
           </div>
-          <div class="complete-actions">
-            <button id="replayRugBtn" type="button" class="btn btn-sm">再洗一次</button>
-            <button id="nextRugBtn" type="button" class="btn btn-primary btn-sm">下一张地毯 →</button>
-          </div>
+          <input id="normalSlider" type="range" min="0" max="180" value="100" />
         </div>
-      </div>
-    </section>
-
-    <!-- Bottom Utility Controls -->
-    <div class="utility-row">
-      <span>💡 提示：按住鼠标或手指在地毯上滑动操作，每步达到约 93% 自动闪光收尾</span>
-      <div class="utility-btns">
-        <button id="autoCompleteStepBtn" type="button" class="btn btn-sm">⚡ 快速完成本步</button>
-        <button id="resetRugBtn" type="button" class="btn btn-sm">↺ 重置地毯</button>
       </div>
     </div>
-  </main>
 
-  <!-- Upgrade Shop Modal -->
-  <div id="shopModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:20px">🧰</span>
-          <div>
-            <h2 class="modal-title">洗护工坊工具升级</h2>
-            <p class="modal-sub">工具越强，刮水越宽、清场越爽！</p>
-          </div>
-        </div>
-        <button id="closeShopBtn" type="button" class="btn btn-sm" aria-label="关闭">✕</button>
-      </div>
-      <div id="shopItemsList" class="modal-body"></div>
-      <div class="modal-foot">
-        <span style="color:var(--text-muted)">当前可用金币</span>
-        <strong class="tabular">🪙 <span id="shopCoinDisplay">0</span></strong>
-      </div>
+    <!-- Bottom Rug Selector Dock -->
+    <div class="bottom-dock">
+      <div class="gesture-hint">🖱️ 拖动旋转视角 · 滚轮/双指缩放看毛绒细节 · 下方切换 5 款地毯</div>
+      <div class="rug-dock" id="rugDock"></div>
     </div>
   </div>
 
-  <script>
-  (() => {
+  <script type="module">
+    import * as THREE from '../../vendor/three.module.min.js';
+
     // =========================================================
-    // 1. CONFIG, PERSISTENCE & STATE
+    // 1. RUG CATALOG (OUR 5 LOCKED-IN HERO RUGS)
     // =========================================================
-    const THEME_KEY = 'cozy_clean_theme';
-    const SAVE_KEY = 'cozy_clean_house_save_v1';
-
-    const STAGE_W = 800;
-    const STAGE_H = 500;
-    const RUG_X = 110;
-    const RUG_Y = 58;
-    const RUG_W = 580;
-    const RUG_H = 384;
-
-    const GRID_W = 46;
-    const GRID_H = 30;
-    const CELL_W = RUG_W / GRID_W;
-    const CELL_H = RUG_H / GRID_H;
-
-    const STEPS = [
-      {
-        id: 'debris',
-        name: '1. 吸除杂物',
-        short: '吸杂物',
-        icon: '🧹',
-        hint: '按住拖动吸尘嘴，把地毯上的干泥块、落叶与毛发统统吸干净！',
-        threshold: 0.94,
-        toast: '杂物清空！准备打绵密泡沫 🫧'
-      },
-      {
-        id: 'foam',
-        name: '2. 喷绵密泡沫',
-        short: '打泡沫',
-        icon: '🫧',
-        hint: '按住喷洒高浓度洗地毯泡泡，均匀覆盖整张地毯！',
-        threshold: 0.89,
-        toast: '泡沫拉满！启动电动圆盘刷 🌀'
-      },
-      {
-        id: 'scrub',
-        name: '3. 电动刷狂刷',
-        short: '猛刷污渍',
-        icon: '🌀',
-        hint: '用旋转圆盘刷深层搓洗，把白泡沫刷出黑泥污渍！',
-        threshold: 0.90,
-        toast: '深层污垢已松动！重头戏：刮水器登场 🚿'
-      },
-      {
-        id: 'squeegee',
-        name: '4. 刮水推黑浪',
-        short: '刮水浪',
-        icon: '🚿',
-        hint: '灵魂一步！用宽橡胶刮板一推到底，推走黑水露出鲜艳底色！',
-        threshold: 0.93,
-        toast: '太丝滑了！最后用高压清水冲出高光 ✨'
-      },
-      {
-        id: 'rinse',
-        name: '5. 高压冲亮',
-        short: '清水冲亮',
-        icon: '✨',
-        hint: '高压扇形水柱最后冲净残余泡膜，让地毯恢复蓬松闪亮！',
-        threshold: 0.93,
-        toast: '完美翻新！拖动滑块欣赏前后对比 🎉'
-      }
-    ];
-
     const RUGS = [
       {
-        id: 'persian',
-        title: '波斯复古织毯',
-        avatar: '👴',
-        reward: 120,
-        note: '“从爷爷阁楼翻出来的老地毯，积了十年灰和泥巴，拜托让它重获新生！”',
-        praise: '“天哪！这花纹跟我记忆里一模一样，连流苏都白得发光！”',
-        mudTone: '#5a432f',
-        stainTone: '#3c2a1b',
-        debrisTypes: ['leaf', 'mud', 'lint'],
-        hasFringe: true,
-        drawPattern: drawPersianRug
-      },
-      {
         id: 'cat',
-        title: '招财橘猫地垫',
-        avatar: '🐱',
-        reward: 150,
-        note: '“我家逆子打翻了冰美式，还叼了一地猫砂和泥爪印在上面打滚…”',
-        praise: '“哇！猫猫的腮红都洗出来了，香喷喷的太治愈了！”',
-        mudTone: '#593d29',
-        stainTone: '#3a2214',
-        debrisTypes: ['hair', 'mud', 'crumb'],
+        name: '治愈橘猫簇绒毯',
+        short: '橘猫簇绒',
+        materialTag: '立体厚簇绒',
+        desc: '厚实蓬松的手工簇绒羊毛，橘猫、龟背竹与雏菊边缘带清晰剪花立体沟槽，斜射阳光下毛线层次感极强。',
+        albedo: '../../assets/textures/rugs/cat_albedo.webp',
+        normal: '../../assets/textures/rugs/cat_normal.webp',
+        width: 4.5,
+        depth: 3.0,
+        thickness: 0.085,
+        normalScale: 1.45,
+        roughness: 0.92,
+        sheen: 0.85,
+        sheenRoughness: 0.62,
+        sheenColor: 0xfff5e4,
         hasFringe: false,
-        drawPattern: drawCatRug
+        isShaped: false
       },
       {
-        id: 'arcade',
-        title: '像素几何游戏毯',
-        avatar: '🎮',
-        reward: 180,
-        note: '“通宵开黑洒了半瓶可乐和薯片渣，脏到完全看不出原来的颜色了！”',
-        praise: '“色彩直接拉满！放回电竞房瞬间高级十倍！”',
-        mudTone: '#4a3d33',
-        stainTone: '#2b2019',
-        debrisTypes: ['crumb', 'mud', 'lint'],
+        id: 'bear',
+        name: '发芽小熊异形毯',
+        short: '发芽小熊',
+        materialTag: '3D 异形簇绒',
+        desc: '真正的不规则轮廓 3D 异形绒毯！波浪形小熊耳朵与头顶嫩芽带圆润厚边与真实异形软阴影。',
+        albedo: '../../assets/textures/rugs/bear_albedo.webp',
+        normal: '../../assets/textures/rugs/bear_normal.webp',
+        alpha: '../../assets/textures/rugs/bear_alpha.webp',
+        height: '../../assets/textures/rugs/bear_height.webp',
+        width: 3.85,
+        depth: 3.85,
+        thickness: 0.11,
+        normalScale: 1.45,
+        roughness: 0.93,
+        sheen: 0.9,
+        sheenRoughness: 0.6,
+        sheenColor: 0xfff7ec,
         hasFringe: false,
-        drawPattern: drawArcadeRug
+        isShaped: true
       },
       {
-        id: 'botanical',
-        title: '春日花园长绒毯',
-        avatar: '🌿',
-        reward: 220,
-        note: '“带去草地露营突遇大暴雨，泥浆糊了厚厚一层，感觉没救了…”',
-        praise: '“简直像变魔术一样！小花朵鲜艳得像刚买回来！”',
-        mudTone: '#4f3e2b',
-        stainTone: '#2e2418',
-        debrisTypes: ['leaf', 'mud', 'petal'],
+        id: 'artdeco',
+        name: 'Art Deco 蓝金丝绒毯',
+        short: '午夜蓝丝绒',
+        materialTag: '真丝天鹅绒',
+        desc: '1920s 复古午夜蓝宝石真丝天鹅绒，低角度掠射光下自带细腻丝绒光泽（Baby Step 2 顺逆毛手感的最佳主角！）。',
+        albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
+        normal: '../../assets/textures/rugs/artdeco_normal.webp',
+        width: 4.5,
+        depth: 3.0,
+        thickness: 0.055,
+        normalScale: 0.95,
+        roughness: 0.58,
+        sheen: 1.0,
+        sheenRoughness: 0.28,
+        sheenColor: 0x6ea8e5,
+        hasFringe: false,
+        isShaped: false
+      },
+      {
+        id: 'retro',
+        name: '复古波普波浪格毯',
+        short: '波普波浪格',
+        materialTag: '高密剪花绒',
+        desc: '70s 扭曲波浪棋盘格 + 立体小花，每个色块之间都有鲜明的手工修剪斜坡，扫动光源时凹凸反差极爽。',
+        albedo: '../../assets/textures/rugs/retro_albedo.webp',
+        normal: '../../assets/textures/rugs/retro_normal.webp',
+        width: 4.5,
+        depth: 3.0,
+        thickness: 0.085,
+        normalScale: 1.5,
+        roughness: 0.9,
+        sheen: 0.78,
+        sheenRoughness: 0.65,
+        sheenColor: 0xffe8cc,
+        hasFringe: false,
+        isShaped: false
+      },
+      {
+        id: 'persian',
+        name: '红蓝宝石波斯绒毯',
+        short: '波斯宝石毯',
+        materialTag: '手工打结羊毛',
+        desc: '经典宝石红与藏蓝交织的复古波斯手工织毯，两侧配有真实 3D 立体米白色流苏。',
+        albedo: '../../assets/textures/rugs/persian_albedo.webp',
+        normal: '../../assets/textures/rugs/persian_normal.webp',
+        width: 4.5,
+        depth: 3.0,
+        thickness: 0.06,
+        normalScale: 1.25,
+        roughness: 0.84,
+        sheen: 0.85,
+        sheenRoughness: 0.48,
+        sheenColor: 0xffd7b0,
         hasFringe: true,
-        drawPattern: drawBotanicalRug
+        isShaped: false
       }
     ];
 
-    const UPGRADES = [
-      {
-        id: 'width',
-        name: '加宽工作头',
-        icon: '📐',
-        desc: '大幅增加刮水器、刷盘与喷嘴覆盖面积',
-        maxLevel: 4,
-        costs: [100, 180, 280],
-        levelText: lvl => `Lv.${lvl} (${Math.round((1 + (lvl - 1) * 0.24) * 100)}% 宽度)`
+    // =========================================================
+    // 2. THREE.JS SCENE, RENDERER & PROCEDURAL STUDIO ENV
+    // =========================================================
+    const canvas = document.getElementById('webglCanvas');
+    const stageWrap = document.getElementById('stageWrap');
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd5d0c7);
+    scene.fog = new THREE.Fog(0xd5d0c7, 13, 24);
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
+
+    // Build a procedural photography softbox environment map (zero external HDRI!)
+    function createStudioEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x9ea3aa);
+
+      const addPanel = (color, intensity, pos, rot, size) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
+        mesh.position.set(...pos);
+        mesh.rotation.set(...rot);
+        envScene.add(mesh);
+      };
+
+      // Big warm sunlit studio window on left-front
+      addPanel(0xfff4e0, 2.8, [-6, 5, 3], [0, Math.PI / 2.4, 0], [8, 6]);
+      // Overhead softbox diffuser
+      addPanel(0xffffff, 1.8, [0, 8, 0], [Math.PI / 2, 0, 0], [10, 10]);
+      // Cool subtle skylight fill on right
+      addPanel(0xdbeafe, 1.4, [7, 4, -2], [0, -Math.PI / 2, 0], [7, 5]);
+      // Warm terrazzo floor bounce
+      addPanel(0xc8c2b6, 0.7, [0, -4, 0], [-Math.PI / 2, 0, 0], [14, 14]);
+
+      const envTex = pmrem.fromScene(envScene, 0.045).texture;
+      pmrem.dispose();
+      return envTex;
+    }
+    scene.environment = createStudioEnvironment();
+    scene.environmentIntensity = 0.55;
+
+    // =========================================================
+    // 3. STUDIO LIGHTING RIG (3 MOOD PRESETS + LIVE SUN ANGLE)
+    // =========================================================
+    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xb8b2a6, 0.75);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff3de, 2.1);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    const sc = 4.2;
+    keyLight.shadow.camera.left = -sc;
+    keyLight.shadow.camera.right = sc;
+    keyLight.shadow.camera.top = sc;
+    keyLight.shadow.camera.bottom = -sc;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.015;
+    keyLight.shadow.radius = 3.2;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.55);
+    fillLight.position.set(-5, 6, -4);
+    scene.add(fillLight);
+
+    const LIGHT_PRESETS = {
+      morning: {
+        bg: 0xd5d0c7,
+        keyColor: 0xfff1d6,
+        keyInt: 2.25,
+        keyElev: 4.3,
+        keyDist: 6.4,
+        hemiInt: 0.72,
+        fillInt: 0.55,
+        envInt: 0.55,
+        exposure: 1.07
       },
-      {
-        id: 'power',
-        name: '涡轮增压马达',
-        icon: '⚡',
-        desc: '吸尘吸力更大、搓洗和冲水效率显著提升',
-        maxLevel: 4,
-        costs: [90, 170, 260],
-        levelText: lvl => `Lv.${lvl} (${Math.round((1 + (lvl - 1) * 0.28) * 100)}% 效率)`
+      studio: {
+        bg: 0xdadce0,
+        keyColor: 0xffffff,
+        keyInt: 1.65,
+        keyElev: 7.2,
+        keyDist: 3.6,
+        hemiInt: 0.98,
+        fillInt: 0.72,
+        envInt: 0.65,
+        exposure: 1.05
       },
-      {
-        id: 'scent',
-        name: '高级柔顺香氛',
-        icon: '🌸',
-        desc: '洗后闪光更璀璨，客人满意度爆棚并给额外小费',
-        maxLevel: 3,
-        costs: [140, 260],
-        levelText: lvl => `Lv.${lvl} (+${(lvl - 1) * 35}% 金币小费)`
+      warm: {
+        bg: 0x262422,
+        keyColor: 0xffd29d,
+        keyInt: 2.6,
+        keyElev: 3.6,
+        keyDist: 5.8,
+        hemiInt: 0.28,
+        fillInt: 0.35,
+        envInt: 0.32,
+        exposure: 1.0
       }
-    ];
-
-    const state = {
-      rugIndex: 0,
-      stepIndex: 0,
-      completed: false,
-      autoCompleting: false,
-      coins: 0,
-      clearedRugs: new Set(),
-      upgrades: { width: 1, power: 1, scent: 1 },
-      soundOn: true,
-
-      pointerDown: false,
-      pointerInside: false,
-      px: STAGE_W / 2,
-      py: STAGE_H / 2,
-      lastPx: STAGE_W / 2,
-      lastPy: STAGE_H / 2,
-      vx: 0,
-      vy: 0,
-      speed: 0,
-      dragAngle: 0,
-      brushSpin: 0,
-      squeegeeWaveCharge: 0,
-      shakeAmt: 0,
-
-      comparePos: 0.5,
-      draggingCompare: false,
-
-      debris: [],
-      totalDebris: 0,
-      foamGrid: new Float32Array(GRID_W * GRID_H),
-      scrubGrid: new Float32Array(GRID_W * GRID_H),
-      squeegeeGrid: new Float32Array(GRID_W * GRID_H),
-      rinseGrid: new Float32Array(GRID_W * GRID_H),
-
-      particles: [],
-      floorPuddles: [],
-      sparkles: [],
-      sweepAnim: null,
-      isLightTheme: true
     };
 
-    function loadSave() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-        if (typeof raw.coins === 'number') state.coins = raw.coins;
-        if (Array.isArray(raw.clearedRugs)) state.clearedRugs = new Set(raw.clearedRugs);
-        if (raw.upgrades && typeof raw.upgrades === 'object') {
-          state.upgrades.width = Math.min(4, Math.max(1, raw.upgrades.width || 1));
-          state.upgrades.power = Math.min(4, Math.max(1, raw.upgrades.power || 1));
-          state.upgrades.scent = Math.min(3, Math.max(1, raw.upgrades.scent || 1));
-        }
-      } catch (_) {}
-    }
+    let currentLightPreset = 'morning';
+    let sunAngleDeg = 38;
+    let normalMult = 1.0;
 
-    function persistSave() {
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          coins: state.coins,
-          clearedRugs: Array.from(state.clearedRugs),
-          upgrades: state.upgrades
-        }));
-      } catch (_) {}
+    function updateLighting() {
+      const p = LIGHT_PRESETS[currentLightPreset];
+      scene.background.setHex(p.bg);
+      scene.fog.color.setHex(p.bg);
+      keyLight.color.setHex(p.keyColor);
+      keyLight.intensity = p.keyInt;
+      hemiLight.intensity = p.hemiInt;
+      fillLight.intensity = p.fillInt;
+      scene.environmentIntensity = p.envInt;
+      renderer.toneMappingExposure = p.exposure;
+
+      const rad = (sunAngleDeg * Math.PI) / 180;
+      keyLight.position.set(
+        Math.cos(rad) * p.keyDist,
+        p.keyElev,
+        Math.sin(rad) * p.keyDist
+      );
     }
+    updateLighting();
 
     // =========================================================
-    // 2. OFFSCREEN CANVASES
+    // 4. TEXTURE LOADER + ARCHITECTURAL FLOOR & DRAIN PROP
     // =========================================================
-    const mainCanvas = document.getElementById('gameCanvas');
-    const ctx = mainCanvas.getContext('2d');
+    const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+    const texLoader = new THREE.TextureLoader();
 
-    function createLayer(w, h) {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      return { canvas: c, ctx: c.getContext('2d') };
+    function loadTex(url, isColor = true) {
+      return new Promise((resolve, reject) => {
+        texLoader.load(
+          url,
+          tex => {
+            tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+            tex.anisotropy = maxAniso;
+            tex.needsUpdate = true;
+            resolve(tex);
+          },
+          undefined,
+          reject
+        );
+      });
     }
 
-    const cleanLayer = createLayer(RUG_W, RUG_H);
-    const beforeLayer = createLayer(RUG_W, RUG_H);
-    const dirtLayer = createLayer(RUG_W, RUG_H);
-    const foamLayer = createLayer(RUG_W, RUG_H);
-    const sheenLayer = createLayer(RUG_W, RUG_H);
-    const yarnTexture = createLayer(128, 128);
+    // Studio Terrazzo Floor
+    const floorGeo = new THREE.PlaneGeometry(24, 24);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.72,
+      metalness: 0.04,
+      normalScale: new THREE.Vector2(0.55, 0.55)
+    });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
 
-    (function buildYarnTexture() {
-      const yctx = yarnTexture.ctx;
-      yctx.clearRect(0, 0, 128, 128);
-      for (let y = 0; y < 128; y += 2) {
-        for (let x = 0; x < 128; x += 2) {
-          const v = ((x * 7 + y * 13) % 19) / 19;
-          const isHoriz = (x + y) % 4 === 0;
-          yctx.fillStyle = isHoriz
-            ? `rgba(255,255,255,${0.03 + v * 0.04})`
-            : `rgba(0,0,0,${0.03 + (1 - v) * 0.045})`;
-          yctx.fillRect(x, y, 2, 1);
-        }
-      }
-    })();
+    // 3D Brushed Stainless Steel Floor Drain in wash-bay corner
+    function buildFloorDrain() {
+      const g = new THREE.Group();
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: 0xbec5cc,
+        roughness: 0.32,
+        metalness: 0.85
+      });
+      const darkMat = new THREE.MeshStandardMaterial({
+        color: 0x1a1e22,
+        roughness: 0.9,
+        metalness: 0.2
+      });
 
-    // =========================================================
-    // 3. PROCEDURAL WEB AUDIO ASMR ENGINE
-    // =========================================================
-    class ASMRSoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.noiseBuffer = null;
-        this.activeNodes = null;
-        this.currentMode = null;
-        this.lastPopTime = 0;
-      }
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.014, 0.54), steelMat);
+      base.position.y = 0.005;
+      base.receiveShadow = true;
+      g.add(base);
 
-      ensureInit() {
-        if (!state.soundOn) return false;
-        if (!this.ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return false;
-          this.ctx = new AC();
-          const len = this.ctx.sampleRate * 2;
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const data = buf.getChannelData(0);
-          let b0 = 0, b1 = 0, b2 = 0;
-          for (let i = 0; i < len; i++) {
-            const white = Math.random() * 2 - 1;
-            b0 = 0.997 * b0 + white * 0.029;
-            b1 = 0.985 * b1 + white * 0.032;
-            b2 = 0.950 * b2 + white * 0.048;
-            data[i] = (b0 + b1 + b2 + white * 0.18) * 0.65;
-          }
-          this.noiseBuffer = buf;
-        }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-        return true;
+      const recess = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), darkMat);
+      recess.rotation.x = -Math.PI / 2;
+      recess.position.y = 0.013;
+      g.add(recess);
+
+      for (let i = -3; i <= 3; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.006, 0.026), steelMat);
+        bar.position.set(0, 0.014, i * 0.056);
+        bar.receiveShadow = true;
+        g.add(bar);
       }
 
-      startTool(mode) {
-        if (!this.ensureInit()) return;
-        if (this.currentMode === mode && this.activeNodes) return;
-        this.stopTool();
-        this.currentMode = mode;
-
-        const now = this.ctx.currentTime;
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        src.loop = true;
-
-        const filter = this.ctx.createBiquadFilter();
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-
-        let osc = null;
-        let oscGain = null;
-
-        if (mode === 'debris') {
-          filter.type = 'bandpass';
-          filter.frequency.value = 340;
-          filter.Q.value = 1.4;
-          osc = this.ctx.createOscillator();
-          osc.type = 'triangle';
-          osc.frequency.value = 118;
-          oscGain = this.ctx.createGain();
-          oscGain.gain.value = 0.035;
-          osc.connect(oscGain).connect(this.ctx.destination);
-          osc.start(now);
-        } else if (mode === 'foam') {
-          filter.type = 'bandpass';
-          filter.frequency.value = 2600;
-          filter.Q.value = 0.9;
-        } else if (mode === 'scrub') {
-          filter.type = 'bandpass';
-          filter.frequency.value = 720;
-          filter.Q.value = 1.1;
-          osc = this.ctx.createOscillator();
-          osc.type = 'sawtooth';
-          osc.frequency.value = 64;
-          const oscFilter = this.ctx.createBiquadFilter();
-          oscFilter.type = 'lowpass';
-          oscFilter.frequency.value = 180;
-          oscGain = this.ctx.createGain();
-          oscGain.gain.value = 0.045;
-          osc.connect(oscFilter).connect(oscGain).connect(this.ctx.destination);
-          osc.start(now);
-        } else if (mode === 'squeegee') {
-          filter.type = 'bandpass';
-          filter.frequency.value = 950;
-          filter.Q.value = 2.4;
-        } else if (mode === 'rinse') {
-          filter.type = 'highpass';
-          filter.frequency.value = 1400;
-        }
-
-        src.connect(filter).connect(gain).connect(this.ctx.destination);
-        src.start(now);
-        this.activeNodes = { src, filter, gain, osc, oscGain };
-      }
-
-      updateTool(speed, mode) {
-        if (!state.soundOn || !this.activeNodes || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const norm = Math.min(1, speed / 24);
-        const { filter, gain } = this.activeNodes;
-
-        if (mode === 'debris') {
-          gain.gain.setTargetAtTime(0.08 + norm * 0.06, now, 0.05);
-          filter.frequency.setTargetAtTime(300 + norm * 240, now, 0.06);
-        } else if (mode === 'foam') {
-          gain.gain.setTargetAtTime(0.05 + norm * 0.09, now, 0.04);
-          filter.frequency.setTargetAtTime(2100 + norm * 1200, now, 0.05);
-          if (norm > 0.15 && Math.random() < 0.18) this.playBubblePop();
-        } else if (mode === 'scrub') {
-          gain.gain.setTargetAtTime(0.07 + norm * 0.11, now, 0.04);
-          filter.frequency.setTargetAtTime(520 + norm * 580, now, 0.05);
-        } else if (mode === 'squeegee') {
-          const targetVol = norm > 0.04 ? (0.04 + norm * 0.14) : 0.005;
-          gain.gain.setTargetAtTime(targetVol, now, 0.03);
-          filter.frequency.setTargetAtTime(640 + norm * 720, now, 0.04);
-        } else if (mode === 'rinse') {
-          gain.gain.setTargetAtTime(0.08 + norm * 0.09, now, 0.04);
-          filter.frequency.setTargetAtTime(1250 + norm * 900, now, 0.05);
-        }
-      }
-
-      stopTool() {
-        if (!this.activeNodes || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const { src, gain, osc, oscGain } = this.activeNodes;
-        try {
-          gain.gain.setTargetAtTime(0.0001, now, 0.03);
-          if (oscGain) oscGain.gain.setTargetAtTime(0.0001, now, 0.03);
-          setTimeout(() => {
-            try { src.stop(); } catch (_) {}
-            try { if (osc) osc.stop(); } catch (_) {}
-          }, 120);
-        } catch (_) {}
-        this.activeNodes = null;
-        this.currentMode = null;
-      }
-
-      playDebrisPop() {
-        if (!this.ensureInit()) return;
-        const now = this.ctx.currentTime;
-        if (now - this.lastPopTime < 0.035) return;
-        this.lastPopTime = now;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        const base = 360 + Math.random() * 280;
-        osc.frequency.setValueAtTime(base, now);
-        osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + 0.06);
-        g.gain.setValueAtTime(0.07, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-        osc.connect(g).connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.07);
-      }
-
-      playBubblePop() {
-        if (!this.ensureInit()) return;
-        const now = this.ctx.currentTime;
-        if (now - this.lastPopTime < 0.06) return;
-        this.lastPopTime = now;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        const f = 700 + Math.random() * 650;
-        osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.04);
-        g.gain.setValueAtTime(0.025, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-        osc.connect(g).connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.05);
-      }
-
-      playStepChime(isFinal = false) {
-        if (!this.ensureInit()) return;
-        const now = this.ctx.currentTime;
-        const notes = isFinal
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
-          : [523.25, 659.25, 783.99];
-        notes.forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'triangle';
-          const t = now + idx * 0.075;
-          osc.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.09, t + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.0008, t + (isFinal ? 0.55 : 0.35));
-          osc.connect(g).connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.6);
-        });
-      }
-
-      playUpgrade() {
-        if (!this.ensureInit()) return;
-        const now = this.ctx.currentTime;
-        [440, 554.37, 659.25, 880].forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          const t = now + i * 0.055;
-          osc.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.07, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-          osc.connect(g).connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.24);
-        });
-      }
+      g.position.set(3.25, 0, 2.05);
+      return g;
     }
-    const audio = new ASMRSoundEngine();
+    scene.add(buildFloorDrain());
 
     // =========================================================
-    // 4. PROCEDURAL RUG ARTISTS
+    // 5. SCULPTED 3D RUG BUILDER (RECTANGULAR + TRUE DIE-CUT SHAPED!)
     // =========================================================
-    function applyYarnFinish(c, w, h) {
-      const pat = c.createPattern(yarnTexture.canvas, 'repeat');
-      c.save();
-      c.fillStyle = pat;
-      c.fillRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(255,255,255,0.22)';
-      c.lineWidth = 2;
-      c.strokeRect(4, 4, w - 8, h - 8);
-      c.strokeStyle = 'rgba(0,0,0,0.18)';
-      c.lineWidth = 3;
-      c.strokeRect(1.5, 1.5, w - 3, h - 3);
-      c.restore();
-    }
+    const rugRoot = new THREE.Group();
+    scene.add(rugRoot);
 
-    function drawPersianRug(c, w, h) {
-      c.fillStyle = '#9c252d';
-      c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#1f2d49';
-      c.lineWidth = 42;
-      c.strokeRect(21, 21, w - 42, h - 42);
-      c.strokeStyle = '#e5b55d';
-      c.lineWidth = 5;
-      c.strokeRect(44, 44, w - 88, h - 88);
-      c.strokeRect(10, 10, w - 20, h - 20);
-      c.strokeStyle = '#f4e6c8';
-      c.lineWidth = 10;
-      c.strokeRect(56, 56, w - 112, h - 112);
+    const textureCache = new Map();
+    let activeRugMesh = null;
+    let activeRugDef = null;
+    let activeRugMaterial = null;
+    let rugPopAnim = 1;
 
-      for (let x = 30; x < w - 20; x += 28) {
-        drawDiamond(c, x, 22, 8, '#e5b55d', '#d95b43');
-        drawDiamond(c, x, h - 22, 8, '#e5b55d', '#d95b43');
+    // Create a subdivided rectangular plane with soft pillowy beveled edges so rugs have real physical thickness!
+    function createPlushRectGeometry(w, d, thickness, segX = 140, segZ = 94) {
+      const geo = new THREE.PlaneGeometry(w, d, segX, segZ);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const edgeBevel = 0.14;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const distX = w * 0.5 - Math.abs(x);
+        const distZ = d * 0.5 - Math.abs(z);
+        const edgeDist = Math.min(distX, distZ);
+        let h = 1.0;
+        if (edgeDist < edgeBevel) {
+          const t = Math.max(0, edgeDist / edgeBevel);
+          // Smooth pillowy convex roll-off to the floor
+          h = Math.sin(t * Math.PI * 0.5);
+        }
+        // Tiny organic handmade wool undulation
+        const wave = (Math.sin(x * 7.5 + z * 5.2) * 0.004 + Math.cos(x * 13.0 - z * 9.0) * 0.0025) * h;
+        pos.setY(i, h * thickness + wave);
       }
-      for (let y = 44; y < h - 34; y += 28) {
-        drawDiamond(c, 22, y, 8, '#e5b55d', '#d95b43');
-        drawDiamond(c, w - 22, y, 8, '#e5b55d', '#d95b43');
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Build realistic 3D fringes on left & right edges for Persian rug
+    function createFringesGroup(w, d) {
+      const group = new THREE.Group();
+      const countPerSide = 68;
+      const geo = new THREE.CylinderGeometry(0.007, 0.0055, 0.19, 5);
+      geo.rotateZ(Math.PI / 2);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xf0e7d5,
+        roughness: 0.92,
+        metalness: 0.0
+      });
+      const inst = new THREE.InstancedMesh(geo, mat, countPerSide * 2);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      let idx = 0;
+      for (let side of [-1, 1]) {
+        for (let i = 0; i < countPerSide; i++) {
+          const frac = (i + 0.5) / countPerSide;
+          const z = (frac - 0.5) * (d - 0.08);
+          const jitter = Math.sin(i * 4.7 + side) * 0.08;
+          dummy.position.set(side * (w * 0.5 + 0.085), 0.01, z);
+          dummy.rotation.set(0, jitter, side * -0.05);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx++, dummy.matrix);
+        }
       }
-
-      const corners = [[88, 88], [w - 88, 88], [88, h - 88], [w - 88, h - 88]];
-      corners.forEach(([cx, cy]) => {
-        c.fillStyle = '#1f2d49';
-        c.beginPath();
-        c.arc(cx, cy, 24, 0, Math.PI * 2);
-        c.fill();
-        drawStarFlower(c, cx, cy, 8, 17, 8, '#e5b55d');
-        c.fillStyle = '#f4e6c8';
-        c.beginPath();
-        c.arc(cx, cy, 5, 0, Math.PI * 2);
-        c.fill();
-      });
-
-      const mx = w / 2, my = h / 2;
-      c.save();
-      c.translate(mx, my);
-      c.fillStyle = '#f4e6c8';
-      c.beginPath();
-      c.moveTo(0, -104);
-      c.quadraticCurveTo(60, -68, 132, 0);
-      c.quadraticCurveTo(60, 68, 0, 104);
-      c.quadraticCurveTo(-60, 68, -132, 0);
-      c.quadraticCurveTo(-60, -68, 0, -104);
-      c.fill();
-
-      c.fillStyle = '#1f2d49';
-      c.beginPath();
-      c.moveTo(0, -82);
-      c.quadraticCurveTo(44, -52, 104, 0);
-      c.quadraticCurveTo(44, 52, 0, 82);
-      c.quadraticCurveTo(-44, 52, -104, 0);
-      c.quadraticCurveTo(-44, -52, 0, -82);
-      c.fill();
-
-      drawStarFlower(c, 0, 0, 12, 56, 30, '#d95b43');
-      drawStarFlower(c, 0, 0, 12, 34, 16, '#e5b55d');
-      c.fillStyle = '#f4e6c8';
-      c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#1f2d49';
-      c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill();
-
-      [-158, 158].forEach(ox => {
-        drawDiamond(c, ox, 0, 20, '#e5b55d', '#1f2d49');
-        drawDiamond(c, ox, 0, 9, '#f4e6c8', '#9c252d');
-      });
-      c.restore();
-      applyYarnFinish(c, w, h);
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
+      return group;
     }
 
-    function drawCatRug(c, w, h) {
-      c.fillStyle = '#fdf3df';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#fae1be';
-      for (let x = 0; x < w; x += 48) c.fillRect(x, 0, 24, h);
-
-      c.strokeStyle = '#e58e52';
-      c.lineWidth = 22;
-      c.strokeRect(11, 11, w - 22, h - 22);
-      c.strokeStyle = '#fff8ec';
-      c.setLineDash([12, 8]);
-      c.lineWidth = 3;
-      c.strokeRect(26, 26, w - 52, h - 52);
-      c.setLineDash([]);
-
-      const paws = [[82, 78], [w - 82, 78], [82, h - 78], [w - 82, h - 78]];
-      paws.forEach(([px, py]) => {
-        c.fillStyle = '#e58e52';
-        c.beginPath(); c.ellipse(px, py + 8, 14, 11, 0, 0, Math.PI * 2); c.fill();
-        [[-14, -7], [-5, -14], [6, -14], [14, -7]].forEach(([dx, dy]) => {
-          c.beginPath(); c.arc(px + dx, py + dy, 5.5, 0, Math.PI * 2); c.fill();
-        });
-      });
-
-      const mx = w / 2, my = h / 2 + 12;
-      c.save();
-      c.translate(mx, my);
-
-      c.fillStyle = '#fff9ee';
-      c.beginPath(); c.ellipse(0, -4, 148, 126, 0, 0, Math.PI * 2); c.fill();
-
-      c.fillStyle = '#f2994a';
-      c.beginPath(); c.moveTo(-98, -38); c.lineTo(-108, -116); c.lineTo(-34, -84); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(98, -38); c.lineTo(108, -116); c.lineTo(34, -84); c.closePath(); c.fill();
-
-      c.fillStyle = '#f8a5a5';
-      c.beginPath(); c.moveTo(-88, -46); c.lineTo(-96, -98); c.lineTo(-48, -76); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(88, -46); c.lineTo(96, -98); c.lineTo(48, -76); c.closePath(); c.fill();
-
-      c.fillStyle = '#f2994a';
-      c.beginPath(); c.ellipse(0, -2, 112, 92, 0, 0, Math.PI * 2); c.fill();
-
-      c.fillStyle = '#d36f28';
-      [-22, 0, 22].forEach((sx, idx) => {
-        c.beginPath();
-        c.roundRect(sx - 6, -88 + (idx === 1 ? 0 : 6), 12, idx === 1 ? 34 : 26, 6);
-        c.fill();
-      });
-
-      c.fillStyle = '#fff9f0';
-      c.beginPath(); c.ellipse(0, 32, 74, 48, 0, 0, Math.PI * 2); c.fill();
-
-      c.strokeStyle = '#3d281c';
-      c.lineWidth = 6;
-      c.lineCap = 'round';
-      [-44, 44].forEach(ex => {
-        c.beginPath();
-        c.arc(ex, -4, 16, Math.PI * 1.15, Math.PI * 1.85);
-        c.stroke();
-      });
-
-      c.fillStyle = 'rgba(244, 114, 130, 0.55)';
-      c.beginPath(); c.ellipse(-66, 18, 18, 11, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(66, 18, 18, 11, 0, 0, Math.PI * 2); c.fill();
-
-      c.fillStyle = '#e86f7c';
-      c.beginPath(); c.moveTo(-9, 10); c.lineTo(9, 10); c.lineTo(0, 21); c.closePath(); c.fill();
-
-      c.strokeStyle = '#3d281c';
-      c.lineWidth = 4.5;
-      c.beginPath(); c.arc(-11, 24, 11, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
-      c.beginPath(); c.arc(11, 24, 11, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
-
-      c.lineWidth = 3.5;
-      [-1, 1].forEach(dir => {
-        c.beginPath();
-        c.moveTo(dir * 74, 6); c.lineTo(dir * 124, -2);
-        c.moveTo(dir * 76, 18); c.lineTo(dir * 128, 18);
-        c.moveTo(dir * 72, 30); c.lineTo(dir * 120, 38);
-        c.stroke();
-      });
-
-      c.restore();
-      applyYarnFinish(c, w, h);
-    }
-
-    function drawArcadeRug(c, w, h) {
-      c.fillStyle = '#183b4e';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#27548a';
-      c.fillRect(24, 24, 170, h - 48);
-      c.fillStyle = '#dda853';
-      c.fillRect(w - 194, 24, 170, h - 48);
-
-      c.fillStyle = '#f5eedc';
-      c.beginPath(); c.roundRect(172, 34, w - 344, h - 68, 28); c.fill();
-
-      c.fillStyle = '#e85d4a';
-      c.beginPath(); c.arc(172, h / 2, 74, -Math.PI / 2, Math.PI / 2); c.fill();
-      c.beginPath(); c.arc(w - 172, h / 2, 74, Math.PI / 2, -Math.PI / 2); c.fill();
-
-      const mx = w / 2, my = h / 2;
-      c.fillStyle = '#183b4e';
-      c.beginPath(); c.arc(mx, my, 68, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#2ec4b6';
-      c.beginPath(); c.arc(mx, my, 46, 0, Math.PI * 2); c.fill();
-      drawStarFlower(c, mx, my, 8, 34, 15, '#ffd166');
-
-      const colors = ['#f5eedc', '#2ec4b6', '#e85d4a', '#ffd166'];
-      for (let i = 0; i < 6; i++) {
-        c.fillStyle = colors[i % colors.length];
-        c.fillRect(46, 56 + i * 48, 32, 32);
-        c.fillRect(w - 78, 56 + i * 48, 32, 32);
-      }
-
-      c.strokeStyle = '#f5eedc';
-      c.lineWidth = 8;
-      c.strokeRect(14, 14, w - 28, h - 28);
-      applyYarnFinish(c, w, h);
-    }
-
-    function drawBotanicalRug(c, w, h) {
-      c.fillStyle = '#4e7a62';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#dcead9';
-      c.beginPath(); c.roundRect(38, 36, w - 76, h - 72, 46); c.fill();
-
-      c.strokeStyle = '#f3d58d';
-      c.lineWidth = 4;
-      c.beginPath(); c.roundRect(24, 22, w - 48, h - 44, 54); c.stroke();
-
-      c.strokeStyle = '#3d6b52';
-      c.lineWidth = 5;
-      c.beginPath(); c.moveTo(85, h - 75); c.bezierCurveTo(180, 120, 390, 270, w - 85, 80); c.stroke();
-      c.beginPath(); c.moveTo(85, 85); c.bezierCurveTo(210, 260, 380, 120, w - 85, h - 75); c.stroke();
-
-      const leaves = [
-        [140, 130, -0.5], [220, 240, 0.6], [350, 150, -0.4], [430, 250, 0.5],
-        [145, 255, 0.5], [240, 140, -0.6], [360, 255, 0.4], [445, 135, -0.5]
+    async function ensureRugAssets(rug) {
+      if (textureCache.has(rug.id)) return textureCache.get(rug.id);
+      const tasks = [
+        loadTex(rug.albedo, true),
+        loadTex(rug.normal, false)
       ];
-      leaves.forEach(([lx, ly, ang]) => {
-        c.save();
-        c.translate(lx, ly);
-        c.rotate(ang);
-        c.fillStyle = '#5c946e';
-        c.beginPath(); c.ellipse(0, 0, 28, 12, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#dcead9';
-        c.lineWidth = 2;
-        c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.stroke();
-        c.restore();
-      });
-
-      const flowers = [
-        [w / 2, h / 2, 44, '#f27878', '#ffd166'],
-        [135, 192, 30, '#f6b352', '#fff7e6'],
-        [w - 135, 192, 30, '#f6b352', '#fff7e6'],
-        [205, 102, 24, '#f497a9', '#ffd166'],
-        [w - 205, 102, 24, '#f497a9', '#ffd166'],
-        [205, h - 102, 24, '#88c9d4', '#ffd166'],
-        [w - 205, h - 102, 24, '#88c9d4', '#ffd166']
-      ];
-      flowers.forEach(([fx, fy, r, petalCol, centerCol]) => {
-        c.save();
-        c.translate(fx, fy);
-        c.fillStyle = petalCol;
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          c.beginPath();
-          c.arc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.48, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.fillStyle = centerCol;
-        c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
-        c.restore();
-      });
-
-      applyYarnFinish(c, w, h);
-    }
-
-    function drawDiamond(c, x, y, r, fill, inner) {
-      c.fillStyle = fill;
-      c.beginPath();
-      c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y);
-      c.closePath(); c.fill();
-      if (inner) {
-        c.fillStyle = inner;
-        c.beginPath();
-        c.moveTo(x, y - r * 0.45); c.lineTo(x + r * 0.45, y); c.lineTo(x, y + r * 0.45); c.lineTo(x - r * 0.45, y);
-        c.closePath(); c.fill();
-      }
-    }
-
-    function drawStarFlower(c, x, y, points, outerR, innerR, color) {
-      c.fillStyle = color;
-      c.beginPath();
-      for (let i = 0; i < points * 2; i++) {
-        const r = i % 2 === 0 ? outerR : innerR;
-        const a = (i * Math.PI) / points;
-        const px = x + Math.cos(a) * r;
-        const py = y + Math.sin(a) * r;
-        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-      }
-      c.closePath();
-      c.fill();
-    }
-
-    // =========================================================
-    // 5. DIRT, SHEEN & DEBRIS GENERATOR
-    // =========================================================
-    function buildDirtyLayers(rug) {
-      const dctx = dirtLayer.ctx;
-      dctx.clearRect(0, 0, RUG_W, RUG_H);
-
-      dctx.fillStyle = rug.mudTone;
-      dctx.globalAlpha = 0.78;
-      dctx.fillRect(0, 0, RUG_W, RUG_H);
-
-      dctx.globalAlpha = 0.85;
-      for (let i = 0; i < 42; i++) {
-        const bx = Math.random() * RUG_W;
-        const by = Math.random() * RUG_H;
-        const br = 28 + Math.random() * 68;
-        const grad = dctx.createRadialGradient(bx, by, 4, bx, by, br);
-        grad.addColorStop(0, rug.stainTone);
-        grad.addColorStop(0.6, rug.mudTone);
-        grad.addColorStop(1, 'rgba(70, 50, 32, 0)');
-        dctx.fillStyle = grad;
-        dctx.beginPath(); dctx.arc(bx, by, br, 0, Math.PI * 2); dctx.fill();
-      }
-
-      for (let i = 0; i < 9; i++) {
-        const rx = 50 + Math.random() * (RUG_W - 100);
-        const ry = 45 + Math.random() * (RUG_H - 90);
-        const rr = 18 + Math.random() * 34;
-        dctx.strokeStyle = 'rgba(42, 24, 12, 0.55)';
-        dctx.lineWidth = 4 + Math.random() * 5;
-        dctx.beginPath(); dctx.arc(rx, ry, rr, 0, Math.PI * 2); dctx.stroke();
-      }
-
-      for (let i = 0; i < 700; i++) {
-        const gx = Math.random() * RUG_W;
-        const gy = Math.random() * RUG_H;
-        const gs = 1 + Math.random() * 2.5;
-        dctx.fillStyle = Math.random() > 0.5 ? 'rgba(35,24,14,0.38)' : 'rgba(128,105,80,0.32)';
-        dctx.fillRect(gx, gy, gs, gs);
-      }
-      dctx.globalAlpha = 1;
-
-      foamLayer.ctx.clearRect(0, 0, RUG_W, RUG_H);
-
-      const sctx = sheenLayer.ctx;
-      sctx.clearRect(0, 0, RUG_W, RUG_H);
-      sctx.fillStyle = 'rgba(235, 245, 250, 0.42)';
-      sctx.fillRect(0, 0, RUG_W, RUG_H);
-      for (let i = 0; i < 65; i++) {
-        const sx = Math.random() * RUG_W;
-        const sy = Math.random() * RUG_H;
-        const sr = 18 + Math.random() * 38;
-        const g = sctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
-        g.addColorStop(0, 'rgba(255,255,255,0.48)');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        sctx.fillStyle = g;
-        sctx.beginPath(); sctx.arc(sx, sy, sr, 0, Math.PI * 2); sctx.fill();
-      }
-
-      state.debris = [];
-      const count = 48;
-      for (let i = 0; i < count; i++) {
-        const type = rug.debrisTypes[i % rug.debrisTypes.length];
-        state.debris.push({
-          x: RUG_X + 26 + Math.random() * (RUG_W - 52),
-          y: RUG_Y + 24 + Math.random() * (RUG_H - 48),
-          rot: Math.random() * Math.PI * 2,
-          scale: 0.8 + Math.random() * 0.55,
-          type,
-          sucking: false,
-          cleared: false,
-          seed: Math.random()
-        });
-      }
-      state.totalDebris = count;
-
-      const bctx = beforeLayer.ctx;
-      bctx.clearRect(0, 0, RUG_W, RUG_H);
-      bctx.drawImage(cleanLayer.canvas, 0, 0);
-      bctx.drawImage(dirtLayer.canvas, 0, 0);
-      state.debris.forEach(d => {
-        drawDebrisItem(bctx, { ...d, x: d.x - RUG_X, y: d.y - RUG_Y });
-      });
-    }
-
-    function drawDebrisItem(c, d) {
-      c.save();
-      c.translate(d.x, d.y);
-      c.rotate(d.rot);
-      c.scale(d.scale, d.scale);
-
-      if (d.type === 'leaf') {
-        c.fillStyle = d.seed > 0.5 ? '#8d5524' : '#b56c2c';
-        c.beginPath(); c.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#5c3310';
-        c.lineWidth = 1.4;
-        c.beginPath(); c.moveTo(-11, 0); c.lineTo(11, 0); c.stroke();
-      } else if (d.type === 'mud') {
-        c.fillStyle = '#4a321f';
-        c.beginPath();
-        c.arc(-3, -1, 7, 0, Math.PI * 2);
-        c.arc(4, 2, 5.5, 0, Math.PI * 2);
-        c.arc(1, -4, 5, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#6b4c32';
-        c.beginPath(); c.arc(-2, -3, 2.5, 0, Math.PI * 2); c.fill();
-      } else if (d.type === 'lint') {
-        c.fillStyle = '#9ca3af';
-        c.beginPath();
-        c.arc(0, 0, 6, 0, Math.PI * 2);
-        c.arc(5, 2, 4.5, 0, Math.PI * 2);
-        c.arc(-4, 3, 4, 0, Math.PI * 2);
-        c.fill();
-      } else if (d.type === 'hair') {
-        c.strokeStyle = d.seed > 0.5 ? '#e08e45' : '#6b4c35';
-        c.lineWidth = 2.2;
-        c.lineCap = 'round';
-        c.beginPath(); c.moveTo(-11, -3); c.quadraticCurveTo(0, 7, 12, -2); c.stroke();
-      } else if (d.type === 'crumb') {
-        c.fillStyle = d.seed > 0.4 ? '#e6b85c' : '#d48c3b';
-        c.beginPath();
-        c.moveTo(-6, -4); c.lineTo(6, -5); c.lineTo(8, 4); c.lineTo(-4, 6);
-        c.closePath(); c.fill();
-      } else if (d.type === 'petal') {
-        c.fillStyle = '#c47a5a';
-        c.beginPath(); c.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
-    }
-
-    // =========================================================
-    // 6. LOAD RUG
-    // =========================================================
-    function loadRug(index) {
-      state.rugIndex = index;
-      state.stepIndex = 0;
-      state.completed = false;
-      state.autoCompleting = false;
-      state.comparePos = 0.5;
-      state.draggingCompare = false;
-      state.particles = [];
-      state.floorPuddles = [];
-      state.sparkles = [];
-      state.sweepAnim = null;
-      state.squeegeeWaveCharge = 0;
-
-      state.foamGrid.fill(0);
-      state.scrubGrid.fill(0);
-      state.squeegeeGrid.fill(0);
-      state.rinseGrid.fill(0);
-
-      const rug = RUGS[index];
-      cleanLayer.ctx.clearRect(0, 0, RUG_W, RUG_H);
-      rug.drawPattern(cleanLayer.ctx, RUG_W, RUG_H);
-      buildDirtyLayers(rug);
-
-      audio.stopTool();
-      updateUI();
-    }
-
-    // =========================================================
-    // 7. TOOL INTERACTION
-    // =========================================================
-    function getWidthMult() { return 1 + (state.upgrades.width - 1) * 0.24; }
-    function getPowerMult() { return 1 + (state.upgrades.power - 1) * 0.28; }
-
-    function markGridCircle(grid, rx, ry, radius, amount) {
-      const minC = Math.max(0, Math.floor((rx - radius) / CELL_W));
-      const maxC = Math.min(GRID_W - 1, Math.floor((rx + radius) / CELL_W));
-      const minR = Math.max(0, Math.floor((ry - radius) / CELL_H));
-      const maxR = Math.min(GRID_H - 1, Math.floor((ry + radius) / CELL_H));
-      const rSq = radius * radius;
-      let changed = 0;
-
-      for (let r = minR; r <= maxR; r++) {
-        const dy = (r + 0.5) * CELL_H - ry;
-        for (let c = minC; c <= maxC; c++) {
-          const dx = (c + 0.5) * CELL_W - rx;
-          if (dx * dx + dy * dy <= rSq) {
-            const idx = r * GRID_W + c;
-            const prev = grid[idx];
-            const next = Math.min(1, prev + amount);
-            if (next > prev) {
-              grid[idx] = next;
-              changed += next - prev;
-            }
-          }
-        }
-      }
-      return changed;
-    }
-
-    function getStepProgress() {
-      if (state.completed) return 1;
-      const step = STEPS[state.stepIndex].id;
-      if (step === 'debris') {
-        const cleared = state.debris.filter(d => d.cleared).length;
-        return state.totalDebris ? cleared / state.totalDebris : 1;
-      }
-      const grid = step === 'foam' ? state.foamGrid
-        : step === 'scrub' ? state.scrubGrid
-        : step === 'squeegee' ? state.squeegeeGrid
-        : state.rinseGrid;
-
-      let sum = 0;
-      for (let i = 0; i < grid.length; i++) {
-        sum += grid[i] >= 0.65 ? 1 : grid[i] / 0.65;
-      }
-      return sum / grid.length;
-    }
-
-    function applyStroke(x0, y0, x1, y1) {
-      if (state.completed || state.autoCompleting) return;
-      const stepId = STEPS[state.stepIndex].id;
-      const dist = Math.hypot(x1 - x0, y1 - y0);
-      const count = Math.max(1, Math.ceil(dist / 7));
-      const wMult = getWidthMult();
-      const pMult = getPowerMult();
-
-      for (let i = 0; i <= count; i++) {
-        const t = i / count;
-        const sx = x0 + (x1 - x0) * t;
-        const sy = y0 + (y1 - y0) * t;
-        const rx = sx - RUG_X;
-        const ry = sy - RUG_Y;
-        const inRug = rx >= -35 && rx <= RUG_W + 35 && ry >= -35 && ry <= RUG_H + 35;
-
-        if (stepId === 'debris') {
-          const suckR = 46 * wMult * (0.9 + pMult * 0.12);
-          state.debris.forEach(d => {
-            if (!d.cleared && Math.hypot(d.x - sx, d.y - sy) < suckR) d.sucking = true;
-          });
-        } else if (stepId === 'foam' && inRug) {
-          const r = 34 * wMult;
-          const fctx = foamLayer.ctx;
-          for (let b = 0; b < 3; b++) {
-            const ox = (Math.random() - 0.5) * r * 0.7;
-            const oy = (Math.random() - 0.5) * r * 0.7;
-            const br = r * (0.52 + Math.random() * 0.35);
-            const grad = fctx.createRadialGradient(rx + ox - br * 0.25, ry + oy - br * 0.25, br * 0.1, rx + ox, ry + oy, br);
-            grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-            grad.addColorStop(0.75, 'rgba(241, 248, 252, 0.92)');
-            grad.addColorStop(1, 'rgba(218, 232, 240, 0)');
-            fctx.fillStyle = grad;
-            fctx.beginPath(); fctx.arc(rx + ox, ry + oy, br, 0, Math.PI * 2); fctx.fill();
-          }
-          markGridCircle(state.foamGrid, rx, ry, r * 0.85, 0.65 * pMult);
-
-          if (Math.random() < 0.32) {
-            spawnParticle(sx + (Math.random() - 0.5) * r, sy + (Math.random() - 0.5) * r, {
-              vx: (Math.random() - 0.5) * 1.6,
-              vy: -0.6 - Math.random() * 1.4,
-              size: 3 + Math.random() * 5,
-              color: 'rgba(255,255,255,0.9)',
-              type: 'bubble',
-              life: 24 + Math.random() * 18
-            });
-          }
-        } else if (stepId === 'scrub' && inRug) {
-          const r = 40 * wMult;
-          const fctx = foamLayer.ctx;
-          fctx.save();
-          fctx.globalCompositeOperation = 'source-atop';
-          const grad = fctx.createRadialGradient(rx, ry, 2, rx, ry, r);
-          grad.addColorStop(0, 'rgba(128, 102, 76, 0.42)');
-          grad.addColorStop(0.65, 'rgba(155, 134, 110, 0.32)');
-          grad.addColorStop(1, 'rgba(155, 134, 110, 0)');
-          fctx.fillStyle = grad;
-          fctx.beginPath(); fctx.arc(rx, ry, r, 0, Math.PI * 2); fctx.fill();
-          fctx.strokeStyle = 'rgba(255, 250, 242, 0.25)';
-          fctx.lineWidth = 2;
-          fctx.beginPath();
-          fctx.arc(rx + (Math.random() - 0.5) * 12, ry + (Math.random() - 0.5) * 12, r * 0.45, Math.random() * 6, Math.random() * 6 + 1.8);
-          fctx.stroke();
-          fctx.restore();
-
-          markGridCircle(state.scrubGrid, rx, ry, r * 0.85, 0.48 * pMult);
-          state.shakeAmt = Math.min(2.2, state.shakeAmt + 0.35);
-
-          if (Math.random() < 0.38) {
-            const a = Math.random() * Math.PI * 2;
-            spawnParticle(sx + Math.cos(a) * r * 0.6, sy + Math.sin(a) * r * 0.6, {
-              vx: Math.cos(a) * (1.8 + Math.random() * 2.2),
-              vy: Math.sin(a) * (1.8 + Math.random() * 2.2),
-              size: 2.5 + Math.random() * 4.5,
-              color: Math.random() > 0.4 ? 'rgba(215, 200, 182, 0.85)' : 'rgba(255,255,255,0.85)',
-              type: 'bubble',
-              life: 20 + Math.random() * 14
-            });
-          }
-        } else if (stepId === 'squeegee') {
-          const bladeHalfW = 46 * wMult;
-          const bladeThick = 15;
-          const perpX = -Math.sin(state.dragAngle);
-          const perpY = Math.cos(state.dragAngle);
-          const stepsAlongBlade = Math.ceil((bladeHalfW * 2) / 9);
-          let clearedAny = 0;
-
-          [foamLayer.ctx, dirtLayer.ctx].forEach(lctx => {
-            lctx.save();
-            lctx.globalCompositeOperation = 'destination-out';
-            lctx.lineCap = 'round';
-            lctx.lineWidth = bladeThick * 1.45;
-            lctx.beginPath();
-            lctx.moveTo(rx - perpX * bladeHalfW, ry - perpY * bladeHalfW);
-            lctx.lineTo(rx + perpX * bladeHalfW, ry + perpY * bladeHalfW);
-            lctx.stroke();
-            lctx.restore();
-          });
-
-          for (let k = 0; k <= stepsAlongBlade; k++) {
-            const frac = (k / stepsAlongBlade) * 2 - 1;
-            const bx = rx + perpX * bladeHalfW * frac;
-            const by = ry + perpY * bladeHalfW * frac;
-            if (bx >= 0 && bx <= RUG_W && by >= 0 && by <= RUG_H) {
-              clearedAny += markGridCircle(state.squeegeeGrid, bx, by, 14, 1.0);
-            }
-          }
-
-          if (clearedAny > 0.05) {
-            state.squeegeeWaveCharge = Math.min(1, state.squeegeeWaveCharge + 0.14);
-            if (Math.random() < 0.65) {
-              const along = (Math.random() * 2 - 1) * bladeHalfW * 0.9;
-              const wx = sx + perpX * along + Math.cos(state.dragAngle) * 14;
-              const wy = sy + perpY * along + Math.sin(state.dragAngle) * 14;
-              spawnParticle(wx, wy, {
-                vx: Math.cos(state.dragAngle) * (2.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 1.4,
-                vy: Math.sin(state.dragAngle) * (2.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 1.4,
-                size: 3 + Math.random() * 5,
-                color: Math.random() > 0.35 ? 'rgba(104, 82, 60, 0.78)' : 'rgba(175, 160, 142, 0.75)',
-                type: 'water',
-                life: 22 + Math.random() * 14
-              });
-            }
-          }
-
-          const outsideRug = rx < 6 || rx > RUG_W - 6 || ry < 6 || ry > RUG_H - 6;
-          if (outsideRug && state.squeegeeWaveCharge > 0.15 && Math.random() < 0.5) {
-            state.floorPuddles.push({
-              x: sx + Math.cos(state.dragAngle) * 16 + (Math.random() - 0.5) * 28,
-              y: sy + Math.sin(state.dragAngle) * 16 + (Math.random() - 0.5) * 28,
-              r: 12 + Math.random() * 22 * state.squeegeeWaveCharge,
-              alpha: 0.42
-            });
-            if (state.floorPuddles.length > 40) state.floorPuddles.shift();
-            state.squeegeeWaveCharge = Math.max(0, state.squeegeeWaveCharge - 0.08);
-          }
-        } else if (stepId === 'rinse' && inRug) {
-          const r = 42 * wMult;
-          const sctx = sheenLayer.ctx;
-          sctx.save();
-          sctx.globalCompositeOperation = 'destination-out';
-          const grad = sctx.createRadialGradient(rx, ry, r * 0.25, rx, ry, r);
-          grad.addColorStop(0, 'rgba(0,0,0,1)');
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          sctx.fillStyle = grad;
-          sctx.beginPath(); sctx.arc(rx, ry, r, 0, Math.PI * 2); sctx.fill();
-          sctx.restore();
-
-          const gain = markGridCircle(state.rinseGrid, rx, ry, r * 0.85, 0.85 * pMult);
-
-          if (Math.random() < 0.55) {
-            const a = Math.random() * Math.PI * 2;
-            spawnParticle(sx + (Math.random() - 0.5) * r * 0.8, sy + (Math.random() - 0.5) * r * 0.8, {
-              vx: Math.cos(a) * (1.6 + Math.random() * 3),
-              vy: Math.sin(a) * (1.6 + Math.random() * 3),
-              size: 2 + Math.random() * 3.5,
-              color: 'rgba(186, 236, 255, 0.9)',
-              type: 'water',
-              life: 18 + Math.random() * 14
-            });
-          }
-          if (gain > 0.1 && Math.random() < 0.28) {
-            state.sparkles.push({
-              x: sx + (Math.random() - 0.5) * r,
-              y: sy + (Math.random() - 0.5) * r,
-              size: 6 + Math.random() * 8,
-              life: 1,
-              decay: 0.025 + Math.random() * 0.02
-            });
-          }
-        }
-      }
-
-      checkStepCompletion();
-    }
-
-    function spawnParticle(x, y, opts) {
-      if (state.particles.length > 260) return;
-      state.particles.push({
-        x, y,
-        vx: opts.vx || 0,
-        vy: opts.vy || 0,
-        size: opts.size || 4,
-        color: opts.color || '#fff',
-        type: opts.type || 'bubble',
-        life: opts.life || 24,
-        maxLife: opts.life || 24
-      });
-    }
-
-    // =========================================================
-    // 8. AUTO-SWEEP COMPLETION
-    // =========================================================
-    function checkStepCompletion(force = false) {
-      if (state.completed || state.autoCompleting) return;
-      const step = STEPS[state.stepIndex];
-      const prog = getStepProgress();
-      updateProgressUI(prog);
-      if (force || prog >= step.threshold) triggerAutoFinishStep();
-    }
-
-    function triggerAutoFinishStep() {
-      state.autoCompleting = true;
-      audio.stopTool();
-      const step = STEPS[state.stepIndex];
-      const isFinal = state.stepIndex === STEPS.length - 1;
-      audio.playStepChime(isFinal);
-
-      state.sweepAnim = { progress: 0, stepId: step.id };
-
-      if (step.id === 'debris') {
-        state.debris.forEach(d => { d.cleared = true; });
-      } else if (step.id === 'foam') {
-        state.foamGrid.fill(1);
-        foamLayer.ctx.fillStyle = 'rgba(246, 251, 255, 0.92)';
-        foamLayer.ctx.fillRect(0, 0, RUG_W, RUG_H);
-      } else if (step.id === 'scrub') {
-        state.scrubGrid.fill(1);
-        const fctx = foamLayer.ctx;
-        fctx.save();
-        fctx.globalCompositeOperation = 'source-atop';
-        fctx.fillStyle = 'rgba(138, 114, 90, 0.45)';
-        fctx.fillRect(0, 0, RUG_W, RUG_H);
-        fctx.restore();
-      } else if (step.id === 'squeegee') {
-        state.squeegeeGrid.fill(1);
-        foamLayer.ctx.clearRect(0, 0, RUG_W, RUG_H);
-        dirtLayer.ctx.clearRect(0, 0, RUG_W, RUG_H);
-        state.squeegeeWaveCharge = 0;
-      } else if (step.id === 'rinse') {
-        state.rinseGrid.fill(1);
-        sheenLayer.ctx.clearRect(0, 0, RUG_W, RUG_H);
-        state.floorPuddles = [];
-      }
-
-      for (let i = 0; i < (isFinal ? 36 : 18); i++) {
-        state.sparkles.push({
-          x: RUG_X + Math.random() * RUG_W,
-          y: RUG_Y + Math.random() * RUG_H,
-          size: 8 + Math.random() * 12,
-          life: 1,
-          decay: 0.016 + Math.random() * 0.014
-        });
-      }
-
-      showToast(step.toast);
-      updateProgressUI(1);
-
-      setTimeout(() => {
-        state.autoCompleting = false;
-        if (isFinal) {
-          finishRug();
-        } else {
-          state.stepIndex++;
-          updateUI();
-        }
-      }, 650);
-    }
-
-    function finishRug() {
-      state.completed = true;
-      state.comparePos = 0.5;
-      const rug = RUGS[state.rugIndex];
-      const tipMult = 1 + (state.upgrades.scent - 1) * 0.35;
-      const earned = Math.round(rug.reward * tipMult);
-      state.coins += earned;
-      state.clearedRugs.add(rug.id);
-      persistSave();
-
-      document.getElementById('earnedCoinsLabel').textContent = `+${earned} 🪙`;
-      document.getElementById('customerPraise').textContent = rug.praise;
-      updateUI();
-    }
-
-    function showToast(text) {
-      const layer = document.getElementById('toastLayer');
-      const el = document.createElement('div');
-      el.className = 'toast-pop';
-      el.textContent = text;
-      layer.appendChild(el);
-      setTimeout(() => el.remove(), 1500);
-    }
-
-    // =========================================================
-    // 9. RENDER LOOP
-    // =========================================================
-    function drawStudioFloor() {
-      const light = state.isLightTheme;
-      ctx.fillStyle = light ? '#e5e3dc' : '#232830';
-      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-
-      const tileSize = 64;
-      ctx.strokeStyle = light ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.045)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let x = 0; x <= STAGE_W; x += tileSize) { ctx.moveTo(x, 0); ctx.lineTo(x, STAGE_H); }
-      for (let y = 0; y <= STAGE_H; y += tileSize) { ctx.moveTo(0, y); ctx.lineTo(STAGE_W, y); }
-      ctx.stroke();
-
-      const dx = STAGE_W - 64, dy = STAGE_H - 58;
-      ctx.save();
-      ctx.fillStyle = light ? '#a5a196' : '#181c22';
-      ctx.beginPath(); ctx.roundRect(dx - 24, dy - 24, 48, 48, 8); ctx.fill();
-      ctx.strokeStyle = light ? '#78756c' : '#3a414d';
-      ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = light ? '#57534e' : '#0d1015';
-      for (let i = -14; i <= 14; i += 7) ctx.fillRect(dx - 16, dy + i - 1.5, 32, 3);
-      ctx.restore();
-
-      for (let i = state.floorPuddles.length - 1; i >= 0; i--) {
-        const p = state.floorPuddles[i];
-        p.alpha -= 0.0007;
-        if (p.alpha <= 0.01) { state.floorPuddles.splice(i, 1); continue; }
-        ctx.fillStyle = `rgba(98, 78, 56, ${p.alpha})`;
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.25, p.r * 0.85, 0.2, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    function drawFringes(rug, dirtyRatio) {
-      if (!rug.hasFringe) return;
-      ctx.strokeStyle = dirtyRatio > 0.5 ? '#a89a84' : '#f7f1e3';
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      for (let y = RUG_Y + 6; y <= RUG_Y + RUG_H - 6; y += 6.5) {
-        const wobble = Math.sin(y * 0.35) * 2;
-        ctx.beginPath(); ctx.moveTo(RUG_X, y); ctx.lineTo(RUG_X - 18 + wobble, y + wobble * 0.4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(RUG_X + RUG_W, y); ctx.lineTo(RUG_X + RUG_W + 18 + wobble, y - wobble * 0.4); ctx.stroke();
-      }
-    }
-
-    function drawToolCursor() {
-      if (state.completed || !state.pointerInside) return;
-      const stepId = STEPS[state.stepIndex].id;
-      const wMult = getWidthMult();
-      ctx.save();
-      ctx.translate(state.px, state.py);
-
-      if (stepId === 'debris') {
-        const r = 24 * wMult;
-        ctx.strokeStyle = state.pointerDown ? '#0ea5e9' : 'rgba(14, 165, 233, 0.65)';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.rotate(-0.45);
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath(); ctx.roundRect(-24 * wMult, -10, 48 * wMult, 20, 7); ctx.fill();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.roundRect(-14 * wMult, -4, 28 * wMult, 8, 4); ctx.fill();
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(-5, 8, 10, 46);
-      } else if (stepId === 'foam') {
-        ctx.rotate(-0.5);
-        if (state.pointerDown) {
-          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 38 * wMult);
-          g.addColorStop(0, 'rgba(255,255,255,0.75)');
-          g.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(0, 0, 38 * wMult, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.fillStyle = '#0ea5e9';
-        ctx.beginPath(); ctx.roundRect(-10, 6, 20, 38, 6); ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.roundRect(-14, -4, 28, 14, 5); ctx.fill();
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath(); ctx.arc(0, -4, 6, 0, Math.PI * 2); ctx.fill();
-      } else if (stepId === 'scrub') {
-        const r = 38 * wMult;
-        ctx.rotate(state.brushSpin);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#0f766e';
-        ctx.lineWidth = 4; ctx.stroke();
-        ctx.strokeStyle = 'rgba(15, 118, 110, 0.35)';
-        ctx.lineWidth = 3;
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
-          ctx.lineTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#14b8a6';
-        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ccfbf1';
-        ctx.beginPath(); ctx.arc(4, -3, 4, 0, Math.PI * 2); ctx.fill();
-      } else if (stepId === 'squeegee') {
-        const halfW = 46 * wMult;
-        ctx.rotate(state.dragAngle);
-        if (state.pointerDown && state.squeegeeWaveCharge > 0.05) {
-          const waveDepth = 10 + state.squeegeeWaveCharge * 20;
-          ctx.fillStyle = 'rgba(104, 80, 56, 0.78)';
-          ctx.beginPath();
-          ctx.moveTo(8, -halfW);
-          ctx.quadraticCurveTo(8 + waveDepth * 1.4, -halfW * 0.4, 8 + waveDepth, 0);
-          ctx.quadraticCurveTo(8 + waveDepth * 1.4, halfW * 0.4, 8, halfW);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 248, 235, 0.48)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(10 + waveDepth * 0.45, -halfW * 0.7);
-          ctx.quadraticCurveTo(10 + waveDepth * 0.9, 0, 10 + waveDepth * 0.45, halfW * 0.7);
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.roundRect(-2, -halfW, 10, halfW * 2, 3); ctx.fill();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath(); ctx.roundRect(-12, -halfW + 3, 12, (halfW - 3) * 2, 4); ctx.fill();
-        ctx.fillStyle = '#0f766e';
-        ctx.beginPath(); ctx.roundRect(-56, -7, 46, 14, 6); ctx.fill();
-      } else if (stepId === 'rinse') {
-        const r = 40 * wMult;
-        if (state.pointerDown) {
-          const fan = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.15);
-          fan.addColorStop(0, 'rgba(224, 247, 255, 0.85)');
-          fan.addColorStop(0.6, 'rgba(125, 211, 252, 0.35)');
-          fan.addColorStop(1, 'rgba(125, 211, 252, 0)');
-          ctx.fillStyle = fan;
-          ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.rotate(-0.65);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(-3, 8, 6, 48);
-        ctx.fillStyle = '#eab308';
-        ctx.beginPath(); ctx.roundRect(-7, -4, 14, 14, 3); ctx.fill();
-      }
-
-      ctx.restore();
-    }
-
-    function renderFrame() {
-      if (state.pointerDown && STEPS[state.stepIndex]?.id === 'scrub') {
-        state.brushSpin += 0.32;
-      } else {
-        state.brushSpin += 0.04;
-      }
-      state.shakeAmt *= 0.82;
-      if (!state.pointerDown) {
-        state.squeegeeWaveCharge *= 0.9;
-        state.speed *= 0.85;
-      }
-
-      if (STEPS[state.stepIndex]?.id === 'debris' && !state.completed) {
-        let clearedThisFrame = false;
-        state.debris.forEach(d => {
-          if (d.cleared || !d.sucking) return;
-          const dx = state.px - d.x;
-          const dy = state.py - d.y;
-          const dist = Math.hypot(dx, dy);
-          d.x += dx * 0.28;
-          d.y += dy * 0.28;
-          d.rot += 0.28;
-          d.scale *= 0.88;
-          if (dist < 16 || d.scale < 0.25) {
-            d.cleared = true;
-            clearedThisFrame = true;
-            audio.playDebrisPop();
-            spawnParticle(state.px, state.py, {
-              vx: (Math.random() - 0.5) * 2,
-              vy: (Math.random() - 0.5) * 2,
-              size: 4,
-              color: 'rgba(180, 165, 145, 0.7)',
-              type: 'dust',
-              life: 16
-            });
-          }
-        });
-        if (clearedThisFrame) checkStepCompletion();
-      }
-
-      ctx.save();
-      if (state.shakeAmt > 0.15) {
-        ctx.translate((Math.random() - 0.5) * state.shakeAmt, (Math.random() - 0.5) * state.shakeAmt);
-      }
-
-      drawStudioFloor();
-      const rug = RUGS[state.rugIndex];
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.26)';
-      ctx.shadowBlur = 22;
-      ctx.shadowOffsetY = 9;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(RUG_X + 2, RUG_Y + 2, RUG_W - 4, RUG_H - 4);
-      ctx.restore();
-
-      const dirtyRatio = state.stepIndex < 3 ? 1 : (state.stepIndex === 3 ? 1 - getStepProgress() : 0);
-      drawFringes(rug, dirtyRatio);
-
-      if (state.completed) {
-        const splitX = RUG_X + RUG_W * state.comparePos;
-        ctx.drawImage(cleanLayer.canvas, RUG_X, RUG_Y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(RUG_X, RUG_Y, RUG_W * state.comparePos, RUG_H);
-        ctx.clip();
-        ctx.drawImage(beforeLayer.canvas, RUG_X, RUG_Y);
-        ctx.restore();
-        document.getElementById('compareLine').style.left = `${(splitX / STAGE_W) * 100}%`;
-      } else {
-        ctx.drawImage(cleanLayer.canvas, RUG_X, RUG_Y);
-        if (state.stepIndex >= 3) ctx.drawImage(sheenLayer.canvas, RUG_X, RUG_Y);
-        ctx.drawImage(dirtLayer.canvas, RUG_X, RUG_Y);
-        ctx.drawImage(foamLayer.canvas, RUG_X, RUG_Y);
-        state.debris.forEach(d => { if (!d.cleared) drawDebrisItem(ctx, d); });
-      }
-
-      if (state.sweepAnim) {
-        state.sweepAnim.progress += 0.045;
-        const swX = RUG_X - 60 + (RUG_W + 140) * state.sweepAnim.progress;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(RUG_X, RUG_Y, RUG_W, RUG_H); ctx.clip();
-        const grad = ctx.createLinearGradient(swX - 60, 0, swX + 60, 0);
-        grad.addColorStop(0, 'rgba(255,255,255,0)');
-        grad.addColorStop(0.5, 'rgba(255,255,255,0.65)');
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(swX - 60, RUG_Y, 120, RUG_H);
-        ctx.restore();
-        if (state.sweepAnim.progress >= 1.1) state.sweepAnim = null;
-      }
-
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const p = state.particles[i];
-        p.x += p.vx; p.y += p.vy;
-        p.vx *= 0.94; p.vy *= 0.94;
-        p.life--;
-        if (p.life <= 0) { state.particles.splice(i, 1); continue; }
-        const a = p.life / p.maxLife;
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + 0.4 * a), 0, Math.PI * 2); ctx.fill();
-        if (p.type === 'bubble') {
-          ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          ctx.beginPath(); ctx.arc(p.x - p.size * 0.25, p.y - p.size * 0.25, p.size * 0.26, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      for (let i = state.sparkles.length - 1; i >= 0; i--) {
-        const s = state.sparkles[i];
-        s.life -= s.decay;
-        if (s.life <= 0) { state.sparkles.splice(i, 1); continue; }
-        const scale = Math.sin(s.life * Math.PI);
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.scale(scale, scale);
-        drawStarFlower(ctx, 0, 0, 4, s.size, s.size * 0.25, '#fffbeb');
-        ctx.restore();
-      }
-
-      drawToolCursor();
-      ctx.restore();
-      requestAnimationFrame(renderFrame);
-    }
-
-    // =========================================================
-    // 10. POINTER & CANVAS SETUP
-    // =========================================================
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      mainCanvas.width = STAGE_W * dpr;
-      mainCanvas.height = STAGE_H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function getStageCoords(e) {
-      const rect = mainCanvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * STAGE_W,
-        y: ((e.clientY - rect.top) / rect.height) * STAGE_H
+      if (rug.alpha) tasks.push(loadTex(rug.alpha, false));
+      if (rug.height) tasks.push(loadTex(rug.height, false));
+
+      const res = await Promise.all(tasks);
+      const bundle = {
+        albedo: res[0],
+        normal: res[1],
+        alpha: rug.alpha ? res[2] : null,
+        height: rug.height ? res[3] : null
       };
+      textureCache.set(rug.id, bundle);
+      return bundle;
     }
 
-    mainCanvas.addEventListener('pointerdown', e => {
-      mainCanvas.setPointerCapture(e.pointerId);
-      const pos = getStageCoords(e);
-      state.pointerDown = true;
-      state.pointerInside = true;
-      state.px = state.lastPx = pos.x;
-      state.py = state.lastPy = pos.y;
+    async function showRug(index) {
+      const rug = RUGS[index];
+      activeRugDef = rug;
+      updateInfoUI(rug, index);
 
-      if (state.completed) {
-        state.draggingCompare = true;
-        state.comparePos = Math.max(0.02, Math.min(0.98, (pos.x - RUG_X) / RUG_W));
-        return;
+      const assets = await ensureRugAssets(rug);
+
+      // Clear previous rug cleanly
+      while (rugRoot.children.length > 0) {
+        const child = rugRoot.children[0];
+        rugRoot.remove(child);
       }
 
-      audio.startTool(STEPS[state.stepIndex].id);
-      applyStroke(pos.x, pos.y, pos.x, pos.y);
+      const matOpts = {
+        map: assets.albedo,
+        normalMap: assets.normal,
+        normalScale: new THREE.Vector2(rug.normalScale * normalMult, rug.normalScale * normalMult),
+        roughness: rug.roughness,
+        metalness: 0.0,
+        sheen: rug.sheen,
+        sheenRoughness: rug.sheenRoughness,
+        sheenColor: new THREE.Color(rug.sheenColor)
+      };
+
+      let mesh;
+      if (rug.isShaped) {
+        // True 3D irregular die-cut bear rug with real alpha shadow & convex plush displacement!
+        const geo = new THREE.PlaneGeometry(rug.width, rug.depth, 160, 160);
+        geo.rotateX(-Math.PI / 2);
+        matOpts.alphaMap = assets.alpha;
+        matOpts.alphaTest = 0.42;
+        matOpts.displacementMap = assets.height;
+        matOpts.displacementScale = rug.thickness;
+        matOpts.side = THREE.DoubleSide;
+
+        const mat = new THREE.MeshPhysicalMaterial(matOpts);
+        activeRugMaterial = mat;
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 0.002;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Ensure shadow map uses the exact bear alpha silhouette & plush displacement!
+        mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          alphaMap: assets.alpha,
+          alphaTest: 0.42,
+          displacementMap: assets.height,
+          displacementScale: rug.thickness
+        });
+      } else {
+        const geo = createPlushRectGeometry(rug.width, rug.depth, rug.thickness);
+        const mat = new THREE.MeshPhysicalMaterial(matOpts);
+        activeRugMaterial = mat;
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+
+      activeRugMesh = mesh;
+      rugRoot.add(mesh);
+
+      if (rug.hasFringe) {
+        rugRoot.add(createFringesGroup(rug.width, rug.depth));
+      }
+
+      // Soft drop-in pop animation
+      rugPopAnim = 0;
+    }
+
+    // =========================================================
+    // 6. SMOOTH DAMPED ORBIT / TILT / ZOOM CAMERA
+    // =========================================================
+    const CAM_PRESETS = {
+      angle: { theta: 0.14, phi: 0.62, radius: 6.35, targetY: 0.02 },
+      top:   { theta: 0.0,  phi: 0.04, radius: 6.6,  targetY: 0.0 },
+      macro: { theta: 0.42, phi: 0.96, radius: 3.15, targetY: 0.05 }
+    };
+
+    const camState = {
+      theta: CAM_PRESETS.angle.theta,
+      phi: CAM_PRESETS.angle.phi,
+      radius: CAM_PRESETS.angle.radius,
+      targetTheta: CAM_PRESETS.angle.theta,
+      targetPhi: CAM_PRESETS.angle.phi,
+      targetRadius: CAM_PRESETS.angle.radius
+    };
+
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
+    const activePointers = new Map();
+    let lastPinchDist = 0;
+
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
     });
 
-    mainCanvas.addEventListener('pointermove', e => {
-      const pos = getStageCoords(e);
-      state.pointerInside = true;
+    canvas.addEventListener('pointermove', e => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (state.completed) {
-        if (state.draggingCompare) {
-          state.comparePos = Math.max(0.02, Math.min(0.98, (pos.x - RUG_X) / RUG_W));
+      if (activePointers.size === 1 && isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        camState.targetTheta -= dx * 0.0065;
+        camState.targetPhi = Math.max(0.03, Math.min(1.18, camState.targetPhi - dy * 0.0055));
+        clearCamPresetHighlight();
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 0) {
+          camState.targetRadius = Math.max(2.1, Math.min(9.5, camState.targetRadius * (lastPinchDist / dist)));
         }
-        return;
-      }
-
-      const dx = pos.x - state.px;
-      const dy = pos.y - state.py;
-      const dist = Math.hypot(dx, dy);
-      state.vx = dx; state.vy = dy; state.speed = dist;
-      if (dist > 2.2) {
-        const target = Math.atan2(dy, dx);
-        let diff = target - state.dragAngle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        state.dragAngle += diff * 0.28;
-      }
-
-      state.lastPx = state.px;
-      state.lastPy = state.py;
-      state.px = pos.x;
-      state.py = pos.y;
-
-      if (state.pointerDown) {
-        audio.updateTool(dist, STEPS[state.stepIndex].id);
-        applyStroke(state.lastPx, state.lastPy, pos.x, pos.y);
+        lastPinchDist = dist;
+        clearCamPresetHighlight();
       }
     });
 
-    function releasePointer() {
-      state.pointerDown = false;
-      state.draggingCompare = false;
-      audio.stopTool();
+    function endPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (activePointers.size === 0) isDragging = false;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      camState.targetRadius = Math.max(2.1, Math.min(9.5, camState.targetRadius + e.deltaY * 0.0035));
+      clearCamPresetHighlight();
+    }, { passive: false });
+
+    function clearCamPresetHighlight() {
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
     }
 
-    mainCanvas.addEventListener('pointerup', releasePointer);
-    mainCanvas.addEventListener('pointercancel', releasePointer);
-    mainCanvas.addEventListener('pointerleave', () => {
-      state.pointerInside = false;
-      if (!state.pointerDown) audio.stopTool();
-    });
-
     // =========================================================
-    // 11. UI, SHOP & THEME
+    // 7. UI BINDINGS
     // =========================================================
-    function updateProgressUI(prog) {
-      const pct = Math.min(100, Math.round(prog * 100));
-      document.getElementById('stepProgressFill').style.width = `${pct}%`;
-      document.getElementById('stepProgressText').textContent = `${pct}%`;
+    function updateInfoUI(rug, idx) {
+      document.getElementById('infoName').textContent = rug.name;
+      document.getElementById('infoMat').textContent = rug.materialTag;
+      document.getElementById('infoDesc').textContent = rug.desc;
+      document.querySelectorAll('.rug-card-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === idx);
+      });
     }
 
-    function updateUI() {
-      const rug = RUGS[state.rugIndex];
-      const step = STEPS[state.stepIndex];
-
-      document.getElementById('orderSubtitle').textContent = `订单 #${state.rugIndex + 1} · ${rug.title}`;
-      document.getElementById('customerAvatar').textContent = rug.avatar;
-      document.getElementById('rugTitle').textContent = rug.title;
-      document.getElementById('rugRewardTag').textContent = `报酬 🪙 ${Math.round(rug.reward * (1 + (state.upgrades.scent - 1) * 0.35))}`;
-      document.getElementById('customerNote').textContent = rug.note;
-      document.getElementById('coinDisplay').textContent = state.coins;
-      document.getElementById('shopCoinDisplay').textContent = state.coins;
-
-      const levelPills = document.getElementById('levelPills');
-      levelPills.innerHTML = '';
+    function buildRugDock() {
+      const dock = document.getElementById('rugDock');
+      dock.innerHTML = '';
       RUGS.forEach((r, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `level-btn${idx === state.rugIndex ? ' active' : ''}`;
-        btn.textContent = `${state.clearedRugs.has(r.id) ? '✅ ' : ''}${r.avatar} #${idx + 1}`;
-        btn.onclick = () => loadRug(idx);
-        levelPills.appendChild(btn);
-      });
-
-      const stepStrip = document.getElementById('stepStrip');
-      stepStrip.innerHTML = '';
-      STEPS.forEach((s, idx) => {
-        const isDone = state.completed || idx < state.stepIndex;
-        const isActive = !state.completed && idx === state.stepIndex;
-        const div = document.createElement('div');
-        div.className = `step-pill${isActive ? ' active' : isDone ? ' done' : ''}`;
-        div.innerHTML = `<span>${isDone ? '✓' : s.icon}</span><span class="step-label-full">${s.name}</span><span class="step-label-short">${s.short}</span>`;
-        stepStrip.appendChild(div);
-      });
-
-      if (state.completed) {
-        document.getElementById('stepActionIcon').textContent = '🎉';
-        document.getElementById('stepHintText').textContent = '洗护大功告成！左右拖动画面中的滑块，对比清洗前后的震撼变化！';
-        updateProgressUI(1);
-      } else {
-        document.getElementById('stepActionIcon').textContent = step.icon;
-        document.getElementById('stepHintText').textContent = step.hint;
-        updateProgressUI(getStepProgress());
-      }
-
-      document.getElementById('compareOverlay').classList.toggle('hidden', !state.completed);
-      document.getElementById('completeBanner').classList.toggle('hidden', !state.completed);
-      mainCanvas.classList.toggle('show-cursor', state.completed);
-
-      const canBuy = UPGRADES.some(u => {
-        const lvl = state.upgrades[u.id];
-        return lvl < u.maxLevel && state.coins >= u.costs[lvl - 1];
-      });
-      document.getElementById('shopBadge').classList.toggle('hidden', !canBuy);
-
-      renderShopItems();
-    }
-
-    function renderShopItems() {
-      const list = document.getElementById('shopItemsList');
-      list.innerHTML = '';
-      UPGRADES.forEach(u => {
-        const lvl = state.upgrades[u.id];
-        const isMax = lvl >= u.maxLevel;
-        const cost = isMax ? 0 : u.costs[lvl - 1];
-        const affordable = !isMax && state.coins >= cost;
-
-        const row = document.createElement('div');
-        row.className = 'shop-row';
-        row.innerHTML = `
-          <div class="shop-item-left">
-            <div class="shop-icon">${u.icon}</div>
-            <div>
-              <div class="shop-name">${u.name}</div>
-              <div class="shop-desc">${u.desc}</div>
-              <div class="shop-lvl">${u.levelText(lvl)}</div>
-            </div>
+        btn.className = `rug-card-btn${idx === 0 ? ' active' : ''}`;
+        btn.innerHTML = `
+          <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.albedo}" alt="${r.name}" />
+          <div>
+            <div class="rug-btn-title">${r.short}</div>
+            <div class="rug-btn-tag">${r.materialTag}</div>
           </div>
-          <button type="button" class="btn btn-sm ${affordable ? 'btn-primary' : ''}" ${isMax || !affordable ? 'disabled' : ''}>
-            ${isMax ? '已满级' : `🪙 ${cost}`}
-          </button>
         `;
-        const btn = row.querySelector('button');
-        if (!isMax) {
-          btn.onclick = () => {
-            if (state.coins >= cost) {
-              state.coins -= cost;
-              state.upgrades[u.id]++;
-              persistSave();
-              audio.playUpgrade();
-              showToast(`${u.icon} ${u.name} 升至 Lv.${state.upgrades[u.id]}！`);
-              updateUI();
-            }
-          };
-        }
-        list.appendChild(row);
+        btn.onclick = () => showRug(idx);
+        dock.appendChild(btn);
       });
     }
 
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = CAM_PRESETS[btn.dataset.cam];
+        camState.targetTheta = p.theta;
+        camState.targetPhi = p.phi;
+        camState.targetRadius = p.radius;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('[data-light]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentLightPreset = btn.dataset.light;
+        updateLighting();
+        document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('sunAngleSlider').addEventListener('input', e => {
+      sunAngleDeg = Number(e.target.value);
+      document.getElementById('sunVal').textContent = `${sunAngleDeg}°`;
+      updateLighting();
+    });
+
+    document.getElementById('normalSlider').addEventListener('input', e => {
+      const pct = Number(e.target.value);
+      normalMult = pct / 100;
+      document.getElementById('bumpVal').textContent = `${pct}%`;
+      if (activeRugMaterial && activeRugDef) {
+        const s = activeRugDef.normalScale * normalMult;
+        activeRugMaterial.normalScale.set(s, s);
+      }
+    });
+
+    // Theme toggle
+    const THEME_KEY = 'cozy_clean_theme';
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      state.isLightTheme = theme !== 'dark';
       document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
     }
-
     const savedTheme = localStorage.getItem(THEME_KEY) ||
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     applyTheme(savedTheme);
-
     document.getElementById('themeToggleBtn').onclick = () => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       localStorage.setItem(THEME_KEY, next);
       applyTheme(next);
     };
 
-    document.getElementById('soundToggleBtn').onclick = () => {
-      state.soundOn = !state.soundOn;
-      if (!state.soundOn) audio.stopTool();
-      document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
-      document.getElementById('soundLabel').textContent = state.soundOn ? 'ASMR' : '静音';
-    };
+    // =========================================================
+    // 8. RESIZE & ANIMATION LOOP
+    // =========================================================
+    function handleResize() {
+      const w = stageWrap.clientWidth;
+      const h = stageWrap.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    new ResizeObserver(handleResize).observe(stageWrap);
+    handleResize();
 
-    document.getElementById('shopToggleBtn').onclick = () => {
-      document.getElementById('shopModal').classList.remove('hidden');
-      renderShopItems();
-    };
-    document.getElementById('closeShopBtn').onclick = () => {
-      document.getElementById('shopModal').classList.add('hidden');
-    };
-    document.getElementById('shopModal').addEventListener('click', e => {
-      if (e.target.id === 'shopModal') document.getElementById('shopModal').classList.add('hidden');
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Smooth damped camera interpolation
+      camState.theta += (camState.targetTheta - camState.theta) * 0.1;
+      camState.phi += (camState.targetPhi - camState.phi) * 0.1;
+      camState.radius += (camState.targetRadius - camState.radius) * 0.1;
+
+      const sinPhi = Math.sin(camState.phi);
+      camera.position.set(
+        camState.radius * sinPhi * Math.sin(camState.theta),
+        camState.radius * Math.cos(camState.phi),
+        camState.radius * sinPhi * Math.cos(camState.theta)
+      );
+      camera.lookAt(0, 0.04, 0);
+
+      // Smooth spring scale when switching rugs
+      if (rugPopAnim < 1) {
+        rugPopAnim = Math.min(1, rugPopAnim + 0.065);
+        const ease = 1 - Math.pow(1 - rugPopAnim, 3);
+        const s = 0.94 + 0.06 * ease;
+        rugRoot.scale.set(s, ease, s);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================
+    // 9. BOOT: LOAD FLOOR + PRELOAD HERO RUGS
+    // =========================================================
+    async function boot() {
+      buildRugDock();
+      const loaderSub = document.getElementById('loaderSub');
+
+      const [floorAlbedo, floorNormal] = await Promise.all([
+        loadTex('../../assets/textures/floor_albedo.webp', true),
+        loadTex('../../assets/textures/floor_normal.webp', false)
+      ]);
+      [floorAlbedo, floorNormal].forEach(t => {
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(5.2, 5.2);
+      });
+      floorMat.map = floorAlbedo;
+      floorMat.normalMap = floorNormal;
+      floorMat.needsUpdate = true;
+      loaderSub.textContent = '45%';
+
+      // Show first rug immediately
+      await showRug(0);
+      loaderSub.textContent = '100%';
+
+      const overlay = document.getElementById('loaderOverlay');
+      overlay.classList.add('fade-out');
+      setTimeout(() => overlay.remove(), 400);
+
+      // Background preload the remaining 4 rugs so switching is instant!
+      for (let i = 1; i < RUGS.length; i++) {
+        ensureRugAssets(RUGS[i]).catch(() => {});
+      }
+
+      animate();
+    }
+
+    boot().catch(err => {
+      console.error(err);
+      document.getElementById('loaderSub').textContent = '加载失败，请刷新重试';
     });
-
-    document.getElementById('resetRugBtn').onclick = () => loadRug(state.rugIndex);
-    document.getElementById('replayRugBtn').onclick = () => loadRug(state.rugIndex);
-    document.getElementById('nextRugBtn').onclick = () => loadRug((state.rugIndex + 1) % RUGS.length);
-    document.getElementById('autoCompleteStepBtn').onclick = () => checkStepCompletion(true);
-
-    // Boot
-    loadSave();
-    resizeCanvas();
-    loadRug(0);
-    requestAnimationFrame(renderFrame);
-  })();
   </script>
 </body>
 </html>
