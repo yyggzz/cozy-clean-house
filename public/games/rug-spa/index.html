@@ -614,9 +614,9 @@
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
     keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.012;
-    keyLight.shadow.radius = 3.2;
+    keyLight.shadow.bias = -0.00015;
+    keyLight.shadow.normalBias = 0.002;
+    keyLight.shadow.radius = 2.6;
     scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.45);
@@ -1008,19 +1008,20 @@
     `;
 
     // =========================================================
-    // 6. GROUNDED CONTACT SHADOWS & 3D FRINGES
+    // 6. PHYSICALLY GROUNDED CONTACT CREASE & DENSE PERSIAN FRINGES
     // =========================================================
     function makeRectContactShadowTex() {
       const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      c.width = 512; c.height = 512;
       const g = c.getContext('2d');
-      g.clearRect(0, 0, 256, 256);
-      g.filter = 'blur(12px)';
-      g.fillStyle = 'rgba(18, 15, 12, 0.56)';
-      g.fillRect(22, 22, 212, 212);
-      g.filter = 'blur(4px)';
-      g.fillStyle = 'rgba(18, 15, 12, 0.68)';
-      g.fillRect(26, 26, 204, 204);
+      g.clearRect(0, 0, 512, 512);
+      // Very tight grounded contact occlusion directly under rug base seam (no wide floating drop-shadow!)
+      g.filter = 'blur(10px)';
+      g.fillStyle = 'rgba(20, 17, 14, 0.24)';
+      g.fillRect(24, 24, 464, 464);
+      g.filter = 'blur(3.5px)';
+      g.fillStyle = 'rgba(14, 11, 9, 0.58)';
+      g.fillRect(28, 28, 456, 456);
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
@@ -1029,50 +1030,194 @@
 
     function makeShapedContactShadowTex(alphaImg) {
       const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      c.width = 512; c.height = 512;
       const g = c.getContext('2d');
       const tmp = document.createElement('canvas');
-      tmp.width = 256; tmp.height = 256;
+      tmp.width = 512; tmp.height = 512;
       const tg = tmp.getContext('2d');
-      tg.drawImage(alphaImg, 0, 0, 256, 256);
-      const id = tg.getImageData(0, 0, 256, 256);
+      tg.drawImage(alphaImg, 0, 0, 512, 512);
+      const id = tg.getImageData(0, 0, 512, 512);
       for (let i = 0; i < id.data.length; i += 4) {
         const a = id.data[i];
-        id.data[i] = 20; id.data[i + 1] = 16; id.data[i + 2] = 12;
-        id.data[i + 3] = Math.round(a * 0.78);
+        id.data[i] = 18; id.data[i + 1] = 14; id.data[i + 2] = 11;
+        id.data[i + 3] = a;
       }
       tg.putImageData(id, 0, 0);
+
+      // Soft tight ambient grounding penumbra
+      g.globalAlpha = 0.30;
       g.filter = 'blur(9px)';
       g.drawImage(tmp, 0, 0);
-      g.filter = 'blur(3px)';
+      // Tight dark contact crease hugging the exact bottom wool rim!
+      g.globalAlpha = 0.62;
+      g.filter = 'blur(2.5px)';
       g.drawImage(tmp, 0, 0);
+      g.globalAlpha = 1;
+
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
     }
 
-    function createFringesGroup(w, d) {
-      const group = new THREE.Group();
-      const countPerSide = 68;
-      const geo = new THREE.CylinderGeometry(0.007, 0.0055, 0.19, 5);
-      geo.rotateZ(Math.PI / 2);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xf0e7d5, roughness: 0.92 });
-      const inst = new THREE.InstancedMesh(geo, mat, countPerSide * 2);
-      inst.castShadow = true;
-      inst.receiveShadow = true;
-      const dummy = new THREE.Object3D();
-      let idx = 0;
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < countPerSide; i++) {
-          const z = ((i + 0.5) / countPerSide - 0.5) * (d - 0.08);
-          dummy.position.set(side * (w * 0.5 + 0.085), 0.011, z);
-          dummy.rotation.set(0, Math.sin(i * 4.7 + side) * 0.09, side * -0.04);
-          dummy.updateMatrix();
-          inst.setMatrixAt(idx++, dummy.matrix);
+    // Build ultra-dense, soft hand-knotted cotton-wool Persian fringe strip + soft floor shadow
+    let cachedFringeMats = null;
+    function getPersianFringeMaterials() {
+      if (cachedFringeMats) return cachedFringeMats;
+      const W = 256, H = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = W; colorCanvas.height = H;
+      const cg = colorCanvas.getContext('2d');
+
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = W; shadowCanvas.height = H;
+      const sg = shadowCanvas.getContext('2d');
+
+      // Deterministic PRNG for natural organic hand-knotted tassels
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      const tones = ['#f4ede0', '#eae0ce', '#f8f3e9', '#dfd4bf', '#efe6d5'];
+
+      // 1. Hand-knotted cotton tufts (130 knotted bundles × 3 twisted strands = ~390 fine threads per side!)
+      const bundles = 132;
+      for (let b = 0; b < bundles; b++) {
+        const baseY = ((b + 0.5) / bundles) * (H - 16) + 8;
+        const bundleDrift = (rand() - 0.5) * 9;
+        const bundleLen = W * (0.74 + rand() * 0.21);
+
+        // Draw subtle braided knot right where tassel exits the rug edge
+        cg.fillStyle = '#e2d6c0';
+        cg.beginPath();
+        cg.ellipse(10, baseY, 7.5, 4.2, 0, 0, Math.PI * 2);
+        cg.fill();
+        cg.strokeStyle = 'rgba(110, 92, 68, 0.35)';
+        cg.lineWidth = 1.2;
+        cg.stroke();
+
+        // 3 fine organic wavy cotton yarns emerging from each knot
+        for (let s = 0; s < 3; s++) {
+          const y0 = baseY + (s - 1) * 1.9;
+          const yMid = y0 + bundleDrift * 0.45 + (rand() - 0.5) * 5.5;
+          const yEnd = y0 + bundleDrift + (rand() - 0.5) * 9.5;
+          const xEnd = bundleLen * (0.9 + rand() * 0.12);
+          const lw = 1.6 + rand() * 1.1;
+
+          // Shadow pass
+          sg.strokeStyle = 'rgba(18, 14, 10, 0.28)';
+          sg.lineWidth = lw + 1.4;
+          sg.lineCap = 'round';
+          sg.beginPath();
+          sg.moveTo(6, y0 + 2);
+          sg.quadraticCurveTo(xEnd * 0.52, yMid + 2, xEnd, yEnd + 2);
+          sg.stroke();
+
+          // Soft cotton thread pass
+          cg.strokeStyle = tones[Math.floor(rand() * tones.length)];
+          cg.lineWidth = lw;
+          cg.lineCap = 'round';
+          cg.beginPath();
+          cg.moveTo(8, y0);
+          cg.quadraticCurveTo(xEnd * 0.52, yMid, xEnd, yEnd);
+          cg.stroke();
+
+          // Subtle yarn twist micro-highlight along thread
+          cg.strokeStyle = 'rgba(255, 252, 245, 0.45)';
+          cg.lineWidth = 0.7;
+          cg.beginPath();
+          cg.moveTo(12, y0 - 0.5);
+          cg.quadraticCurveTo(xEnd * 0.5, yMid - 0.6, xEnd * 0.88, yEnd - 0.4);
+          cg.stroke();
         }
       }
-      inst.instanceMatrix.needsUpdate = true;
-      group.add(inst);
+
+      // Soft braided cotton selvedge header strip hiding the seam cleanly
+      const headerGrad = cg.createLinearGradient(0, 0, 16, 0);
+      headerGrad.addColorStop(0, '#cfc2aa');
+      headerGrad.addColorStop(0.55, '#ece3d2');
+      headerGrad.addColorStop(1, 'rgba(236, 227, 210, 0)');
+      cg.fillStyle = headerGrad;
+      cg.fillRect(0, 4, 16, H - 8);
+
+      // Soft blur on shadow canvas so fringe shadow looks velvety on stone tiles
+      const blurredShadow = document.createElement('canvas');
+      blurredShadow.width = W; blurredShadow.height = H;
+      const bsg = blurredShadow.getContext('2d');
+      bsg.filter = 'blur(3.2px)';
+      bsg.drawImage(shadowCanvas, 0, 0);
+
+      const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
+      colorTex.anisotropy = maxAniso;
+      colorTex.needsUpdate = true;
+
+      const shadowTex = new THREE.CanvasTexture(blurredShadow);
+      shadowTex.anisotropy = maxAniso;
+      shadowTex.needsUpdate = true;
+
+      cachedFringeMats = {
+        fringeMat: new THREE.MeshStandardMaterial({
+          map: colorTex,
+          transparent: true,
+          alphaTest: 0.06,
+          roughness: 0.94,
+          metalness: 0.0,
+          side: THREE.DoubleSide
+        }),
+        shadowMat: new THREE.MeshBasicMaterial({
+          map: shadowTex,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.85
+        })
+      };
+      return cachedFringeMats;
+    }
+
+    function createFringesGroup(w, d) {
+      const group = new THREE.Group();
+      const { fringeMat, shadowMat } = getPersianFringeMaterials();
+      const fringeLen = 0.22;
+
+      for (const side of [-1, 1]) {
+        // Sloped 3D fringe strip: emerges smoothly from carpet edge (y=0.020) and drapes flat onto floor (y=0.003)!
+        const geo = new THREE.PlaneGeometry(fringeLen, d * 0.992, 8, 1);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const lx = pos.getX(i); // -fringeLen/2 .. +fringeLen/2
+          // frac=0 at rug edge, frac=1 at outer tips
+          const frac = side > 0
+            ? (lx + fringeLen * 0.5) / fringeLen
+            : (fringeLen * 0.5 - lx) / fringeLen;
+          const drapeY = 0.003 + Math.pow(1.0 - frac, 2.2) * 0.017;
+          pos.setY(i, drapeY);
+        }
+        // Flip UV horizontally on left side so knots attach to the carpet edge on both sides!
+        if (side < 0) {
+          const uv = geo.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, 1.0 - uv.getX(i));
+        }
+        geo.computeVertexNormals();
+
+        const fringeMesh = new THREE.Mesh(geo, fringeMat);
+        fringeMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.015), 0, 0);
+        fringeMesh.receiveShadow = true;
+        group.add(fringeMesh);
+
+        // Grounded floor shadow directly under the cotton fringe strands
+        const sGeo = new THREE.PlaneGeometry(fringeLen, d * 0.992);
+        sGeo.rotateX(-Math.PI / 2);
+        if (side < 0) {
+          const uv = sGeo.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, 1.0 - uv.getX(i));
+        }
+        const sMesh = new THREE.Mesh(sGeo, shadowMat);
+        sMesh.position.set(side * (w * 0.5 + fringeLen * 0.5 - 0.015), 0.0015, 0.008);
+        group.add(sMesh);
+      }
       return group;
     }
 
@@ -1090,6 +1235,8 @@
     dummyBlackTex.needsUpdate = true;
 
     let rugPopAnim = 1;
+    let activeContactMesh = null;
+    let activeRugThickness = 0.08;
 
     async function loadDetailMaps() {
       const entries = await Promise.all(
@@ -1121,8 +1268,17 @@
       return bundle;
     }
 
+    function syncContactShadowOffset() {
+      if (!activeContactMesh) return;
+      const L = sharedUniforms.uLightDir.value;
+      const shift = Math.min(0.055, activeRugThickness * 0.42);
+      activeContactMesh.position.x = -L.x * shift;
+      activeContactMesh.position.z = -L.z * shift;
+    }
+
     async function showRug(index) {
       const rug = RUGS[index];
+      activeRugThickness = rug.thickness;
       updateInfoUI(rug, index);
 
       const assets = await ensureRugAssets(rug);
@@ -1132,40 +1288,50 @@
         rugRoot.remove(rugRoot.children[0]);
       }
 
-      // 1. Tight grounded contact AO shadow on the terrazzo floor
-      const contactW = rug.isShaped ? rug.width * 1.03 : rug.width * 1.18;
-      const contactD = rug.isShaped ? rug.depth * 1.03 : rug.depth * 1.24;
+      // 1. Tight physically grounded contact AO crease directly underneath the rug base seam!
+      const contactW = rug.isShaped ? rug.width * 1.008 : rug.width * 1.115;
+      const contactD = rug.isShaped ? rug.depth * 1.008 : rug.depth * 1.115;
       const contactMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(contactW, contactD),
         new THREE.MeshBasicMaterial({
           map: assets.contactShadow,
           transparent: true,
           depthWrite: false,
-          opacity: 0.80
+          opacity: 0.72
         })
       );
       contactMesh.rotation.x = -Math.PI / 2;
-      contactMesh.position.y = 0.002;
+      contactMesh.position.y = 0.0012;
+      activeContactMesh = contactMesh;
+      syncContactShadowOffset();
       rugRoot.add(contactMesh);
 
-      // 2. Invisible directional shadow caster volume
-      const casterGeo = rug.isShaped
-        ? new THREE.PlaneGeometry(rug.width, rug.depth)
-        : new THREE.BoxGeometry(rug.width * 0.985, rug.thickness * 0.8, rug.depth * 0.985);
-      if (rug.isShaped) casterGeo.rotateX(-Math.PI / 2);
-      const casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-      casterMesh.position.y = rug.thickness * 0.45;
-      casterMesh.castShadow = true;
+      // 2. Grounded directional shadow caster sitting FLUSH on y = 0 (zero floating gap!)
+      let casterMesh;
       if (rug.isShaped) {
+        const casterGeo = new THREE.PlaneGeometry(rug.width, rug.depth, 72, 72);
+        casterGeo.rotateX(-Math.PI / 2);
+        casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+        casterMesh.position.y = 0.001;
+        casterMesh.castShadow = true;
         casterMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
           depthPacking: THREE.RGBADepthPacking,
           alphaMap: assets.alpha,
-          alphaTest: 0.42
+          alphaTest: 0.45,
+          displacementMap: assets.height,
+          displacementScale: rug.thickness * 0.85
         });
+      } else {
+        const boxH = rug.thickness * 0.72;
+        const casterGeo = new THREE.BoxGeometry(rug.width * 0.992, boxH, rug.depth * 0.992);
+        casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+        // Bottom of box sits flush on y = 0.001!
+        casterMesh.position.y = boxH * 0.5 + 0.001;
+        casterMesh.castShadow = true;
       }
       rugRoot.add(casterMesh);
 
-      // 3. High-Subdivision True 3D Sculpted Rug Mesh with Per-Material Shader + POM!
+      // 3. High-Subdivision True 3D Sculpted Rug Mesh sitting FLUSH on floor (y = 0.0015)
       const segX = rug.isShaped ? 200 : 220;
       const segZ = rug.isShaped ? 200 : 148;
       const rugGeo = new THREE.PlaneGeometry(rug.width, rug.depth, segX, segZ);
@@ -1207,7 +1373,7 @@
       });
 
       const rugMesh = new THREE.Mesh(rugGeo, rugMat);
-      rugMesh.position.y = 0.004;
+      rugMesh.position.y = 0.0015;
       rugRoot.add(rugMesh);
 
       if (rug.hasFringe) {
@@ -1347,6 +1513,7 @@
       sunAngleDeg = Number(e.target.value);
       document.getElementById('sunVal').textContent = `${sunAngleDeg}°`;
       updateLighting();
+      syncContactShadowOffset();
     });
 
     document.getElementById('reliefSlider').addEventListener('input', e => {
