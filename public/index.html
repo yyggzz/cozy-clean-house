@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>解压清洁屋 · Cozy Clean House — 清洁解压小游戏合集</title>
+  <meta name="description" content="解压清洁屋（Cozy Clean House）是一个专注于清洁与翻新解压体验的网页小游戏合集：洗地毯、拖地、擦玻璃、高压洗车，自带 ASMR 音效，打开浏览器就能玩。" />
+  <link rel="stylesheet" href="./assets/theme.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .topbar-inner {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    main {
+      flex: 1;
+      padding: 36px 0 56px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3.6vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-cta {
+      padding: 11px 20px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    .hero-preview {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .section-head span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    a.game-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .game-card.upcoming {
+      opacity: 0.78;
+    }
+
+    .card-thumb {
+      aspect-ratio: 16 / 8.8;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    .badge-live {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .badge-soon {
+      background: rgba(30, 35, 42, 0.72);
+      color: #f3f4f6;
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .card-en {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      margin-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-tag {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .play-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 22px;
+      }
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <div class="brand-mark">🫧</div>
+        <div>
+          <div class="brand-title">解压清洁屋</div>
+          <div class="brand-sub">Cozy Clean House</div>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <div class="pill tabular" id="hubCoinsPill" title="清洁屋通用金币">
+          <span>🪙</span>
+          <span id="hubCoins">0</span>
+        </div>
+        <button class="btn" id="themeToggleBtn" type="button" aria-label="切换明暗主题">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <!-- Hero -->
+      <section class="hero">
+        <div>
+          <h1>把脏东西统统洗干净，<br />把坏心情顺手冲走</h1>
+          <p>
+            欢迎来到<strong>解压清洁屋</strong>。这里没有倒计时和失败惩罚——只有绵密泡泡、电动刷的微震、刮水器推走黑水浪的极致丝滑，以及强迫症被瞬间治愈的 100% 焕新时刻。
+          </p>
+          <div class="hero-actions">
+            <a href="./games/rug-spa/" class="btn btn-primary hero-cta">
+              <span>🫧 立即开洗：地毯深层洗护</span>
+              <span>→</span>
+            </a>
+            <span class="pill">🎧 建议开启声音 · 内置 ASMR 音效</span>
+          </div>
+        </div>
+
+        <!-- Custom Rug Spa Preview Illustration -->
+        <a href="./games/rug-spa/" class="hero-preview" aria-label="进入地毯深层洗护">
+          <svg viewBox="0 0 400 250" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="400" height="250" fill="#dfe4e8" />
+            <g stroke="rgba(0,0,0,0.06)" stroke-width="1.2">
+              <line x1="80" y1="0" x2="80" y2="250"/><line x1="160" y1="0" x2="160" y2="250"/>
+              <line x1="240" y1="0" x2="240" y2="250"/><line x1="320" y1="0" x2="320" y2="250"/>
+              <line x1="0" y1="62" x2="400" y2="62"/><line x1="0" y1="125" x2="400" y2="125"/>
+              <line x1="0" y1="188" x2="400" y2="188"/>
+            </g>
+            <!-- Rug Shadow -->
+            <rect x="48" y="34" width="304" height="186" rx="4" fill="rgba(0,0,0,0.18)" />
+            <!-- Clean Persian Rug Base -->
+            <rect x="44" y="28" width="304" height="184" rx="2" fill="#9c252d" />
+            <rect x="54" y="38" width="284" height="164" fill="none" stroke="#1f2d49" stroke-width="18" />
+            <rect x="65" y="49" width="262" height="142" fill="none" stroke="#e5b55d" stroke-width="3" />
+            <polygon points="196,64 260,120 196,176 132,120" fill="#f4e6c8" />
+            <polygon points="196,78 244,120 196,162 148,120" fill="#1f2d49" />
+            <circle cx="196" cy="120" r="20" fill="#e5b55d" />
+            <!-- Right half still covered in dirty foam -->
+            <clipPath id="dirtyHalf"><rect x="208" y="28" width="142" height="184"/></clipPath>
+            <g clip-path="url(#dirtyHalf)">
+              <rect x="44" y="28" width="304" height="184" fill="#6b553f" opacity="0.78" />
+              <circle cx="255" cy="76" r="36" fill="#ebe5db" opacity="0.85" />
+              <circle cx="295" cy="124" r="44" fill="#dcd3c6" opacity="0.88" />
+              <circle cx="262" cy="168" r="38" fill="#f3efe9" opacity="0.84" />
+              <circle cx="326" cy="68" r="30" fill="#e8e1d7" opacity="0.85" />
+            </g>
+            <!-- Squeegee Blade + Dirty Wave right at the split -->
+            <path d="M212,48 Q228,120 212,192 Z" fill="rgba(104,80,56,0.75)" />
+            <rect x="204" y="42" width="9" height="156" rx="3" fill="#0f172a" />
+            <rect x="197" y="45" width="8" height="150" rx="3" fill="#cbd5e1" />
+            <rect x="158" y="114" width="40" height="12" rx="5" fill="#0f766e" />
+            <!-- Sparkles on clean side -->
+            <g fill="#fffbeb">
+              <path d="M96,76 L99,84 L107,87 L99,90 L96,98 L93,90 L85,87 L93,84 Z" />
+              <path d="M138,148 L140,154 L146,156 L140,158 L138,164 L136,158 L130,156 L136,154 Z" />
+            </g>
+          </svg>
+        </a>
+      </section>
+
+      <!-- Game Arcade Section -->
+      <div class="section-head">
+        <h2>清洁体验馆 · 全部小游戏</h2>
+        <span>第 1 款已上线 · 后续持续上新</span>
+      </div>
+
+      <section class="game-grid">
+        <!-- Game 1: Rug Spa (LIVE) -->
+        <a href="./games/rug-spa/" class="game-card">
+          <div class="card-thumb" style="background: #ede6d9;">
+            <span class="card-badge badge-live">✨ 立即试玩</span>
+            <svg viewBox="0 0 360 190" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <rect width="360" height="190" fill="#e5e0d5"/>
+              <rect x="52" y="28" width="256" height="134" rx="6" fill="#fdf3df" stroke="#e58e52" stroke-width="10"/>
+              <circle cx="180" cy="98" r="44" fill="#f2994a"/>
+              <polygon points="146,74 140,44 170,58" fill="#f2994a"/>
+              <polygon points="214,74 220,44 190,58" fill="#f2994a"/>
+              <ellipse cx="180" cy="112" rx="28" ry="18" fill="#fff9f0"/>
+              <circle cx="163" cy="94" r="4" fill="#3d281c"/>
+              <circle cx="197" cy="94" r="4" fill="#3d281c"/>
+              <circle cx="248" cy="56" r="18" fill="#ffffff" opacity="0.9"/>
+              <circle cx="268" cy="70" r="13" fill="#ffffff" opacity="0.85"/>
+              <circle cx="242" cy="76" r="11" fill="#ffffff" opacity="0.8"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h3 class="card-title">地毯深层洗护</h3>
+              <span class="card-en">Rug Spa</span>
+            </div>
+            <p class="card-desc">
+              吸尘除杂、喷绵密泡沫、电动圆盘刷狂刷、橡胶刮水器推走黑水浪、高压冲亮！4 张特色地毯 + Before/After 对比滑块 + 工具升级。
+            </p>
+            <div class="card-footer">
+              <div class="tag-row">
+                <span class="mini-tag">5步洗护</span>
+                <span class="mini-tag">ASMR音效</span>
+                <span class="mini-tag">工具升级</span>
+              </div>
+              <span class="play-link">开始洗毯 →</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Game 2: Mop & Shine (Upcoming) -->
+        <article class="game-card upcoming">
+          <div class="card-thumb" style="background: #dfece8;">
+            <span class="card-badge badge-soon">🚧 开发中</span>
+            <svg viewBox="0 0 360 190" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <rect width="360" height="190" fill="#e6efe9"/>
+              <g stroke="#c6d8cd" stroke-width="2">
+                <line x1="90" y1="0" x2="90" y2="190"/><line x1="180" y1="0" x2="180" y2="190"/><line x1="270" y1="0" x2="270" y2="190"/>
+                <line x1="0" y1="63" x2="360" y2="63"/><line x1="0" y1="126" x2="360" y2="126"/>
+              </g>
+              <rect x="0" y="0" width="165" height="190" fill="#8b7765" opacity="0.35"/>
+              <rect x="155" y="46" width="24" height="98" rx="8" fill="#0f766e"/>
+              <rect x="179" y="90" width="104" height="10" rx="5" fill="#b48a60"/>
+              <path d="M242,42 L245,50 L253,53 L245,56 L242,64 L239,56 L231,53 L239,50 Z" fill="#ffffff"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h3 class="card-title">丝滑拖地工坊</h3>
+              <span class="card-en">Mop &amp; Shine</span>
+            </div>
+            <p class="card-desc">
+              拎着宽幅平板拖把一滑到底，把满是泥脚印和油渍的客厅、咖啡馆木地板拖出镜面反光！
+            </p>
+            <div class="card-footer">
+              <div class="tag-row">
+                <span class="mini-tag">全屋场景</span>
+                <span class="mini-tag">一拖到底</span>
+              </div>
+              <span class="card-en">Coming Soon</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Game 3: Clear Glass (Upcoming) -->
+        <article class="game-card upcoming">
+          <div class="card-thumb" style="background: #d9e8f5;">
+            <span class="card-badge badge-soon">🚧 规划中</span>
+            <svg viewBox="0 0 360 190" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#60a5fa"/>
+                  <stop offset="100%" stop-color="#fde68a"/>
+                </linearGradient>
+              </defs>
+              <rect width="360" height="190" fill="url(#sky)"/>
+              <circle cx="110" cy="76" r="24" fill="#fffbeb"/>
+              <rect x="170" y="0" width="190" height="190" fill="#e2ecf5" opacity="0.88"/>
+              <rect x="164" y="24" width="10" height="142" rx="4" fill="#1e293b"/>
+              <rect x="174" y="88" width="44" height="12" rx="5" fill="#0284c7"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h3 class="card-title">一刮透亮擦玻璃</h3>
+              <span class="card-en">Clear Glass</span>
+            </div>
+            <p class="card-desc">
+              刮开结满厚冰霜与雨痕的高层落地窗和冬日车窗，在“嚓”的一声中露出窗外温暖的晚霞与城市夜景。
+            </p>
+            <div class="card-footer">
+              <div class="tag-row">
+                <span class="mini-tag">除霜刮水</span>
+                <span class="mini-tag">治愈窗景</span>
+              </div>
+              <span class="card-en">Coming Soon</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Game 4: Foam Wash (Upcoming) -->
+        <article class="game-card upcoming">
+          <div class="card-thumb" style="background: #e1eef2;">
+            <span class="card-badge badge-soon">🚧 规划中</span>
+            <svg viewBox="0 0 360 190" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <rect width="360" height="190" fill="#dbe8ee"/>
+              <path d="M88,128 L108,84 Q122,68 156,68 L216,68 Q242,68 258,88 L278,128 Z" fill="#ef4444"/>
+              <rect x="74" y="114" width="212" height="32" rx="12" fill="#dc2626"/>
+              <circle cx="120" cy="146" r="18" fill="#1f2937"/><circle cx="120" cy="146" r="8" fill="#cbd5e1"/>
+              <circle cx="240" cy="146" r="18" fill="#1f2937"/><circle cx="240" cy="146" r="8" fill="#cbd5e1"/>
+              <circle cx="218" cy="92" r="22" fill="#ffffff" opacity="0.9"/>
+              <circle cx="242" cy="108" r="18" fill="#ffffff" opacity="0.88"/>
+              <circle cx="195" cy="104" r="15" fill="#ffffff" opacity="0.85"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h3 class="card-title">高压泡沫洗车行</h3>
+              <span class="card-en">Foam Wash</span>
+            </div>
+            <p class="card-desc">
+              给满身泥浆的越野车、复古甲壳虫喷满雪白 PA 预洗泡沫，高压水柱扫过瞬间冲出耀眼车漆高光！
+            </p>
+            <div class="card-footer">
+              <div class="tag-row">
+                <span class="mini-tag">高压水枪</span>
+                <span class="mini-tag">雪白泡沫</span>
+              </div>
+              <span class="card-en">Coming Soon</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>🫧 解压清洁屋 · Cozy Clean House</span>
+      <span>纯前端零负担 · 支持桌面鼠标与手机触屏</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const THEME_KEY = 'cozy_clean_theme';
+      const SAVE_KEY = 'cozy_clean_house_save_v1';
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+        document.getElementById('themeText').textContent = theme === 'dark' ? '浅色' : '深色';
+      }
+
+      const savedTheme = localStorage.getItem(THEME_KEY) ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(savedTheme);
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      });
+
+      // Read shared coins from localStorage
+      try {
+        const save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+        if (typeof save.coins === 'number') {
+          document.getElementById('hubCoins').textContent = save.coins;
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
