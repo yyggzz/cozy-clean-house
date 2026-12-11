@@ -442,188 +442,15 @@
 
   <script type="module">
     import * as THREE from '../../vendor/three.module.min.js';
+    import { DETAIL_SPECS, OVERLOCK_SPEC, resolveRugCatalog } from './rug-catalog.js';
 
     // =========================================================
-    // 1. THREE DEDICATED MATERIAL PIPELINES FOR OUR 5 RUGS
+    // 1. DATA-DRIVEN MATERIAL PRESETS & RUG CATALOG
     //    matType 0 = Sculpted Tufted Wool (3D carved relief + wool nub POM)
     //    matType 1 = Silk Velvet + Metallic Gold Thread Mask
     //    matType 2 = Hand-Knotted Low-Pile Persian Weave
     // =========================================================
-    const DETAIL_SPECS = {
-      tufted:  { height: '../../assets/textures/detail/tufted_height.webp',  normal: '../../assets/textures/detail/tufted_normal.webp' },
-      velvet:  { height: '../../assets/textures/detail/velvet_height.webp',  normal: '../../assets/textures/detail/velvet_normal.webp' },
-      persian: { height: '../../assets/textures/detail/persian_height.webp', normal: '../../assets/textures/detail/persian_normal.webp' }
-    };
-
-    const OVERLOCK_SPEC = {
-      albedo: '../../assets/textures/detail/overlock_albedo.webp',
-      height: '../../assets/textures/detail/overlock_height.webp',
-      normal: '../../assets/textures/detail/overlock_normal.webp'
-    };
-
-    const RUGS = [
-      {
-        id: 'cat',
-        name: '治愈橘猫簇绒毯',
-        short: '橘猫簇绒',
-        materialTag: '簇绒管线 · 3D 立体锁边',
-        desc: '真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。',
-        pipeline: 'tufted',
-        matType: 0,
-        albedo: '../../assets/textures/rugs/cat_albedo.webp',
-        normal: '../../assets/textures/rugs/cat_normal.webp',
-        height: '../../assets/textures/rugs/cat_height.webp',
-        width: 4.5,
-        depth: 3.0,
-        thickness: 0.082,
-        cornerRadius: 0.052,
-        bevelWidth: 0.042,
-        edgeFuzz: 0.0014,
-        bindingRadius: 0.044,
-        bindingStitchFreq: 1.48,
-        bindingOrganic: 0.011,
-        stitchBump: 0.0042,
-        detailRepeat: [4.2, 2.8],
-        pomScale: 0.009,
-        detailNormalStr: 1.05,
-        macroNormalStr: 0.88,
-        detailAoStr: 0.24,
-        sheen: 0.62,
-        sheenColor: new THREE.Color(0xfff5e4),
-        hasFringe: false,
-        isShaped: false,
-        edgeLookAt: [1.85, 0.03, 1.15]
-      },
-      {
-        id: 'bear',
-        name: '发芽小熊异形毯',
-        short: '发芽小熊',
-        materialTag: '簇绒管线 · 3D 异形锁边',
-        desc: '沿小熊与嫩芽真实轮廓扫描生成的 3D 立体包边毛线环 + 隐藏帆布底衬：耳朵与圆脸边缘全程焦糖毛线密实拷边。',
-        pipeline: 'tufted',
-        matType: 0,
-        albedo: '../../assets/textures/rugs/bear_albedo.webp',
-        normal: '../../assets/textures/rugs/bear_normal.webp',
-        alpha: '../../assets/textures/rugs/bear_alpha.webp',
-        height: '../../assets/textures/rugs/bear_height.webp',
-        contourUrl: '../../assets/textures/rugs/bear_contour.json',
-        width: 3.9,
-        depth: 3.9,
-        thickness: 0.082,
-        cornerRadius: 0.0,
-        bevelWidth: 0.032,
-        edgeFuzz: 0.05,
-        bindingRadius: 0.040,
-        bindingStitchFreq: 1.56,
-        bindingOrganic: 0.004,
-        stitchBump: 0.0038,
-        detailRepeat: [3.6, 3.6],
-        pomScale: 0.009,
-        detailNormalStr: 1.05,
-        macroNormalStr: 0.88,
-        detailAoStr: 0.24,
-        sheen: 0.64,
-        sheenColor: new THREE.Color(0xfff7ec),
-        hasFringe: false,
-        isShaped: true,
-        edgeLookAt: [0.92, 0.03, 0.92]
-      },
-      {
-        id: 'artdeco',
-        name: 'Art Deco 蓝金丝绒毯',
-        short: '午夜蓝丝绒',
-        materialTag: '丝绒管线 · 精工滚边',
-        desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。',
-        pipeline: 'velvet',
-        matType: 1,
-        albedo: '../../assets/textures/rugs/artdeco_albedo.webp',
-        normal: '../../assets/textures/rugs/artdeco_normal.webp',
-        goldMask: '../../assets/textures/rugs/artdeco_gold.webp',
-        width: 4.5,
-        depth: 3.0,
-        thickness: 0.038,
-        cornerRadius: 0.024,
-        bevelWidth: 0.024,
-        edgeFuzz: 0.0005,
-        bindingRadius: 0.021,
-        bindingStitchFreq: 2.55,
-        bindingOrganic: 0.004,
-        stitchBump: 0.0018,
-        detailRepeat: [5.0, 3.3],
-        pomScale: 0.0028,
-        detailNormalStr: 0.52,
-        macroNormalStr: 0.52,
-        detailAoStr: 0.11,
-        sheen: 1.0,
-        sheenColor: new THREE.Color(0x7ac4ff),
-        hasFringe: false,
-        isShaped: false,
-        edgeLookAt: [1.85, 0.02, 1.15]
-      },
-      {
-        id: 'retro',
-        name: '复古波普波浪格毯',
-        short: '波普波浪格',
-        materialTag: '簇绒管线 · 配色锁边',
-        desc: '厚实雕塑剪花簇绒 + 分段随色 3D 粗羊毛锁边：每段毛线环自动衔接边缘波浪色块，底部内卷贴地自然成影。',
-        pipeline: 'tufted',
-        matType: 0,
-        albedo: '../../assets/textures/rugs/retro_albedo.webp',
-        normal: '../../assets/textures/rugs/retro_normal.webp',
-        height: '../../assets/textures/rugs/retro_height.webp',
-        width: 4.5,
-        depth: 3.0,
-        thickness: 0.085,
-        cornerRadius: 0.052,
-        bevelWidth: 0.042,
-        edgeFuzz: 0.0014,
-        bindingRadius: 0.044,
-        bindingStitchFreq: 1.48,
-        bindingOrganic: 0.011,
-        stitchBump: 0.0042,
-        detailRepeat: [4.2, 2.8],
-        pomScale: 0.009,
-        detailNormalStr: 1.05,
-        macroNormalStr: 0.96,
-        detailAoStr: 0.24,
-        sheen: 0.56,
-        sheenColor: new THREE.Color(0xffebd0),
-        hasFringe: false,
-        isShaped: false,
-        edgeLookAt: [1.85, 0.03, 1.15]
-      },
-      {
-        id: 'persian',
-        name: '红蓝宝石波斯绒毯',
-        short: '波斯宝石毯',
-        materialTag: '波斯管线 · 手工包边流苏',
-        desc: '紧实薄绒手工打结织毯：长边配纤细暗红手工缠绕锁边，短边下摆自然伸出实拍级打结棉线流苏。',
-        pipeline: 'persian',
-        matType: 2,
-        albedo: '../../assets/textures/rugs/persian_albedo.webp',
-        normal: '../../assets/textures/rugs/persian_normal.webp',
-        width: 4.5,
-        depth: 3.0,
-        thickness: 0.042,
-        cornerRadius: 0.014,
-        bevelWidth: 0.022,
-        edgeFuzz: 0.0005,
-        bindingRadius: 0.020,
-        bindingStitchFreq: 2.35,
-        bindingOrganic: 0.007,
-        stitchBump: 0.0018,
-        detailRepeat: [5.5, 3.7],
-        pomScale: 0.006,
-        detailNormalStr: 0.98,
-        macroNormalStr: 0.62,
-        detailAoStr: 0.22,
-        sheen: 0.48,
-        sheenColor: new THREE.Color(0xffe0be),
-        hasFringe: true,
-        isShaped: false,
-        edgeLookAt: [2.05, 0.02, 1.12]
-      }
-    ];
+    const RUGS = resolveRugCatalog(THREE);
 
     // =========================================================
     // 2. THREE.JS SCENE & RENDERER
@@ -1918,6 +1745,21 @@
 
       // Build unified organic 3D perimeter contour shared across Backing + 3D Binding Collar + Top Pile
       const contour = buildRugContour(rug, assets.contourUVs);
+
+      // Auto-compute front-right edge focus target for die-cut rugs from their real 3D contour!
+      if (!rug.edgeLookAt && contour.stations.length) {
+        let best = contour.stations[0];
+        let bestScore = -Infinity;
+        for (const s of contour.stations) {
+          const score = s.x * 0.85 + s.z;
+          if (score > bestScore) { bestScore = score; best = s; }
+        }
+        rug.edgeLookAt = [
+          best.x - best.ox * 0.14,
+          rug.thickness * 0.36,
+          best.z - best.oz * 0.14
+        ];
+      }
 
       // 1A. Unshifted 360-degree tight contact occlusion crease directly under the tucked binding collar
       const creaseW = rug.isShaped ? rug.width * 1.024 : (rug.width + rug.bindingRadius * 1.2) / 0.875;
