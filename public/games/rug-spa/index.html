@@ -959,6 +959,82 @@
       opacity: 0.52;
     }
 
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .mode-tab {
+      padding: 5px 9px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+    }
+
+    .tool-subgroup {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .tool-subgroup.hidden {
+      display: none;
+    }
+
+    .hint-status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .wash-progress-pill {
+      pointer-events: none;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+    }
+
+    .wash-progress-pill.sparkle {
+      border-color: #34a853;
+      color: #1e7e34;
+      background: rgba(232, 248, 236, 0.92);
+    }
+
+    [data-theme="dark"] .wash-progress-pill.sparkle {
+      color: #7ee787;
+      background: rgba(24, 58, 34, 0.90);
+    }
+
     @media (max-width: 720px) {
       .hide-xs { display: none; }
       .left-rail { width: 205px; top: 10px; left: 10px; bottom: 72px; }
@@ -1081,33 +1157,55 @@
       </div>
     </div>
 
-    <!-- Step 2: Interactive Nap Direction (顺毛/逆毛) Brushing & ASMR Tool Dock -->
+    <!-- Step 2 & Step 3: Deep Wash Spa + Interactive Nap Grooming & ASMR Tool Dock -->
     <div class="tool-dock-wrap" id="toolDockWrap">
-      <div class="brush-hint-pill visible" id="brushHintPill">
-        ✨ 在毯面滑动体验顺毛/逆毛光影 · 右键或空白处拖动旋转视角
+      <div class="hint-status-row">
+        <div class="wash-progress-pill" id="washProgressPill">🫧 洁净度 32% · 💧 干爽 96%</div>
+        <div class="brush-hint-pill visible" id="brushHintPill">
+          🫧 按住喷洒绵密泡沫并软化干泥块 · 右键旋转视角
+        </div>
       </div>
-      <div class="tool-dock" role="toolbar" aria-label="撸毛与顺毛工具栏">
-        <button class="tool-btn" data-tool="view" type="button" title="纯旋转观察模式">👀 观察</button>
-        <button class="tool-btn" data-tool="palm" type="button" title="丝滑宽幅掌心顺毛，丝绒光影最明显">🖐️ 抚摸</button>
-        <button class="tool-btn active" data-tool="brush" type="button" title="猪鬃软刷，留下细腻毛流刷痕">🪥 软刷</button>
-        <button class="tool-btn" data-tool="comb" type="button" title="精细梳毛齿，梳理出疗愈几何纹路">🪮 梳毛</button>
+      <div class="tool-dock" role="toolbar" aria-label="深层洗护与顺毛理绒工具栏">
+        <div class="mode-switch" role="tablist" aria-label="工坊模式">
+          <button class="mode-tab active" data-mode="wash" type="button" title="深度洗护：喷泡沫 → 圆刷起泡 → 刮水排污 → 水枪冲净 → 暖风烘干">🫧 洗护</button>
+          <button class="mode-tab" data-mode="groom" type="button" title="顺毛理绒：抚摸 / 软刷 / 梳毛打造顺逆毛丝光">🧶 理绒</button>
+        </div>
 
         <div class="tool-divider" aria-hidden="true"></div>
 
-        <div class="brush-size-group" id="brushSizeGroup" role="group" aria-label="笔刷大小">
+        <!-- Step 3: Deep Wash Spa Tools -->
+        <div class="tool-subgroup" id="washToolGroup">
+          <button class="tool-btn active" data-tool="foam" type="button" title="喷淋泡沫：软化厚泥并铺满绵密白泡">🫧 泡沫</button>
+          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷：高速旋转起泡，把泥渍揉成棕褐色脏泡">🌀 圆刷</button>
+          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：推起厚重脏泡沫浪涌并排向地漏">🪒 刮水</button>
+          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲净残余泥泡">🚿 水枪</button>
+          <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
+          <div class="tool-divider" aria-hidden="true"></div>
+          <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="随机生成新的泥渍与污垢，重新体验全流程洗护">💩 撒泥重洗</button>
+          <button id="quickCleanBtn" class="tool-btn subtle-action" type="button" title="瞬间洗净烘干，直接欣赏干净地毯">✨ 一键洗净</button>
+        </div>
+
+        <!-- Step 2: Nap Direction Grooming Tools -->
+        <div class="tool-subgroup hidden" id="groomToolGroup">
+          <button class="tool-btn" data-tool="palm" type="button" title="丝滑宽幅掌心顺毛，无痕云雾丝光">🖐️ 抚摸</button>
+          <button class="tool-btn" data-tool="brush" type="button" title="猪鬃软刷，细腻毛流柔顺拍松">🪥 软刷</button>
+          <button class="tool-btn" data-tool="comb" type="button" title="精细梳毛齿，梳理出清晰立体宽齿条纹">🪮 梳毛</button>
+          <div class="tool-divider" aria-hidden="true"></div>
+          <button id="smoothAllBtn" class="tool-btn subtle-action" type="button" title="整毯交替向上顺毛 / 向下逆毛">⬆️ 向上顺毛</button>
+          <button id="scruffleBtn" class="tool-btn subtle-action" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
+        </div>
+
+        <div class="tool-divider" aria-hidden="true"></div>
+
+        <button class="tool-btn" data-tool="view" type="button" title="纯旋转观察模式">👀 观察</button>
+
+        <div class="brush-size-group" id="brushSizeGroup" role="group" aria-label="工具尺寸">
           <button class="size-pill" data-bsize="sm" type="button" title="小号">小</button>
           <button class="size-pill active" data-bsize="md" type="button" title="中号">中</button>
           <button class="size-pill" data-bsize="lg" type="button" title="大号">大</button>
         </div>
 
-        <div class="tool-divider" aria-hidden="true"></div>
-
-        <button id="smoothAllBtn" class="tool-btn subtle-action" type="button" title="从上到下一键顺毛理平">↕️ 一键顺毛</button>
-        <button id="scruffleBtn" class="tool-btn subtle-action" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
-
-        <div class="tool-divider" aria-hidden="true"></div>
-
-        <button id="asmrSoundBtn" class="sound-btn" type="button" title="开关 ASMR 刷毛音效">🔊</button>
+        <button id="asmrSoundBtn" class="sound-btn" type="button" title="开关 ASMR 洗护音效">🔊</button>
       </div>
     </div>
 
@@ -1271,6 +1369,12 @@
       BRUSH_SIZE_MULTS,
       NAP_TEX_SIZE
     } from './nap-brush-engine.js';
+    import {
+      createWashSurface,
+      WASH_TOOLS,
+      WASH_TEX_SIZE
+    } from './wash-sim-engine.js';
+    import { createWashTools3D } from './wash-tools-3d.js';
     import { createAsmrAudioEngine } from './asmr-audio.js';
 
     // =========================================================
@@ -1663,6 +1767,7 @@
     // =========================================================
     const RUG_VERT = /* glsl */ `
       uniform sampler2D uHeightMap;
+      uniform sampler2D uWashMap;
       uniform float uHasHeightMap;
       uniform float uIsShaped;
       uniform float uThickness;
@@ -1734,8 +1839,15 @@
         float dHz = (hU - hD) * disp * 24.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
 
+        // Step 3: Real 3D mud crust bump + puffy volumetric foam bow-wave + heavy soaked pile (fluffs up as it dries!)
+        vec4 washV = texture2D(uWashMap, uv);
+        float washEdge = smoothstep(0.06, 0.38, edgeT);
+        float mudBump = washV.r * 0.009 * washEdge;
+        float foamPuff = washV.g * 0.028 * washEdge;
+        float wetWeight = washV.a * (1.0 - washV.g * 0.7) * min(0.015, disp * 0.24) * washEdge;
+
         vec3 pos = position;
-        pos.y += h * disp;
+        pos.y += h * disp + mudBump + foamPuff - wetWeight;
 
         vec4 worldPos = modelMatrix * vec4(pos, 1.0);
 
@@ -1764,6 +1876,8 @@
       uniform sampler2D uDetailNormal;
       uniform sampler2D uNapMap;
       uniform float uNapTexSize;
+      uniform sampler2D uWashMap;
+      uniform float uWashTexSize;
 
       uniform float uIsShaped;
       uniform float uMatType; // 0 = Tufted Wool, 1 = Silk Velvet, 2 = Persian Weave
@@ -1791,6 +1905,39 @@
       varying vec3 vGeomNormal;
       varying float vMacroH;
       varying float vEdgeT;
+
+      // Fast procedural noise & micro-bubble cellular texture for crisp mud grit & soap suds up close!
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float vNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float foamBubbleField(vec2 p) {
+        vec2 g = floor(p);
+        vec2 f = fract(p);
+        float md = 1.0;
+        for (int y = -1; y <= 1; y++) {
+          for (int x = -1; x <= 1; x++) {
+            vec2 o = vec2(float(x), float(y));
+            vec2 jitter = vec2(hash21(g + o), hash21(g + o + vec2(17.3, 31.7)));
+            vec2 diff = o + jitter * 0.85 - f;
+            md = min(md, dot(diff, diff));
+          }
+        }
+        return clamp(1.0 - sqrt(md) * 1.28, 0.0, 1.0);
+      }
 
       // 16-Step Offset-Limited Steep Parallax Occlusion Mapping (zero grazing smear or slice banding!)
       vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost) {
@@ -2027,6 +2174,113 @@
           float silkAbrash = smoothstep(-0.08, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * knotCloud * topSurfaceMask;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
           col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * macroAo;
+        }
+
+        // =========================================================
+        // STEP 3: WET-TO-DRY SHEEN + THICK MUD CRUST + VOLUMETRIC SOAP FOAM BOW-WAVE
+        // =========================================================
+        vec4 wash = texture2D(uWashMap, vUv);
+        float wMask = smoothstep(0.0, 0.16, vEdgeT);
+        float mudAmt = wash.r * wMask;
+        float foamAmt = wash.g * wMask;
+        float slurryAmt = wash.b * wMask;
+        float wetAmt = wash.a * wMask;
+
+        if (mudAmt > 0.004 || foamAmt > 0.004 || wetAmt > 0.004 || slurryAmt > 0.004) {
+          vec2 worldGrid = vWorldPos.xz;
+          float wt = 1.0 / max(uWashTexSize, 64.0);
+
+          // 3A. Wet-to-Dry Carpet Optics: soaked fibers darken & saturate richly + catch glistening water film specular!
+          if (wetAmt > 0.004) {
+            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.13)) * 0.58;
+            col = mix(col, soakedCol, wetAmt * 0.90);
+
+            // Subtle muddy wash-water tint when dirty water pools before rinsing
+            float dirtyWater = clamp(slurryAmt * wetAmt * (1.0 - foamAmt * 0.65), 0.0, 1.0);
+            vec3 muddyWaterTint = vec3(0.11, 0.08, 0.052) * (uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * 0.85);
+            col = mix(col, muddyWaterTint, dirtyWater * 0.52);
+
+            float wetSpec = pow(max(dot(N, H), 0.0), 34.0) * (0.55 + 0.45 * detailH);
+            float wetFres = pow(1.0 - max(dot(N, V), 0.0), 3.1) * topSurfaceMask;
+            col += uLightColor * uLightIntensity * wetSpec * wetAmt * 0.24;
+            col += mix(uAmbientColor, uLightColor, 0.5) * wetFres * wetAmt * 0.15;
+          }
+
+          // 3B. Thick Gritty Mud & Attic Dust Layer (matte cracked clay when dry -> glistening wet chocolate mud when soaked!)
+          if (mudAmt > 0.004) {
+            float g1 = vNoise(worldGrid * 22.0);
+            float g2 = vNoise(worldGrid * 64.0 + vec2(4.3, 9.1));
+            float mudGrit = g1 * 0.62 + g2 * 0.38;
+
+            float mL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).r;
+            float mR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).r;
+            float mD = texture2D(uWashMap, vUv - vec2(0.0, wt)).r;
+            float mU = texture2D(uWashMap, vUv + vec2(0.0, wt)).r;
+            vec3 mudN = normalize(vec3(
+              vGeomNormal.x + (mL - mR) * 2.2 + (g2 - 0.5) * 0.42,
+              1.0,
+              vGeomNormal.z + (mU - mD) * 2.2 + (g1 - 0.5) * 0.42
+            ));
+
+            float mudDiff = clamp((dot(mudN, L) + 0.28) / 1.28, 0.0, 1.0);
+            vec3 dryMudBase = mix(vec3(0.22, 0.16, 0.105), vec3(0.32, 0.24, 0.16), mudGrit);
+            vec3 wetMudBase = mix(vec3(0.055, 0.036, 0.021), vec3(0.11, 0.075, 0.045), mudGrit);
+            vec3 mudAlbedo = mix(dryMudBase, wetMudBase, clamp(wetAmt * 1.25, 0.0, 1.0));
+            vec3 mudLit = mudAlbedo * (uAmbientColor * uAmbientIntensity * 0.95 + uLightColor * uLightIntensity * mudDiff * 0.95);
+            // Wet soaked mud glistens slightly; dry mud stays dusty matte!
+            float mudSpec = pow(max(dot(mudN, H), 0.0), 26.0) * wetAmt * (0.4 + 0.6 * mudGrit);
+            mudLit += uLightColor * uLightIntensity * mudSpec * 0.22;
+
+            // Organic clumped opacity mask so thin mud sinks into fibers while thick mud cakes on top
+            float mudCover = smoothstep(0.06, 0.82, mudAmt + (mudGrit - 0.45) * 0.22);
+            col = mix(col, mudLit, clamp(mudCover * 0.94, 0.0, 0.96));
+          }
+
+          // 3C. Volumetric Bubbly Soap Foam & Pushed Dirty-Foam Squeegee Bow-Wave!
+          if (foamAmt > 0.008) {
+            float fL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).g;
+            float fR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).g;
+            float fD = texture2D(uWashMap, vUv - vec2(0.0, wt)).g;
+            float fU = texture2D(uWashMap, vUv + vec2(0.0, wt)).g;
+
+            // Multi-scale soap micro-bubbles (crisp sparkling cells up close + frothy cream from afar!)
+            float bMacro = foamBubbleField(worldGrid * 20.0);
+            float bMicro = foamBubbleField(worldGrid * 46.0 + vec2(3.7, 7.2));
+            float bubbles = mix(bMacro * 0.55 + bMicro * 0.45, bMacro * 0.72 + 0.28, farWeight);
+
+            vec3 foamN = normalize(vec3(
+              (fL - fR) * 3.8 + (bMicro - 0.5) * 0.35,
+              1.0,
+              (fU - fD) * 3.8 + (bMacro - 0.5) * 0.35
+            ));
+
+            // Subsurface-scattered creamy foam lighting + sparkling pinpoint bubble glints!
+            float foamDiff = clamp((dot(foamN, L) + 0.52) / 1.52, 0.0, 1.0);
+            float foamSpec = pow(max(dot(foamN, H), 0.0), 48.0) * (0.35 + 0.95 * bMicro);
+            float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.4);
+
+            // Clean snow-white suds -> creamy latte -> rich chocolate-brown dirty lather!
+            vec3 whiteSuds = vec3(0.93, 0.96, 1.0);
+            vec3 latteSuds = vec3(0.46, 0.36, 0.27);
+            vec3 dirtySuds = vec3(0.19, 0.13, 0.082);
+            vec3 foamBase = slurryAmt < 0.5
+              ? mix(whiteSuds, latteSuds, slurryAmt * 2.0)
+              : mix(latteSuds, dirtySuds, (slurryAmt - 0.5) * 2.0);
+            foamBase *= (0.86 + 0.22 * bubbles);
+
+            // Soft contact shadow directly beneath tall piled foam wave ridges!
+            float ridgeSlope = length(vec2(fR - fL, fU - fD));
+            float baseShadow = clamp(1.0 - ridgeSlope * 1.4, 0.72, 1.0);
+            col *= mix(1.0, baseShadow, smoothstep(0.02, 0.22, foamAmt));
+
+            vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.08 + uLightColor * uLightIntensity * foamDiff * 0.96);
+            foamLit += uLightColor * uLightIntensity * foamSpec * (0.45 - slurryAmt * 0.18);
+            foamLit += foamBase * foamRim * 0.16;
+
+            // Frothy bubbly edge cutout (thin suds show translucent lace bubbles; thick wave is opaque creamy foam!)
+            float foamCover = smoothstep(0.03, 0.56, foamAmt + (bubbles - 0.42) * 0.20 * (1.0 - foamAmt));
+            col = mix(col, foamLit, clamp(foamCover * 0.96, 0.0, 0.97));
+          }
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -2703,6 +2957,7 @@
     let overlockCache = null;
     const rugCache = new Map();
     const napCache = new Map();
+    const washCache = new Map();
     const dummyWhiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
     const dummyBlackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     dummyWhiteTex.needsUpdate = true;
@@ -2713,6 +2968,7 @@
     let activeContactMesh = null;
     let activeRugMesh = null;
     let activeNapSurface = null;
+    let activeWashSurface = null;
     let activeAlphaSampler = null;
     let activeRugThickness = 0.08;
 
@@ -2730,6 +2986,54 @@
       const surf = createNapSurface(THREE, topW, topD, rug.matType);
       napCache.set(rug.id, surf);
       return surf;
+    }
+
+    function hashStringSeed(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return ((h >>> 0) % 997) / 17.0 + 1.3;
+    }
+
+    function getOrCreateWashSurface(rug, topW, topD, alphaSampler, startClean = false) {
+      const existing = washCache.get(rug.id);
+      if (
+        existing &&
+        Math.abs(existing.state.widthWorld - topW) < 0.02 &&
+        Math.abs(existing.state.depthWorld - topD) < 0.02
+      ) {
+        return existing;
+      }
+      if (existing) existing.dispose();
+      const surf = createWashSurface(THREE, topW, topD, alphaSampler);
+      if (startClean || rug.isDraft) {
+        surf.resetClean();
+      } else {
+        surf.applyDirtyPreset(hashStringSeed(rug.id), 0.94);
+      }
+      washCache.set(rug.id, surf);
+      return surf;
+    }
+
+    function syncWashProgressUI(triggerCelebrate = false) {
+      const pill = document.getElementById('washProgressPill');
+      if (!pill || !activeWashSurface) return;
+      const st = activeWashSurface.state;
+      const isSparkling = st.cleanPct >= 99 && st.dryPct >= 90;
+      pill.classList.toggle('sparkle', isSparkling);
+      if (isSparkling) {
+        pill.textContent = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
+        if (triggerCelebrate && !st.completedNotified) {
+          st.completedNotified = true;
+          asmrAudio.playCleanChime();
+        }
+      } else if (st.cleanPct >= 98 && st.dryPct < 90) {
+        pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 💨 干爽 ${st.dryPct}%（可用烘干吹蓬）`;
+      } else {
+        pill.textContent = `🫧 洁净度 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+      }
     }
 
     function getAlphaSampler(alphaTex) {
@@ -2968,6 +3272,10 @@
       const napSurface = getOrCreateNapSurface(rug, topW, topD);
       activeNapSurface = napSurface;
       activeAlphaSampler = rug.isShaped ? getAlphaSampler(assets.alpha) : null;
+      const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
+      const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, Boolean(inForge));
+      activeWashSurface = washSurface;
+      syncWashProgressUI(false);
 
       const rugMat = new THREE.ShaderMaterial({
         vertexShader: RUG_VERT,
@@ -2983,6 +3291,8 @@
           uDetailNormal: { value: detail.normal },
           uNapMap: { value: napSurface.texture },
           uNapTexSize: { value: NAP_TEX_SIZE },
+          uWashMap: { value: washSurface.texture },
+          uWashTexSize: { value: WASH_TEX_SIZE },
 
           uIsShaped: { value: rug.isShaped ? 1.0 : 0.0 },
           uMatType: { value: rug.matType },
@@ -3244,11 +3554,22 @@
     }
 
     const spaToolVis = buildSpaToolVisuals();
+    const washTools3D = createWashTools3D(THREE, scene);
+
+    let studioMode = 'wash'; // 'wash' | 'groom'
+    let lastWashTool = 'foam';
+    let lastGroomTool = 'brush';
+    activeTool = 'foam';
+
+    function isWashTool(k) { return Boolean(WASH_TOOLS[k]); }
+    function isGroomTool(k) { return Boolean(BRUSH_TOOLS[k]); }
+
     const brushRuntime = {
       hovering: false,
       pressing: false,
       worldX: 0,
       worldZ: 0,
+      curUv: null,
       targetYaw: 0,
       yaw: 0,
       targetTilt: 0,
@@ -3256,32 +3577,57 @@
       pressAmt: 0,
       lastUv: null,
       lastTime: 0,
-      lastWorld: null
+      lastWorld: null,
+      statsTimer: 0
     };
 
     function getActiveBrushRadius() {
-      const tool = BRUSH_TOOLS[activeTool] || BRUSH_TOOLS.brush;
+      const tool = WASH_TOOLS[activeTool] || BRUSH_TOOLS[activeTool] || BRUSH_TOOLS.brush;
       const mult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
       return tool.radiusWorld * mult;
     }
 
+    function setActiveToolVisShown(show) {
+      if (!show || activeTool === 'view') {
+        spaToolVis.root.visible = false;
+        washTools3D.root.visible = false;
+        return;
+      }
+      spaToolVis.root.visible = isGroomTool(activeTool);
+      washTools3D.root.visible = isWashTool(activeTool);
+    }
+
     function syncSpaToolVisibility() {
-      const isBrushTool = activeTool !== 'view';
+      const isInteractive = activeTool !== 'view';
+      const r = getActiveBrushRadius();
+      sharedUniforms.uBrushRadius.value = r;
+
       spaToolVis.palmGroup.visible = activeTool === 'palm';
       spaToolVis.brushGroup.visible = activeTool === 'brush';
       spaToolVis.combGroup.visible = activeTool === 'comb';
-      const r = getActiveBrushRadius();
-      sharedUniforms.uBrushRadius.value = r;
       spaToolVis.root.scale.setScalar(r);
-      if (!isBrushTool) {
-        spaToolVis.root.visible = false;
+
+      washTools3D.setActiveWashTool(activeTool, r);
+
+      if (!isInteractive) {
+        setActiveToolVisShown(false);
         brushRuntime.hovering = false;
         brushRuntime.pressing = false;
+      } else if (brushRuntime.hovering) {
+        setActiveToolVisShown(true);
       }
+
       const hint = document.getElementById('brushHintPill');
-      if (hint) hint.classList.toggle('visible', isBrushTool);
+      if (hint) {
+        hint.classList.toggle('visible', isInteractive);
+        if (WASH_TOOLS[activeTool]?.hint) {
+          hint.textContent = `${WASH_TOOLS[activeTool].hint} · 右键旋转视角`;
+        } else if (isGroomTool(activeTool)) {
+          hint.textContent = '✨ 在毯面或从毯外滑入体验顺毛/逆毛光影 · 右键旋转视角';
+        }
+      }
       const sizeGrp = document.getElementById('brushSizeGroup');
-      if (sizeGrp) sizeGrp.style.opacity = isBrushTool ? '1' : '0.42';
+      if (sizeGrp) sizeGrp.style.opacity = isInteractive ? '1' : '0.42';
     }
     syncSpaToolVisibility();
 
@@ -3306,7 +3652,7 @@
       const v = -planeHitPt.z / topD + 0.5;
       const brushR = getActiveBrushRadius();
 
-      // Generous outer apron so users can naturally start brushing OUTSIDE any edge and sweep inward!
+      // Generous outer apron so users can naturally start brushing/squeegeeing OUTSIDE any edge and sweep inward!
       const apronMargin = brushR + 0.95;
       const insideApron =
         Math.abs(planeHitPt.x) <= topW * 0.5 + apronMargin &&
@@ -3317,7 +3663,6 @@
         Math.abs(planeHitPt.z) <= topD * 0.5 + brushR * 0.88;
 
       if (overlapsRug && activeAlphaSampler) {
-        // Sample center + 4 edge probes of the brush footprint for die-cut rugs (Bear / custom cutout)
         const ru = (brushR * 0.55) / Math.max(0.1, topW);
         const rv = (brushR * 0.55) / Math.max(0.1, topD);
         const probe = (pu, pv) =>
@@ -3364,7 +3709,6 @@
 
       const cosT = Math.cos(camState.theta);
       const sinT = Math.sin(camState.theta);
-      // Camera right on floor XZ = (cosT, -sinT); camera up-on-floor = (-sinT, -cosT)
       const rightX = cosT, rightZ = -sinT;
       const fwdX = -sinT, fwdZ = -cosT;
       const tiltBoost = 1 / Math.max(0.42, Math.cos(camState.phi));
@@ -3396,7 +3740,7 @@
     canvas.addEventListener('pointerleave', () => {
       if (dragMode !== 'brush') {
         brushRuntime.hovering = false;
-        spaToolVis.root.visible = false;
+        setActiveToolVisShown(false);
       }
     });
 
@@ -3405,9 +3749,9 @@
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (activePointers.size === 1) {
-        const isBrushTool = activeTool !== 'view';
-        const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 1 || (!isBrushTool && e.button === 2);
-        const wantOrbitRight = isBrushTool && e.button === 2 && !e.shiftKey;
+        const isInteractive = activeTool !== 'view';
+        const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 1 || (!isInteractive && e.button === 2);
+        const wantOrbitRight = isInteractive && e.button === 2 && !e.shiftKey;
 
         lastX = e.clientX;
         lastY = e.clientY;
@@ -3416,7 +3760,7 @@
           dragMode = 'pan';
         } else if (wantOrbitRight) {
           dragMode = 'orbit';
-        } else if (isBrushTool && e.button === 0) {
+        } else if (isInteractive && e.button === 0) {
           const hit = projectPointerToRugPlane(e.clientX, e.clientY);
           if (hit && hit.insideApron) {
             dragMode = 'brush';
@@ -3425,13 +3769,21 @@
             brushRuntime.pressing = hit.overlapsRug;
             brushRuntime.worldX = hit.x;
             brushRuntime.worldZ = hit.z;
+            brushRuntime.curUv = { u: hit.u, v: hit.v };
             brushRuntime.lastUv = { u: hit.u, v: hit.v };
             brushRuntime.lastWorld = { x: hit.x, z: hit.z };
             brushRuntime.lastTime = performance.now();
             sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
-            spaToolVis.root.visible = true;
+            setActiveToolVisShown(true);
+
+            // Instant click spray burst for foam / scrub / rinse / dryer!
+            if (hit.overlapsRug && isWashTool(activeTool) && activeWashSurface && activeTool !== 'squeegee') {
+              const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
+              activeWashSurface.applyTool(hit.u, hit.v, hit.u, hit.v, activeTool, sizeMult, 0.025);
+              activeWashSurface.recomputeStats();
+              syncWashProgressUI(true);
+            }
           } else {
-            // Dragging far outside the rug apron smoothly orbits the camera!
             dragMode = 'orbit';
           }
         } else {
@@ -3458,10 +3810,11 @@
           brushRuntime.hovering = true;
           brushRuntime.worldX = hit.x;
           brushRuntime.worldZ = hit.z;
-          spaToolVis.root.visible = true;
+          brushRuntime.curUv = { u: hit.u, v: hit.v };
+          setActiveToolVisShown(true);
         } else {
           brushRuntime.hovering = false;
-          spaToolVis.root.visible = false;
+          setActiveToolVisShown(false);
         }
         refreshCanvasCursor();
         return;
@@ -3477,8 +3830,9 @@
           brushRuntime.pressing = hit.overlapsRug;
           brushRuntime.worldX = hit.x;
           brushRuntime.worldZ = hit.z;
+          brushRuntime.curUv = { u: hit.u, v: hit.v };
           sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
-          spaToolVis.root.visible = true;
+          setActiveToolVisShown(true);
 
           const now = performance.now();
           const dtSec = Math.max(0.004, (now - (brushRuntime.lastTime || now)) / 1000);
@@ -3492,26 +3846,63 @@
             if (movedW > 0.0025) {
               brushRuntime.targetYaw = Math.atan2(vx, vz);
               const speed = movedW / dtSec;
-              brushRuntime.targetTilt = hit.overlapsRug ? Math.min(0.26, speed * 0.045) : 0.06;
+              brushRuntime.targetTilt = hit.overlapsRug ? Math.min(0.24, speed * 0.04) : 0.06;
 
               if (hit.overlapsRug) {
-                activeNapSurface.stampStroke(
-                  brushRuntime.lastUv.u,
-                  brushRuntime.lastUv.v,
-                  hit.u,
-                  hit.v,
-                  activeTool,
-                  sizeMult,
-                  1.0
-                );
                 const rug = RUGS[activeRugIndex];
                 const panX = rug ? hit.x / Math.max(0.8, rug.width * 0.5) : 0;
-                asmrAudio.updateStroke({
-                  speed,
-                  matType: rug?.matType ?? 0,
-                  toolKey: activeTool,
-                  panX
-                });
+
+                if (isWashTool(activeTool) && activeWashSurface) {
+                  const res = activeWashSurface.applyTool(
+                    brushRuntime.lastUv.u,
+                    brushRuntime.lastUv.v,
+                    hit.u,
+                    hit.v,
+                    activeTool,
+                    sizeMult,
+                    dtSec
+                  );
+                  // Squeegee also crisply aligns the wet nap fibers right behind the rubber blade!
+                  if (activeTool === 'squeegee') {
+                    activeNapSurface.stampStroke(
+                      brushRuntime.lastUv.u,
+                      brushRuntime.lastUv.v,
+                      hit.u,
+                      hit.v,
+                      'palm',
+                      sizeMult * 0.85,
+                      0.75
+                    );
+                  }
+                  const pileY = 0.004 + activeRugThickness * reliefMult;
+                  const dirX = vx / movedW;
+                  const dirZ = vz / movedW;
+                  if (activeTool !== 'squeegee' || res.pushedAmount > 0.003) {
+                    washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
+                  }
+                  asmrAudio.updateWashTool({
+                    toolKey: activeTool,
+                    speed,
+                    intensity: Math.max(res.pushedAmount * 4.5, res.dirtyLoad),
+                    panX
+                  });
+                } else {
+                  activeNapSurface.stampStroke(
+                    brushRuntime.lastUv.u,
+                    brushRuntime.lastUv.v,
+                    hit.u,
+                    hit.v,
+                    activeTool,
+                    sizeMult,
+                    1.0
+                  );
+                  asmrAudio.updateStroke({
+                    speed,
+                    matType: rug?.matType ?? 0,
+                    toolKey: activeTool,
+                    panX
+                  });
+                }
               } else {
                 asmrAudio.stopStroke();
               }
@@ -4022,6 +4413,10 @@
         napCache.get(rug.id).dispose();
         napCache.delete(rug.id);
       }
+      if (washCache.has(rug.id)) {
+        washCache.get(rug.id).dispose();
+        washCache.delete(rug.id);
+      }
       deleteCustomRugRecord(rug.id).catch(() => {});
 
       const wasActive = (idx === activeRugIndex);
@@ -4171,18 +4566,59 @@
       refreshCanvasCursor();
     });
 
-    // Step 2: Bottom Tool Dock bindings
-    document.querySelectorAll('[data-tool]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeTool = btn.dataset.tool;
-        document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b === btn));
-        if (activeTool !== 'view' && panModeToggle) {
-          panModeToggle = false;
-          panModeBtn.classList.remove('active');
-        }
-        syncSpaToolVisibility();
-        refreshCanvasCursor();
+    // Step 2 & Step 3: Bottom Tool Dock mode switcher + tool bindings
+    const washToolGroup = document.getElementById('washToolGroup');
+    const groomToolGroup = document.getElementById('groomToolGroup');
+
+    function setActiveTool(nextTool) {
+      activeTool = nextTool;
+      if (isWashTool(nextTool)) lastWashTool = nextTool;
+      if (isGroomTool(nextTool)) lastGroomTool = nextTool;
+      document.querySelectorAll('[data-tool]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tool === nextTool);
       });
+      if (activeTool !== 'view' && panModeToggle) {
+        panModeToggle = false;
+        panModeBtn.classList.remove('active');
+      }
+      syncSpaToolVisibility();
+      refreshCanvasCursor();
+    }
+
+    function setStudioMode(nextMode) {
+      studioMode = nextMode === 'groom' ? 'groom' : 'wash';
+      document.querySelectorAll('[data-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === studioMode);
+      });
+      washToolGroup.classList.toggle('hidden', studioMode !== 'wash');
+      groomToolGroup.classList.toggle('hidden', studioMode !== 'groom');
+      setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
+    }
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setStudioMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
+    });
+
+    document.getElementById('makeDirtyBtn').addEventListener('click', () => {
+      if (!activeWashSurface) return;
+      activeWashSurface.applyDirtyPreset(Math.random() * 500 + 1, 0.96);
+      syncWashProgressUI(false);
+      setStudioMode('wash');
+      setActiveTool('foam');
+      asmrAudio.ensureContext();
+      asmrAudio.playSweepSfx('scruffle', RUGS[activeRugIndex]?.matType ?? 0);
+    });
+
+    document.getElementById('quickCleanBtn').addEventListener('click', () => {
+      if (!activeWashSurface) return;
+      activeWashSurface.resetClean();
+      syncWashProgressUI(false);
+      asmrAudio.ensureContext();
+      asmrAudio.playCleanChime();
     });
 
     document.querySelectorAll('[data-bsize]').forEach(btn => {
@@ -4202,7 +4638,7 @@
     smoothAllBtn.addEventListener('click', () => {
       if (!activeNapSurface) return;
       const rug = RUGS[activeRugIndex];
-      const sweepTool = activeTool === 'view' ? 'brush' : activeTool;
+      const sweepTool = isGroomTool(activeTool) ? activeTool : 'brush';
       const dirZ = smoothSweepDirZ;
       activeNapSurface.startSmoothSweep(0.0, dirZ, sweepTool);
       smoothSweepDirZ *= -1;
@@ -4224,7 +4660,7 @@
       const on = asmrAudio.isEnabled();
       asmrSoundBtn.textContent = on ? '🔊' : '🔇';
       asmrSoundBtn.classList.toggle('muted', !on);
-      asmrSoundBtn.title = on ? '点击静音 ASMR 刷毛音效' : '点击开启 ASMR 刷毛音效';
+      asmrSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
     }
     syncAsmrSoundBtn();
     asmrSoundBtn.addEventListener('click', () => {
@@ -4319,34 +4755,94 @@
         rugRoot.scale.set(s, ease, s);
       }
 
-      // Step 2: Smooth 3D Spa Tool tracking, brush pile dimple damping, sweep pass & ASMR fade
+      // Step 2 & Step 3: Sweep updates, fluid relaxation, hold-to-spray & 3D tool physics!
       if (activeNapSurface) {
         activeNapSurface.updateSweep(dt);
       }
+
+      // Continuous hold-to-spray / scrub / rinse / dry even when holding still over a tough mud stain!
+      if (
+        dragMode === 'brush' &&
+        brushRuntime.pressing &&
+        brushRuntime.curUv &&
+        isWashTool(activeTool) &&
+        activeTool !== 'squeegee' &&
+        activeWashSurface
+      ) {
+        const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
+        const res = activeWashSurface.applyTool(
+          brushRuntime.curUv.u,
+          brushRuntime.curUv.v,
+          brushRuntime.curUv.u,
+          brushRuntime.curUv.v,
+          activeTool,
+          sizeMult,
+          dt
+        );
+        const pileY = 0.004 + activeRugThickness * reliefMult;
+        if (Math.random() < 0.65) {
+          washTools3D.spawnParticles(activeTool, brushRuntime.worldX, pileY, brushRuntime.worldZ, 0, 0, activeTool === 'rinse' ? 3 : 1);
+        }
+        const rug = RUGS[activeRugIndex];
+        const panX = rug ? brushRuntime.worldX / Math.max(0.8, rug.width * 0.5) : 0;
+        asmrAudio.updateWashTool({
+          toolKey: activeTool,
+          speed: 1.2,
+          intensity: res.dirtyLoad,
+          panX
+        });
+      }
+
+      if (activeWashSurface) {
+        const fluidChanged = activeWashSurface.stepFluid(dt);
+        brushRuntime.statsTimer += dt;
+        if (fluidChanged || (dragMode === 'brush' && brushRuntime.statsTimer > 0.14)) {
+          brushRuntime.statsTimer = 0;
+          activeWashSurface.recomputeStats();
+          syncWashProgressUI(true);
+        }
+        const showRunoff = Boolean(FLOOR_PRESETS[currentFloorPreset]?.showDrain);
+        washTools3D.updateRunoff(activeWashSurface.state.runoffEnergy, activeWashSurface.state.runoffSlurry, showRunoff);
+      }
+
       const targetPress = brushRuntime.pressing ? 1.0 : 0.0;
       brushRuntime.pressAmt += (targetPress - brushRuntime.pressAmt) * Math.min(1, dt * 16);
       sharedUniforms.uBrushPress.value = brushRuntime.pressAmt;
 
+      // Shortest-arc smooth yaw rotation aligning brush/comb/squeegee with stroke velocity!
+      let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      brushRuntime.yaw += dYaw * Math.min(1, dt * 14);
+      brushRuntime.tilt += (brushRuntime.targetTilt - brushRuntime.tilt) * Math.min(1, dt * 12);
+      brushRuntime.targetTilt *= Math.max(0, 1 - dt * 6);
+
+      const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.94;
+
       if (spaToolVis.root.visible) {
-        const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.94;
         const hoverLift = (activeTool === 'palm' ? 0.012 : 0.075) * (1.0 - brushRuntime.pressAmt * 0.88);
         spaToolVis.root.position.x += (brushRuntime.worldX - spaToolVis.root.position.x) * Math.min(1, dt * 28);
         spaToolVis.root.position.z += (brushRuntime.worldZ - spaToolVis.root.position.z) * Math.min(1, dt * 28);
         spaToolVis.root.position.y = pileTopY + hoverLift;
-
-        // Shortest-arc smooth yaw rotation aligning brush/comb with stroke velocity!
-        let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
-        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
-        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-        brushRuntime.yaw += dYaw * Math.min(1, dt * 14);
-        brushRuntime.tilt += (brushRuntime.targetTilt - brushRuntime.tilt) * Math.min(1, dt * 12);
-        brushRuntime.targetTilt *= Math.max(0, 1 - dt * 6);
-
         spaToolVis.root.rotation.set(brushRuntime.tilt, brushRuntime.yaw, 0, 'YXZ');
         if (activeTool === 'palm') {
           spaToolVis.discMat.opacity = 0.58 + brushRuntime.pressAmt * 0.32;
         }
       }
+
+      if (washTools3D.root.visible) {
+        const isAirTool = activeTool === 'foam' || activeTool === 'rinse' || activeTool === 'dryer';
+        const baseLift = isAirTool ? 0.065 : 0.055;
+        const hoverLift = baseLift * (1.0 - brushRuntime.pressAmt * (isAirTool ? 0.45 : 0.92));
+        washTools3D.root.position.x += (brushRuntime.worldX - washTools3D.root.position.x) * Math.min(1, dt * 28);
+        washTools3D.root.position.z += (brushRuntime.worldZ - washTools3D.root.position.z) * Math.min(1, dt * 28);
+        washTools3D.root.position.y = pileTopY + hoverLift;
+        const yawUse = activeTool === 'squeegee' ? brushRuntime.yaw : brushRuntime.yaw * 0.35;
+        washTools3D.root.rotation.set(brushRuntime.tilt * 0.7, yawUse, 0, 'YXZ');
+      }
+
+      washTools3D.updateToolAnim(activeTool, dragMode === 'brush' && brushRuntime.pressing, dt);
+      washTools3D.updateParticles(dt);
       asmrAudio.tickIdle();
 
       renderer.render(scene, camera);

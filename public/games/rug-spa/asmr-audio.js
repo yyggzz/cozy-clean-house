@@ -1,7 +1,7 @@
 // =========================================================
-// COZY CLEAN HOUSE — Procedural Binaural ASMR Carpet Brushing Synthesizer
-// Zero external audio assets: uses filtered Pink/Brown noise + resonant
-// material profiles + stereo panning + velocity-reactive bristle grain.
+// COZY CLEAN HOUSE — Procedural Binaural ASMR Spa Audio Synthesizer
+// Supports BOTH Step 2 (Nap Brushing) & Step 3 (Foam Spray, Rotary Scrubber,
+// Squeegee Water Push, High-Pressure Rinse, Warm Dryer & 100% Clean Chime).
 // =========================================================
 
 const SOUND_PREF_KEY = 'cozy_clean_asmr_sound';
@@ -16,8 +16,8 @@ const MAT_PROFILES = [
   { baseFreq: 1920, speedFreq: 900, q: 1.35, bodyFreq: 520, bodyGain: 0.20, brightGain: 0.56 }
 ];
 
-// Tool acoustic modifiers:
-const TOOL_PROFILES = {
+// Step 2 groom tool acoustic modifiers:
+const GROOM_TOOL_PROFILES = {
   palm:  { freqMult: 0.72, gainMult: 0.78, bristleTick: 0.08, tickFreq: 12 },
   brush: { freqMult: 1.05, gainMult: 1.00, bristleTick: 0.24, tickFreq: 28 },
   comb:  { freqMult: 1.32, gainMult: 0.96, bristleTick: 0.44, tickFreq: 48 }
@@ -33,6 +33,8 @@ export function createAsmrAudioEngine() {
   let bodyGain = null;
   let tickOsc = null;
   let tickDepth = null;
+  let motorOsc = null;
+  let motorGain = null;
   let initialized = false;
   let active = false;
   let lastMoveTime = 0;
@@ -47,7 +49,7 @@ export function createAsmrAudioEngine() {
       if (!AudioCtx) return false;
       ctx = new AudioCtx();
 
-      // Generate 3-second seamless stereo-friendly pink-tinted noise buffer
+      // Generate 3-second seamless pink-tinted noise buffer
       const sampleRate = ctx.sampleRate;
       const len = sampleRate * 3;
       const noiseBuf = ctx.createBuffer(1, len, sampleRate);
@@ -70,21 +72,18 @@ export function createAsmrAudioEngine() {
       noiseSrc.buffer = noiseBuf;
       noiseSrc.loop = true;
 
-      // Primary fiber friction bandpass
       mainBandpass = ctx.createBiquadFilter();
       mainBandpass.type = 'bandpass';
       mainBandpass.frequency.value = 1000;
       mainBandpass.Q.value = 1.0;
 
-      // Warm wool/velvet body lowpass
       bodyLowpass = ctx.createBiquadFilter();
       bodyLowpass.type = 'lowpass';
       bodyLowpass.frequency.value = 380;
 
-      // Gentle high-pass to keep sub-bass mud out
       const subClean = ctx.createBiquadFilter();
       subClean.type = 'highpass';
-      subClean.frequency.value = 110;
+      subClean.frequency.value = 95;
 
       mainGain = ctx.createGain();
       mainGain.gain.value = 0.0001;
@@ -92,7 +91,7 @@ export function createAsmrAudioEngine() {
       bodyGain = ctx.createGain();
       bodyGain.gain.value = 0.0001;
 
-      // Subtle bristle-grain AM LFO for realistic brush/comb texture
+      // Bristle / bubble micro-grain AM LFO
       tickOsc = ctx.createOscillator();
       tickOsc.type = 'triangle';
       tickOsc.frequency.value = 26;
@@ -100,6 +99,14 @@ export function createAsmrAudioEngine() {
       tickDepth.gain.value = 0.0;
       tickOsc.connect(tickDepth);
       tickDepth.connect(mainGain.gain);
+
+      // Soft rotary scrubber & warm air-dryer hum oscillator
+      motorOsc = ctx.createOscillator();
+      motorOsc.type = 'sine';
+      motorOsc.frequency.value = 72;
+      motorGain = ctx.createGain();
+      motorGain.gain.value = 0.0001;
+      motorOsc.connect(motorGain);
 
       panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       masterGain = ctx.createGain();
@@ -114,15 +121,18 @@ export function createAsmrAudioEngine() {
       if (panner) {
         mainGain.connect(panner);
         bodyGain.connect(panner);
+        motorGain.connect(panner);
         panner.connect(masterGain);
       } else {
         mainGain.connect(masterGain);
         bodyGain.connect(masterGain);
+        motorGain.connect(masterGain);
       }
       masterGain.connect(ctx.destination);
 
       noiseSrc.start();
       tickOsc.start();
+      motorOsc.start();
       initialized = true;
     }
 
@@ -147,7 +157,7 @@ export function createAsmrAudioEngine() {
   }
 
   /**
-   * Drive continuous brushing ASMR from real-time brush speed, tool, carpet material, and stereo X (-1..+1).
+   * Step 2: Drive continuous nap-brushing ASMR.
    */
   function updateStroke({ speed = 0, matType = 0, toolKey = 'brush', panX = 0 }) {
     if (!enabled || !ensureContext()) return;
@@ -156,9 +166,8 @@ export function createAsmrAudioEngine() {
     active = true;
 
     const mp = MAT_PROFILES[matType] || MAT_PROFILES[0];
-    const tp = TOOL_PROFILES[toolKey] || TOOL_PROFILES.brush;
+    const tp = GROOM_TOOL_PROFILES[toolKey] || GROOM_TOOL_PROFILES.brush;
 
-    // Normalize world speed (units/sec) into smooth 0..1 intensity curve
     const vNorm = Math.min(1.0, Math.pow(Math.max(0, speed) / 5.5, 0.72));
 
     const targetFreq = (mp.baseFreq + mp.speedFreq * vNorm) * tp.freqMult;
@@ -170,10 +179,81 @@ export function createAsmrAudioEngine() {
     const gBody = vNorm * mp.bodyGain * tp.gainMult * 0.52;
     mainGain.gain.setTargetAtTime(Math.max(0.0001, gMain), now, 0.028);
     bodyGain.gain.setTargetAtTime(Math.max(0.0001, gBody), now, 0.035);
+    motorGain.gain.setTargetAtTime(0.0001, now, 0.04);
 
-    // Modulate bristle-tick micro grain with stroke velocity
     tickOsc.frequency.setTargetAtTime(tp.tickFreq * (0.65 + 1.15 * vNorm), now, 0.04);
     tickDepth.gain.setTargetAtTime(gMain * tp.bristleTick * 0.35, now, 0.04);
+
+    if (panner) {
+      panner.pan.setTargetAtTime(Math.max(-0.68, Math.min(0.68, panX * 0.65)), now, 0.04);
+    }
+  }
+
+  /**
+   * Step 3: Drive continuous wash-spa ASMR (foam hiss, wet rotary scrub, squeegee glush,
+   * high-pressure fan rinse, or cozy warm blow-dryer whoosh!).
+   */
+  function updateWashTool({ toolKey = 'foam', speed = 0, intensity = 0.5, panX = 0 }) {
+    if (!enabled || !ensureContext()) return;
+    const now = ctx.currentTime;
+    lastMoveTime = performance.now();
+    active = true;
+
+    const vNorm = Math.min(1.0, Math.pow(Math.max(0, speed) / 5.0, 0.65));
+
+    if (toolKey === 'foam') {
+      // Pressurized bubbly soap spray hiss + delicate fizzy crackle
+      mainBandpass.frequency.setTargetAtTime(2550 + vNorm * 620, now, 0.03);
+      mainBandpass.Q.setTargetAtTime(0.75, now, 0.04);
+      bodyLowpass.frequency.setTargetAtTime(620, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.24 + vNorm * 0.12, now, 0.03);
+      bodyGain.gain.setTargetAtTime(0.09, now, 0.04);
+      motorGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      tickOsc.frequency.setTargetAtTime(52 + vNorm * 24, now, 0.04);
+      tickDepth.gain.setTargetAtTime(0.045, now, 0.04);
+    } else if (toolKey === 'scrub') {
+      // Wet soapy rotary brush slosh + gentle cozy 74Hz motor purr
+      mainBandpass.frequency.setTargetAtTime(760 + vNorm * 420 + intensity * 260, now, 0.03);
+      mainBandpass.Q.setTargetAtTime(1.15, now, 0.04);
+      bodyLowpass.frequency.setTargetAtTime(340 + vNorm * 140, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.22 + vNorm * 0.16, now, 0.03);
+      bodyGain.gain.setTargetAtTime(0.22 + vNorm * 0.10, now, 0.03);
+      motorOsc.frequency.setTargetAtTime(68 + vNorm * 14, now, 0.04);
+      motorGain.gain.setTargetAtTime(0.055, now, 0.04);
+      tickOsc.frequency.setTargetAtTime(19 + vNorm * 12, now, 0.04);
+      tickDepth.gain.setTargetAtTime(0.075, now, 0.04);
+    } else if (toolKey === 'squeegee') {
+      // Iconic satisfying wet rubber squeegee water-wave push ("shhh-glushh")!
+      const waveBoost = Math.min(1.0, intensity * 2.5);
+      mainBandpass.frequency.setTargetAtTime(580 + vNorm * 580 + waveBoost * 420, now, 0.03);
+      mainBandpass.Q.setTargetAtTime(1.45, now, 0.04);
+      bodyLowpass.frequency.setTargetAtTime(420 + waveBoost * 240, now, 0.03);
+      mainGain.gain.setTargetAtTime(Math.max(0.0001, vNorm * (0.24 + waveBoost * 0.22)), now, 0.025);
+      bodyGain.gain.setTargetAtTime(Math.max(0.0001, vNorm * (0.20 + waveBoost * 0.18)), now, 0.03);
+      motorGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      tickOsc.frequency.setTargetAtTime(14 + waveBoost * 16, now, 0.04);
+      tickDepth.gain.setTargetAtTime(vNorm * waveBoost * 0.06, now, 0.04);
+    } else if (toolKey === 'rinse') {
+      // Crisp bright high-pressure water fan spray!
+      mainBandpass.frequency.setTargetAtTime(3100 + vNorm * 750, now, 0.025);
+      mainBandpass.Q.setTargetAtTime(0.62, now, 0.04);
+      bodyLowpass.frequency.setTargetAtTime(860, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.30 + vNorm * 0.12, now, 0.025);
+      bodyGain.gain.setTargetAtTime(0.14, now, 0.03);
+      motorGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      tickOsc.frequency.setTargetAtTime(64, now, 0.04);
+      tickDepth.gain.setTargetAtTime(0.032, now, 0.04);
+    } else if (toolKey === 'dryer') {
+      // Cozy warm spa blow-dryer rushing airflow!
+      mainBandpass.frequency.setTargetAtTime(640 + vNorm * 220, now, 0.04);
+      mainBandpass.Q.setTargetAtTime(0.85, now, 0.05);
+      bodyLowpass.frequency.setTargetAtTime(460, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.18 + vNorm * 0.06, now, 0.04);
+      bodyGain.gain.setTargetAtTime(0.28, now, 0.04);
+      motorOsc.frequency.setTargetAtTime(148 + vNorm * 10, now, 0.05);
+      motorGain.gain.setTargetAtTime(0.024, now, 0.05);
+      tickDepth.gain.setTargetAtTime(0.0, now, 0.04);
+    }
 
     if (panner) {
       panner.pan.setTargetAtTime(Math.max(-0.68, Math.min(0.68, panX * 0.65)), now, 0.04);
@@ -186,21 +266,19 @@ export function createAsmrAudioEngine() {
     const now = ctx.currentTime;
     mainGain.gain.setTargetAtTime(0.0001, now, 0.055);
     bodyGain.gain.setTargetAtTime(0.0001, now, 0.065);
+    motorGain.gain.setTargetAtTime(0.0001, now, 0.05);
     tickDepth.gain.setTargetAtTime(0.0, now, 0.04);
   }
 
-  /**
-   * Call gently from requestAnimationFrame so pausing the hand mid-drag fades out cleanly!
-   */
   function tickIdle() {
     if (!active) return;
-    if (performance.now() - lastMoveTime > 75) {
+    if (performance.now() - lastMoveTime > 95) {
       stopStroke();
     }
   }
 
   /**
-   * Lush binaural sweep sound for "一键顺毛" or playful soft ruffle for "揉乱毛流".
+   * Lush binaural sweep sound for upward/downward comb pass or scruffle.
    */
   function playSweepSfx(kind = 'smooth-up', matType = 0) {
     if (!enabled || !ensureContext()) return;
@@ -256,13 +334,38 @@ export function createAsmrAudioEngine() {
     src.stop(now + dur + 0.02);
   }
 
+  /**
+   * Gentle cozy kalimba/chime arpeggio when a carpet reaches sparkling 100% clean!
+   */
+  function playCleanChime() {
+    if (!enabled || !ensureContext()) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.085;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(t);
+      osc.stop(t + 0.58);
+    });
+  }
+
   return {
     ensureContext,
     setEnabled,
     isEnabled,
     updateStroke,
+    updateWashTool,
     stopStroke,
     tickIdle,
-    playSweepSfx
+    playSweepSfx,
+    playCleanChime
   };
 }
