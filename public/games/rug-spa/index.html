@@ -1049,6 +1049,12 @@
     import * as THREE from '../../vendor/three.module.min.js';
     import { DETAIL_SPECS, OVERLOCK_SPEC, resolveRugCatalog } from './rug-catalog.js';
     import { forgeCustomRug } from './custom-rug-forge.js';
+    import {
+      encodeImageForStorage,
+      saveCustomRugRecord,
+      deleteCustomRugRecord,
+      loadAllCustomRugRecords
+    } from './custom-rug-store.js';
 
     // =========================================================
     // 1. DATA-DRIVEN MATERIAL PRESETS & RUG CATALOG
@@ -3087,10 +3093,29 @@
     async function saveForgeDrawer() {
       if (!forgeState.img) return;
       clearTimeout(livePreviewTimer);
-      await applyLiveForge(collectCurrentForgeParams(), { animatePop: false, markDraft: false });
+      const params = collectCurrentForgeParams();
+      await applyLiveForge(params, { animatePop: false, markDraft: false });
       const savedIdx = forgeState.targetIndex;
       if (savedIdx !== null && RUGS[savedIdx]) {
-        RUGS[savedIdx].isDraft = false;
+        const rug = RUGS[savedIdx];
+        rug.isDraft = false;
+        // Persist cleanly into browser IndexedDB so custom rugs survive page reloads!
+        const imageDataUrl = encodeImageForStorage(params.img, params.shape);
+        await saveCustomRugRecord({
+          id: rug.id,
+          name: params.name,
+          preset: params.preset,
+          shape: params.shape,
+          thicknessMult: params.thicknessMult,
+          bindingMult: params.bindingMult,
+          reliefStrMult: params.reliefStrMult,
+          hasGoldMask: params.hasGoldMask,
+          hasFringe: params.hasFringe,
+          organicWave: params.organicWave,
+          bgTolerance: params.bgTolerance,
+          imageDataUrl,
+          createdAt: rug.createdAt || Date.now()
+        });
       }
       hideForgeDrawer();
       forgeState.targetIndex = null;
@@ -3127,6 +3152,7 @@
         disposeBundleTextures(rugCache.get(rug.id));
         rugCache.delete(rug.id);
       }
+      deleteCustomRugRecord(rug.id).catch(() => {});
 
       const wasActive = (idx === activeRugIndex);
       RUGS.splice(idx, 1);
@@ -3381,7 +3407,49 @@
         ensureRugAssets(RUGS[i]).catch(() => {});
       }
 
+      // Restore user's locally saved custom rugs from IndexedDB seamlessly in the background!
+      restoreSavedCustomRugs().catch(err => console.warn('[CustomRugStore] Restore failed:', err));
+
       animate();
+    }
+
+    async function restoreSavedCustomRugs() {
+      const records = await loadAllCustomRugRecords();
+      if (!records.length) return;
+      for (const rec of records) {
+        const m = /^custom_(\d+)$/.exec(rec.id || '');
+        if (m) customRugSeq = Math.max(customRugSeq, Number(m[1]) + 1);
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = rec.imageDataUrl;
+        }).catch(() => null);
+        if (!img) continue;
+
+        const { rugConfig, assetBundle } = forgeCustomRug({
+          img,
+          id: rec.id,
+          name: rec.name,
+          preset: rec.preset || 'tufted',
+          shape: rec.shape || 'rect',
+          thicknessMult: rec.thicknessMult ?? 1.0,
+          bindingMult: rec.bindingMult ?? 1.0,
+          reliefStrMult: rec.reliefStrMult ?? 1.0,
+          hasGoldMask: Boolean(rec.hasGoldMask),
+          hasFringe: Boolean(rec.hasFringe),
+          organicWave: rec.organicWave !== false,
+          bgTolerance: rec.bgTolerance ?? 36,
+          THREE,
+          maxAniso,
+          getRoundedContactTex,
+          makeShapedContactShadowTex
+        });
+        rugConfig.createdAt = rec.createdAt || Date.now();
+        rugCache.set(rugConfig.id, assetBundle);
+        RUGS.push(rugConfig);
+      }
+      buildRugDock();
     }
 
     boot().catch(err => {
