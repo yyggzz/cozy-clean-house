@@ -454,8 +454,11 @@ function extractDieCutInBrowser(canvas, bgTol = 36, erodePx = 2) {
   return { albedoCanvas: outAlbedo, alphaF, contourUVs: uvs, fgPct, hasRealAlpha };
 }
 
-/** Synthesize macro normal, carved height, gold mask, and smart velvet sheen tint from working Canvas. */
-function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
+/**
+ * Synthesize macro normal, deep sculpted color-block height, warm carved-trench AO,
+ * optional metallic gold mask, and smart velvet sheen tint from working Canvas.
+ */
+function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask, textileAmt = 1.0) {
   const w = workCanvas.width;
   const h = workCanvas.height;
   const data = workCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
@@ -465,24 +468,31 @@ function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
   const gF = new Float32Array(n);
   const bF = new Float32Array(n);
   const lum = new Float32Array(n);
+  const satArr = new Float32Array(n);
 
   let domR = 0, domG = 0, domB = 0, domW = 0;
+  let meanSat = 0, meanLum = 0, fgCnt = 0;
   for (let i = 0; i < n; i++) {
     const r = data[i * 4] / 255;
     const gr = data[i * 4 + 1] / 255;
     const b = data[i * 4 + 2] / 255;
     rF[i] = r; gF[i] = gr; bF[i] = b;
-    lum[i] = 0.299 * r + 0.587 * gr + 0.114 * b;
+    const l = 0.299 * r + 0.587 * gr + 0.114 * b;
+    const sat = Math.max(r, gr, b) - Math.min(r, gr, b);
+    lum[i] = l;
+    satArr[i] = sat;
     if (!alphaF || alphaF[i] > 0.6) {
-      const sat = Math.max(r, gr, b) - Math.min(r, gr, b);
       const wt = 0.25 + sat * 1.5;
       domR += r * wt; domG += gr * wt; domB += b * wt; domW += wt;
+      meanSat += sat; meanLum += l; fgCnt++;
     }
   }
-  // Auto-harmonized velvet/wool sheen tint lifted cleanly from dominant rug color
   domR /= Math.max(1e-5, domW);
   domG /= Math.max(1e-5, domW);
   domB /= Math.max(1e-5, domW);
+  meanSat /= Math.max(1, fgCnt);
+  meanLum /= Math.max(1, fgCnt);
+
   const autoSheenHex = (() => {
     if (preset === 'velvet') {
       const lr = Math.min(1, domR * 1.45 + 0.28);
@@ -495,40 +505,83 @@ function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
 
   const lumMed = fastBlurFloat(lum, w, h, 2.2);
   const lumLg = fastBlurFloat(lum, w, h, 6.0);
+  const satLg = fastBlurFloat(satArr, w, h, 5.5);
 
-  let heightF = null;
-  if (preset === 'tufted' || alphaF) {
-    const rSm = fastBlurFloat(rF, w, h, 2.0);
-    const gSm = fastBlurFloat(gF, w, h, 2.0);
-    const bSm = fastBlurFloat(bF, w, h, 2.0);
-    const colorEdge = new Float32Array(n);
-    let maxE = 0.08;
+  const tx = Math.max(0, Math.min(1.5, textileAmt));
+
+  // Two-scale perceptual color-block boundary detector (detects feathers, hats, scarves, motifs cleanly!)
+  const calcColorEdge = (blurRad) => {
+    const rS = fastBlurFloat(rF, w, h, blurRad);
+    const gS = fastBlurFloat(gF, w, h, blurRad);
+    const bS = fastBlurFloat(bF, w, h, blurRad);
+    const out = new Float32Array(n);
+    let p98Ref = 0.08;
     for (let y = 1; y < h - 1; y++) {
       const row = y * w;
       for (let x = 1; x < w - 1; x++) {
         const i = row + x;
-        const drx = rSm[i + 1] - rSm[i - 1], dry = rSm[i + w] - rSm[i - w];
-        const dgx = gSm[i + 1] - gSm[i - 1], dgy = gSm[i + w] - gSm[i - w];
-        const dbx = bSm[i + 1] - bSm[i - 1], dby = bSm[i + w] - bSm[i - w];
-        const mag = Math.sqrt(drx * drx + dry * dry + dgx * dgx + dgy * dgy + dbx * dbx + dby * dby);
-        colorEdge[i] = mag;
-        if (mag > maxE) maxE = mag;
+        const drx = rS[i + 1] - rS[i - 1], dry = rS[i + w] - rS[i - w];
+        const dgx = gS[i + 1] - gS[i - 1], dgy = gS[i + w] - gS[i - w];
+        const dbx = bS[i + 1] - bS[i - 1], dby = bS[i + w] - bS[i - w];
+        // Perceptual RGB weights (human eye sensitive to green & red chroma shifts)
+        const mag = Math.sqrt(
+          2.2 * (drx * drx + dry * dry) +
+          3.8 * (dgx * dgx + dgy * dgy) +
+          2.0 * (dbx * dbx + dby * dby)
+        );
+        out[i] = mag;
+        if (mag > p98Ref) p98Ref = mag;
       }
     }
-    const normScale = 1 / Math.max(0.14, maxE * 0.45);
-    const seam = new Float32Array(n);
-    for (let i = 0; i < n; i++) seam[i] = Math.min(1, colorEdge[i] * normScale);
-    const seamSm = fastBlurFloat(seam, w, h, 1.8);
+    const inv = 1 / Math.max(0.16, p98Ref * 0.34);
+    for (let i = 0; i < n; i++) {
+      out[i] = Math.min(1.0, Math.pow(Math.min(1.0, out[i] * inv), 0.85));
+    }
+    return out;
+  };
+
+  let heightF = null;
+  let grooveSm = null;
+  const needHeight = (preset === 'tufted') || Boolean(alphaF) || tx > 0.15;
+
+  if (needHeight) {
+    const edgeMed = calcColorEdge(1.5);
+    const edgeBroad = calcColorEdge(3.8);
+    const combinedSeam = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      combinedSeam[i] = Math.min(1.0, edgeMed[i] * 0.68 + edgeBroad[i] * 0.56);
+    }
+    grooveSm = fastBlurFloat(combinedSeam, w, h, preset === 'tufted' ? 2.1 : 1.5);
 
     heightF = new Float32Array(n);
     if (preset === 'tufted') {
+      // Scale carving depth smoothly with textileAmt:
+      // tx=0.0 -> gentle passthrough (0.72..0.98) for real carpet photos
+      // tx=1.0 -> deep hand-sheared V-grooves (0.44..1.00) + plush foreground subject cushioning!
+      const grooveDepth = 0.16 + 0.30 * tx;
+      const subjBoost = 0.08 * tx;
       for (let i = 0; i < n; i++) {
-        const darkRecess = Math.max(0, Math.min(1, (0.32 - lumMed[i]) / 0.32)) * 0.08;
-        heightF[i] = Math.max(0.52, Math.min(0.99, 0.86 + 0.12 * lumMed[i] - 0.16 * seamSm[i] - darkRecess));
+        const darkRecess = Math.max(0, Math.min(1, (0.30 - lumMed[i]) / 0.30)) * (0.07 + 0.06 * tx);
+        // Slightly pillow richer/higher-contrast subject regions over flat neutral backgrounds
+        const subjectLift = Math.max(0, Math.min(1, (satLg[i] - meanSat * 0.65) * 1.8 + Math.abs(lumLg[i] - meanLum) * 0.65)) * subjBoost;
+        const val = 0.88 + 0.09 * lumMed[i] + subjectLift - grooveDepth * grooveSm[i] - darkRecess;
+        heightF[i] = Math.max(0.32, Math.min(1.0, val));
       }
-      heightF = fastBlurFloat(heightF, w, h, 1.4);
+      heightF = fastBlurFloat(heightF, w, h, 1.5);
+    } else if (preset === 'velvet') {
+      // Subtle embossed silk motif borders when converting flat 2D art to luxury silk velvet
+      const emboss = 0.14 * tx;
+      for (let i = 0; i < n; i++) {
+        heightF[i] = Math.max(0.74, Math.min(1.0, 0.96 - emboss * grooveSm[i] + 0.04 * lumMed[i]));
+      }
+      heightF = fastBlurFloat(heightF, w, h, 1.5);
     } else {
-      heightF.fill(0.95);
+      // Persian weave: crisp low-profile hand-knotted motif relief
+      const emboss = 0.11 * tx;
+      for (let i = 0; i < n; i++) {
+        heightF[i] = Math.max(0.78, Math.min(1.0, 0.96 - emboss * grooveSm[i] + 0.04 * lumMed[i]));
+      }
+      heightF = fastBlurFloat(heightF, w, h, 1.2);
     }
 
     if (alphaF) {
@@ -565,17 +618,17 @@ function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
 
   let nxA, nyA, nxB, nyB, wA, wB;
   if (preset === 'tufted') {
-    [nxA, nyA] = sobel(lum, 2.2);
-    [nxB, nyB] = sobel(heightF, 5.0);
-    wA = 0.45; wB = 0.55;
+    [nxA, nyA] = sobel(lum, 2.2 + 1.2 * tx);
+    [nxB, nyB] = sobel(heightF, 5.2 + 6.4 * tx);
+    wA = 0.34; wB = 0.66;
   } else if (preset === 'velvet') {
-    [nxA, nyA] = sobel(lum, 1.1);
-    [nxB, nyB] = sobel(lumLg, 1.6);
-    wA = 0.55; wB = 0.45;
+    [nxA, nyA] = sobel(lum, 1.1 + 0.6 * tx);
+    [nxB, nyB] = sobel(heightF || lumLg, heightF ? (2.4 + 2.8 * tx) : 1.6);
+    wA = 0.45; wB = 0.55;
   } else {
-    [nxA, nyA] = sobel(lum, 2.6);
-    [nxB, nyB] = sobel(lumMed, 1.8);
-    wA = 0.65; wB = 0.35;
+    [nxA, nyA] = sobel(lum, 2.6 + 1.0 * tx);
+    [nxB, nyB] = sobel(heightF || lumMed, heightF ? (2.2 + 3.0 * tx) : 1.8);
+    wA = 0.55; wB = 0.45;
   }
 
   const normalCanvas = document.createElement('canvas');
@@ -593,6 +646,42 @@ function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
     nd[i * 4 + 3] = 255;
   }
   ng.putImageData(nImg, 0, 0);
+
+  // Build subtle warm carved-trench AO + organic macro wool density shading overlay (multiplied cleanly onto albedo!)
+  let trenchAoCanvas = null;
+  if (grooveSm && tx > 0.05) {
+    trenchAoCanvas = document.createElement('canvas');
+    trenchAoCanvas.width = w; trenchAoCanvas.height = h;
+    const ag = trenchAoCanvas.getContext('2d');
+    const aImg = ag.createImageData(w, h);
+    const ad = aImg.data;
+    const trenchStr = (preset === 'tufted' ? 0.27 : (preset === 'velvet' ? 0.11 : 0.13)) * tx;
+    const macroWaveStr = (preset === 'tufted' ? 0.036 : (preset === 'velvet' ? 0.045 : 0.028)) * Math.min(1.2, tx);
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const ny = y / h;
+      for (let x = 0; x < w; x++) {
+        const i = row + x;
+        const nx = x / w;
+        // Very gentle organic pile-direction shading breaks up flat digital solid-fill backgrounds
+        const pileBreath = (
+          Math.sin(nx * 19.0 + ny * 11.0) * 0.55 +
+          Math.cos(nx * 31.0 - ny * 23.0) * 0.45
+        ) * macroWaveStr;
+        const ao = Math.max(0.58, Math.min(1.04, 1.0 - grooveSm[i] * trenchStr + pileBreath));
+        // Slight warm multi-bounce wool tint inside shadows so crevices stay rich instead of muddy gray
+        const rV = Math.round(Math.min(1, ao * (1.0 + (1.0 - ao) * 0.14)) * 255);
+        const gV = Math.round(Math.min(1, ao * (1.0 + (1.0 - ao) * 0.06)) * 255);
+        const bV = Math.round(Math.min(1, ao * (1.0 - (1.0 - ao) * 0.05)) * 255);
+        ad[i * 4] = rV;
+        ad[i * 4 + 1] = gV;
+        ad[i * 4 + 2] = bV;
+        ad[i * 4 + 3] = 255;
+      }
+    }
+    ag.putImageData(aImg, 0, 0);
+  }
 
   // Height canvas
   let heightCanvas = null;
@@ -651,7 +740,7 @@ function synthesizePbrMaps(workCanvas, preset, alphaF, enableGoldMask) {
     gg.putImageData(gImg, 0, 0);
   }
 
-  return { normalCanvas, heightCanvas, goldCanvas, goldPct, autoSheenHex };
+  return { normalCanvas, heightCanvas, trenchAoCanvas, goldCanvas, goldPct, autoSheenHex };
 }
 
 function makeCanvasTexture(canvas, THREE, isColor, maxAniso) {
@@ -675,6 +764,7 @@ export function forgeCustomRug({
   thicknessMult = 1.0,
   bindingMult = 1.0,
   reliefStrMult = 1.0,
+  textileAmt = 1.0,
   hasGoldMask = false,
   hasFringe = false,
   organicWave = true,
@@ -777,14 +867,12 @@ export function forgeCustomRug({
     const hiCanvas = document.createElement('canvas');
     hiCanvas.width = rawCanvas.width; hiCanvas.height = rawCanvas.height;
     const hg = hiCanvas.getContext('2d');
-    // Draw color-bled background first, then sharp original masked cleanly inside
     hg.drawImage(dc.albedoCanvas, 0, 0, hiCanvas.width, hiCanvas.height);
     const maskCanvas = document.createElement('canvas');
     maskCanvas.width = hiCanvas.width; maskCanvas.height = hiCanvas.height;
     const mg = maskCanvas.getContext('2d');
     mg.drawImage(rawCanvas, 0, 0);
     mg.globalCompositeOperation = 'destination-in';
-    // Build RGBA alpha mask for destination-in
     const aMask = document.createElement('canvas');
     aMask.width = workW; aMask.height = workH;
     const amg = aMask.getContext('2d');
@@ -797,13 +885,25 @@ export function forgeCustomRug({
     hg.drawImage(maskCanvas, 0, 0);
     finalAlbedoCanvas = hiCanvas;
 
-    // Also update workCanvas with bled albedo for clean normal/height synthesis
     workCanvas.getContext('2d').drawImage(dc.albedoCanvas, 0, 0);
   }
 
-  // 3. Synthesize PBR normal / height / gold mask
-  const { normalCanvas, heightCanvas, goldCanvas, goldPct, autoSheenHex } =
-    synthesizePbrMaps(workCanvas, preset, alphaF, hasGoldMask);
+  // 3. Synthesize PBR normal / deep carved height / carved-trench AO / gold mask
+  const { normalCanvas, heightCanvas, trenchAoCanvas, goldCanvas, goldPct, autoSheenHex } =
+    synthesizePbrMaps(workCanvas, preset, alphaF, hasGoldMask, textileAmt);
+
+  // Multiply warm hand-sheared V-groove AO & organic pile variation onto albedo (keeps 100% crisp hi-res art!)
+  if (trenchAoCanvas) {
+    const bakedCanvas = document.createElement('canvas');
+    bakedCanvas.width = finalAlbedoCanvas.width;
+    bakedCanvas.height = finalAlbedoCanvas.height;
+    const bg = bakedCanvas.getContext('2d');
+    bg.drawImage(finalAlbedoCanvas, 0, 0);
+    bg.globalCompositeOperation = 'multiply';
+    bg.drawImage(trenchAoCanvas, 0, 0, bakedCanvas.width, bakedCanvas.height);
+    bg.globalCompositeOperation = 'source-over';
+    finalAlbedoCanvas = bakedCanvas;
+  }
 
   // 4. Create Three.js Textures
   const albedoTex = makeCanvasTexture(finalAlbedoCanvas, THREE, true, maxAniso);
@@ -820,7 +920,7 @@ export function forgeCustomRug({
     Number((depth * merged.detailDensity).toFixed(2))
   ];
 
-  // Thumbnail dataURL for bottom dock button
+  // Thumbnail dataURL for left sidebar card
   const thumbCanvas = document.createElement('canvas');
   thumbCanvas.width = 128; thumbCanvas.height = 96;
   const tg = thumbCanvas.getContext('2d');
@@ -828,7 +928,6 @@ export function forgeCustomRug({
     tg.clearRect(0, 0, 128, 96);
     const fit = Math.min(120 / finalAlbedoCanvas.width, 88 / finalAlbedoCanvas.height);
     const dw = finalAlbedoCanvas.width * fit, dh = finalAlbedoCanvas.height * fit;
-    // Mask thumbnail cleanly with alpha
     const tmp = document.createElement('canvas');
     tmp.width = Math.max(1, Math.round(dw)); tmp.height = Math.max(1, Math.round(dh));
     const tmg = tmp.getContext('2d');
@@ -860,10 +959,11 @@ export function forgeCustomRug({
     short: (name || `定制${presetLabel}`).slice(0, 6),
     preset,
     materialTag: tagParts.join(' · '),
-    desc: `自定义实时生成：${presetLabel}物理材质管线 · 厚度 ${Math.round(thicknessMult * 100)}% · 锁边 ${Math.round(bindingMult * 100)}%${hasGoldMask ? ` · 自动识别金线 ${goldPct.toFixed(1)}%` : ''}${isShaped ? ` · 异形主体 ${fgPct.toFixed(0)}%` : ''}${hasFringe ? ' · 两侧棉线流苏' : ''}。`,
+    desc: `自定义实时生成：${presetLabel}管线 · 织物化 ${Math.round(textileAmt * 100)}% · 厚度 ${Math.round(thicknessMult * 100)}%${hasGoldMask ? ` · 金线 ${goldPct.toFixed(1)}%` : ''}${isShaped ? ` · 异形主体 ${fgPct.toFixed(0)}%` : ''}${hasFringe ? ' · 棉线流苏' : ''}。`,
     pipeline: merged.pipeline,
     matType: merged.matType,
-    albedo: thumbDataUrl, // used for dock thumbnail <img>
+    albedo: thumbDataUrl,
+    thumb: thumbDataUrl,
     isCustom: true,
     width,
     depth,
@@ -876,9 +976,10 @@ export function forgeCustomRug({
     bindingOrganic: organicWave ? merged.bindingOrganic : 0,
     stitchBump,
     detailRepeat,
+    textileAmt,
     pomScale: Number((merged.pomScale * reliefStrMult).toFixed(5)),
     detailNormalStr: Number((merged.detailNormalStr * reliefStrMult).toFixed(3)),
-    macroNormalStr: Number((merged.macroNormalStr * reliefStrMult).toFixed(3)),
+    macroNormalStr: Number((merged.macroNormalStr * reliefStrMult * (1.0 + textileAmt * 0.25)).toFixed(3)),
     detailAoStr: merged.detailAoStr,
     sheen: merged.sheen,
     sheenColor: new THREE.Color(autoSheenHex),
@@ -892,7 +993,7 @@ export function forgeCustomRug({
           Number((depth * 0.38).toFixed(3))
         ],
     customParams: {
-      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult,
+      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult, textileAmt,
       hasGoldMask, hasFringe, organicWave, bgTolerance
     }
   };
