@@ -2743,7 +2743,7 @@
         card.dataset.rugIndex = String(idx);
         card.className = `rug-card-btn${idx === activeRugIndex ? ' active' : ''}`;
         card.innerHTML = `
-          <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.albedo}" alt="${r.name}" />
+          <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.thumb || r.albedo}" alt="${r.name}" />
           <div>
             <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}</div>
             <div class="rug-btn-tag">${r.materialTag}</div>

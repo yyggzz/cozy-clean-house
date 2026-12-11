@@ -610,8 +610,23 @@ def main():
         generated.append(f'{args.id}_height.webp')
 
     if alpha_f is not None:
-        Image.fromarray(np.clip(alpha_f * 255, 0, 255).astype(np.uint8), mode='L').save(f'{base}_alpha.webp', quality=92)
+        alpha_u8 = np.clip(alpha_f * 255, 0, 255).astype(np.uint8)
+        Image.fromarray(alpha_u8, mode='L').save(f'{base}_alpha.webp', quality=92)
         generated.append(f'{args.id}_alpha.webp')
+        # Also save a crisp cropped transparent RGBA thumbnail for sidebar UI (no color-bleed backdrop!)
+        ys, xs = np.nonzero(alpha_u8 > 25)
+        if len(ys) > 0:
+            y0, y1 = int(ys.min()), int(ys.max())
+            x0, x1 = int(xs.min()), int(xs.max())
+            pad = int(max(x1 - x0, y1 - y0) * 0.05)
+            x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
+            x1, y1 = min(rgb_u8.shape[1], x1 + pad), min(rgb_u8.shape[0], y1 + pad)
+            rgba_crop = Image.merge('RGBA', (*Image.fromarray(rgb_u8).split(), Image.fromarray(alpha_u8, mode='L'))).crop((x0, y0, x1, y1))
+            rgba_crop.thumbnail((160, 160), Image.Resampling.LANCZOS)
+            thumb = Image.new('RGBA', (160, 160), (0, 0, 0, 0))
+            thumb.paste(rgba_crop, ((160 - rgba_crop.width) // 2, (160 - rgba_crop.height) // 2), rgba_crop)
+            thumb.save(f'{base}_thumb.webp', quality=90)
+            generated.append(f'{args.id}_thumb.webp')
 
     if contour_uvs is not None:
         with open(f'{base}_contour.json', 'w') as f:

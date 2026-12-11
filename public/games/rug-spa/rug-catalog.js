@@ -231,6 +231,7 @@ export function resolveRugCatalog(THREE) {
       pipeline: merged.pipeline,
       matType: merged.matType,
       albedo: `${assetBase}_albedo.webp`,
+      thumb: isShaped ? `${assetBase}_thumb.webp` : `${assetBase}_albedo.webp`,
       normal: `${assetBase}_normal.webp`,
       height: entry.hasHeight ? `${assetBase}_height.webp` : null,
       alpha: isShaped ? `${assetBase}_alpha.webp` : null,
