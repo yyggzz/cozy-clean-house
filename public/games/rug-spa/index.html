@@ -899,6 +899,12 @@
         <button class="mini-btn" data-light="warm" type="button">🌙 暖夜</button>
       </div>
 
+      <div class="control-group" role="group" aria-label="地面材质">
+        <button class="mini-btn active" data-floor="terrazzo" type="button">🪨 水磨石</button>
+        <button class="mini-btn" data-floor="oak" type="button">🪵 原木地板</button>
+        <button class="mini-btn" data-floor="slate" type="button">🏛️ 深岩板砖</button>
+      </div>
+
       <div class="slider-panel">
         <div class="slider-row">
           <div class="slider-label">
@@ -1209,6 +1215,54 @@
       }
     };
 
+    const FLOOR_KEY = 'cozy_clean_floor';
+    const FLOOR_PRESETS = {
+      terrazzo: {
+        name: '日式水磨石',
+        albedo: '../../assets/textures/floor_albedo.webp',
+        normal: '../../assets/textures/floor_normal.webp',
+        repeat: 5.2,
+        color: 0xf4f2ed,
+        metalness: 0.05,
+        normalScale: 0.85,
+        roughBase: 0.52,
+        lumRef: 0.78,
+        groutLum: 0.66,
+        showDrain: true,
+        fog: { morning: 0xcfcac0, studio: 0xd4d8de, warm: 0x1e1c1a }
+      },
+      oak: {
+        name: '北欧白橡木',
+        albedo: '../../assets/textures/floor_oak_albedo.webp',
+        normal: '../../assets/textures/floor_oak_normal.webp',
+        repeat: 6.0,
+        color: 0xf7f1e8,
+        metalness: 0.03,
+        normalScale: 0.72,
+        roughBase: 0.54,
+        lumRef: 0.68,
+        groutLum: 0.50,
+        showDrain: false,
+        fog: { morning: 0xcbbba4, studio: 0xcfc8be, warm: 0x221b15 }
+      },
+      slate: {
+        name: '深岩板砖',
+        albedo: '../../assets/textures/floor_slate_albedo.webp',
+        normal: '../../assets/textures/floor_slate_normal.webp',
+        repeat: 4.5,
+        color: 0xe2e4e6,
+        metalness: 0.08,
+        normalScale: 1.05,
+        roughBase: 0.46,
+        lumRef: 0.34,
+        groutLum: 0.24,
+        showDrain: true,
+        fog: { morning: 0x464849, studio: 0x52565a, warm: 0x161719 }
+      }
+    };
+
+    const savedFloor = localStorage.getItem(FLOOR_KEY);
+    let currentFloorPreset = FLOOR_PRESETS[savedFloor] ? savedFloor : 'terrazzo';
     let currentLightPreset = 'morning';
     let sunAngleDeg = 38;
     let reliefMult = 1.0;
@@ -1224,8 +1278,10 @@
 
     function updateLighting() {
       const p = LIGHT_PRESETS[currentLightPreset];
-      scene.background.setHex(p.bg);
-      scene.fog.color.setHex(p.bg);
+      const fp = FLOOR_PRESETS[currentFloorPreset] || FLOOR_PRESETS.terrazzo;
+      const horizonBg = fp.fog?.[currentLightPreset] ?? p.bg;
+      scene.background.setHex(horizonBg);
+      scene.fog.color.setHex(horizonBg);
       keyLight.color.copy(p.keyColor);
       keyLight.intensity = p.keyInt;
       hemiLight.intensity = p.hemiInt;
@@ -1260,7 +1316,7 @@
     updateLighting();
 
     // =========================================================
-    // 4. ARCHITECTURAL HONED TERRAZZO FLOOR & DRAIN
+    // 4. ARCHITECTURAL STUDIO FLOOR PRESETS & WASH-BAY DRAIN
     // =========================================================
     const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     const texLoader = new THREE.TextureLoader();
@@ -1288,8 +1344,8 @@
       });
     }
 
-    // Build a procedural satin-stone roughness & micro-variation map so terrazzo tiles catch soft light & sheen!
-    function buildFloorRoughnessTex(albedoImg) {
+    // Build a procedural satin roughness & micro-variation map calibrated per floor material!
+    function buildFloorRoughnessTex(albedoImg, preset) {
       const S = 512;
       const c = document.createElement('canvas');
       c.width = S; c.height = S;
@@ -1297,17 +1353,20 @@
       g.drawImage(albedoImg, 0, 0, S, S);
       const id = g.getImageData(0, 0, S, S);
       const d = id.data;
+      const roughBase = preset?.roughBase ?? 0.52;
+      const lumRef = preset?.lumRef ?? 0.78;
+      const groutLum = preset?.groutLum ?? 0.66;
+      const rep = preset?.repeat ?? 5.2;
       for (let y = 0; y < S; y++) {
         for (let x = 0; x < S; x++) {
           const i = (y * S + x) * 4;
           const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
-          // Organic cloudy satin stone polish variation (some spots slightly glossier like damp honed stone!)
+          // Organic cloudy satin polish variation so grazing light reveals authentic floor sheen
           const wave = Math.sin(x * 0.025 + y * 0.018) * 0.08 + Math.cos(x * 0.042 - y * 0.031) * 0.06;
-          // Darker grout grooves -> matte rough (0.95); terrazzo stone face -> refined satin (0.42..0.64)
-          const isGrout = lum < 0.66 ? 1.0 : 0.0;
+          const isGrout = lum < groutLum ? 1.0 : 0.0;
           const rough = isGrout > 0.5
-            ? 0.96
-            : Math.max(0.34, Math.min(0.74, 0.52 + wave + (0.78 - lum) * 0.45));
+            ? 0.95
+            : Math.max(0.32, Math.min(0.76, roughBase + wave + (lumRef - lum) * 0.45));
           const v = Math.round(rough * 255);
           d[i] = d[i + 1] = d[i + 2] = v;
           d[i + 3] = 255;
@@ -1317,7 +1376,7 @@
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(5.2, 5.2);
+      tex.repeat.set(rep, rep);
       tex.anisotropy = maxAniso;
       tex.needsUpdate = true;
       return tex;
@@ -1355,7 +1414,48 @@
       g.position.set(3.25, 0, 2.05);
       return g;
     }
-    scene.add(buildFloorDrain());
+    const floorDrain = buildFloorDrain();
+    scene.add(floorDrain);
+
+    const floorCache = new Map();
+    let floorApplySeq = 0;
+    async function applyFloorPreset(key, persist = true) {
+      const preset = FLOOR_PRESETS[key] || FLOOR_PRESETS.terrazzo;
+      const resolvedKey = FLOOR_PRESETS[key] ? key : 'terrazzo';
+      const seq = ++floorApplySeq;
+      currentFloorPreset = resolvedKey;
+      document.querySelectorAll('[data-floor]').forEach(b => {
+        b.classList.toggle('active', b.dataset.floor === resolvedKey);
+      });
+      if (persist) {
+        try { localStorage.setItem(FLOOR_KEY, resolvedKey); } catch (_) {}
+      }
+
+      let bundle = floorCache.get(resolvedKey);
+      if (!bundle) {
+        const [albedo, normal] = await Promise.all([
+          loadTex(preset.albedo, true, true),
+          loadTex(preset.normal, false, true)
+        ]);
+        albedo.repeat.set(preset.repeat, preset.repeat);
+        normal.repeat.set(preset.repeat, preset.repeat);
+        const roughness = buildFloorRoughnessTex(albedo.image, preset);
+        bundle = { albedo, normal, roughness };
+        floorCache.set(resolvedKey, bundle);
+      }
+      if (seq !== floorApplySeq) return;
+
+      floorMat.map = bundle.albedo;
+      floorMat.normalMap = bundle.normal;
+      floorMat.roughnessMap = bundle.roughness;
+      floorMat.color.setHex(preset.color);
+      floorMat.metalness = preset.metalness;
+      floorMat.normalScale.set(preset.normalScale, preset.normalScale);
+      floorMat.needsUpdate = true;
+
+      floorDrain.visible = Boolean(preset.showDrain);
+      updateLighting();
+    }
 
     // =========================================================
     // 5. MULTI-MATERIAL 3D CARPET SHADER
@@ -3367,6 +3467,12 @@
       });
     });
 
+    document.querySelectorAll('[data-floor]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyFloorPreset(btn.dataset.floor).catch(err => console.warn('[Floor] Switch failed:', err));
+      });
+    });
+
     document.getElementById('sunAngleSlider').addEventListener('input', e => {
       sunAngleDeg = Number(e.target.value);
       document.getElementById('sunVal').textContent = `${sunAngleDeg}°`;
@@ -3441,17 +3547,10 @@
       buildRugDock();
       const loaderSub = document.getElementById('loaderSub');
 
-      const [floorAlbedo, floorNormal] = await Promise.all([
-        loadTex('../../assets/textures/floor_albedo.webp', true, true),
-        loadTex('../../assets/textures/floor_normal.webp', false, true),
+      await Promise.all([
+        applyFloorPreset(currentFloorPreset, false),
         loadDetailMaps()
       ]);
-      floorAlbedo.repeat.set(5.2, 5.2);
-      floorNormal.repeat.set(5.2, 5.2);
-      floorMat.map = floorAlbedo;
-      floorMat.normalMap = floorNormal;
-      floorMat.roughnessMap = buildFloorRoughnessTex(floorAlbedo.image);
-      floorMat.needsUpdate = true;
       loaderSub.textContent = '55%';
 
       await showRug(0);
