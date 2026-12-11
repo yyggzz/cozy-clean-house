@@ -114,37 +114,83 @@
       cursor: grabbing;
     }
 
-    .rug-info-float {
+    .left-rail {
       position: absolute;
       top: 14px;
       left: 14px;
-      z-index: 10;
-      max-width: 330px;
-      padding: 11px 14px;
+      bottom: 14px;
+      width: 248px;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.2s ease;
+    }
+
+    body.rail-collapsed .left-rail {
+      transform: translateX(-270px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.forge-open .left-rail,
+    body.forge-open .rail-reopen-btn {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .rail-reopen-btn {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 13;
+      padding: 7px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body.rail-collapsed .rail-reopen-btn {
+      display: inline-flex;
+    }
+
+    .rug-info-float {
+      padding: 10px 12px;
       border-radius: 13px;
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
       backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       box-shadow: var(--shadow-md);
-      pointer-events: none;
+      pointer-events: auto;
+      flex-shrink: 0;
     }
 
     .rug-info-top {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .rug-info-name {
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 800;
     }
 
     .rug-mat-pill {
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
@@ -152,8 +198,8 @@
 
     .rug-info-desc {
       margin: 4px 0 0;
-      font-size: 12px;
-      line-height: 1.48;
+      font-size: 11.5px;
+      line-height: 1.44;
       color: var(--text-muted);
     }
 
@@ -239,62 +285,81 @@
       margin: 0;
     }
 
-    .bottom-dock {
-      position: absolute;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 12;
-      max-width: calc(100% - 24px);
+    .rug-rail-box {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 8px;
+      min-height: 0;
+      max-height: 100%;
+      border-radius: 15px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      pointer-events: auto;
+      overflow: hidden;
     }
 
-    .gesture-hint {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: rgba(18, 22, 26, 0.74);
-      color: #f8fafc;
-      backdrop-filter: blur(6px);
-      pointer-events: none;
-      white-space: nowrap;
+    .rug-rail-head {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rail-collapse-btn {
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rail-collapse-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
     }
 
     .rug-dock {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 9px;
-      border-radius: 16px;
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-lg);
-      overflow-x: auto;
-      max-width: 100%;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px;
+      overflow-y: auto;
+      min-height: 0;
     }
 
     .rug-card-btn {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 10px 5px 5px;
-      border-radius: 11px;
+      padding: 5px 8px 5px 5px;
+      border-radius: 10px;
       border: 1.5px solid transparent;
       background: var(--surface-subtle);
       cursor: pointer;
       transition: all 0.16s ease;
       flex-shrink: 0;
       text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .rug-card-btn > div:nth-child(2) {
+      min-width: 0;
+      flex: 1;
     }
 
     .rug-card-btn:hover {
       border-color: var(--border-strong);
-      transform: translateY(-1px);
+      transform: translateX(1px);
     }
 
     .rug-card-btn.active {
@@ -303,8 +368,8 @@
     }
 
     .rug-thumb {
-      width: 44px;
-      height: 32px;
+      width: 42px;
+      height: 30px;
       border-radius: 7px;
       object-fit: cover;
       background: #e5e2db;
@@ -317,17 +382,23 @@
     }
 
     .rug-btn-title {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       line-height: 1.2;
       color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rug-btn-tag {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
       line-height: 1.2;
       margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rug-card-btn.add-custom {
@@ -341,12 +412,12 @@
     }
 
     .rug-add-icon {
-      width: 44px;
-      height: 32px;
+      width: 42px;
+      height: 30px;
       border-radius: 7px;
       display: grid;
       place-items: center;
-      font-size: 18px;
+      font-size: 17px;
       background: color-mix(in srgb, var(--accent) 16%, transparent);
       color: var(--accent);
       flex-shrink: 0;
@@ -356,12 +427,13 @@
       display: flex;
       align-items: center;
       gap: 3px;
-      margin-left: 4px;
+      margin-left: 2px;
+      flex-shrink: 0;
     }
 
     .rug-mini-act {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -429,18 +501,13 @@
       background: rgba(229, 72, 77, 0.18);
     }
 
-    body.forge-open .rug-info-float {
-      opacity: 0;
-      pointer-events: none;
-    }
-
     /* Non-blocking Floating Live-3D-Preview Custom Rug Drawer */
     .forge-drawer {
       position: absolute;
       top: 14px;
       left: 14px;
-      bottom: 98px;
-      width: 348px;
+      bottom: 14px;
+      width: 344px;
       max-width: calc(100vw - 28px);
       z-index: 40;
       border-radius: 18px;
@@ -738,11 +805,10 @@
 
     @media (max-width: 720px) {
       .hide-xs { display: none; }
-      .rug-info-float { max-width: 230px; padding: 8px 10px; top: 10px; left: 10px; }
+      .left-rail { width: 205px; top: 10px; left: 10px; bottom: 10px; }
       .rug-info-desc { display: none; }
       .studio-controls { top: 10px; right: 10px; }
       .slider-panel { width: 175px; padding: 8px 10px; }
-      .gesture-hint { font-size: 11px; }
       .forge-drawer {
         top: auto;
         left: 10px;
@@ -792,19 +858,31 @@
       <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
     </div>
 
-    <div class="rug-info-float">
-      <div class="rug-info-top">
-        <span id="infoName" class="rug-info-name">治愈橘猫簇绒毯</span>
-        <span id="infoMat" class="rug-mat-pill">簇绒管线 · 立体厚垫</span>
+    <button id="railReopenBtn" class="rail-reopen-btn" type="button">▶ 🧶 地毯库</button>
+
+    <aside class="left-rail" aria-label="地毯信息与列表">
+      <div class="rug-info-float">
+        <div class="rug-info-top">
+          <span id="infoName" class="rug-info-name">治愈橘猫簇绒毯</span>
+          <span id="infoMat" class="rug-mat-pill">簇绒管线 · 立体厚垫</span>
+        </div>
+        <p id="infoDesc" class="rug-info-desc">
+          真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。
+        </p>
+        <div id="customInfoActions" class="custom-info-actions">
+          <button id="editCustomBtn" class="edit-custom-btn" type="button">✏️ 重新编辑</button>
+          <button id="deleteCustomBtn" class="delete-custom-btn" type="button">🗑️ 删除</button>
+        </div>
       </div>
-      <p id="infoDesc" class="rug-info-desc">
-        真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。
-      </p>
-      <div id="customInfoActions" class="custom-info-actions">
-        <button id="editCustomBtn" class="edit-custom-btn" type="button">✏️ 重新编辑</button>
-        <button id="deleteCustomBtn" class="delete-custom-btn" type="button">🗑️ 删除</button>
+
+      <div class="rug-rail-box">
+        <div class="rug-rail-head">
+          <span>🧶 选择地毯</span>
+          <button id="railCollapseBtn" class="rail-collapse-btn" type="button" title="收起左侧列表，全屏欣赏地毯">◀ 收起</button>
+        </div>
+        <div class="rug-dock" id="rugDock"></div>
       </div>
-    </div>
+    </aside>
 
     <div class="studio-controls">
       <div class="control-group" role="group" aria-label="相机视角">
@@ -964,11 +1042,6 @@
         </div>
       </div>
     </aside>
-
-    <div class="bottom-dock">
-      <div class="gesture-hint">🎨 点「自定义地毯」上传图片实时 3D 预览调参，支持随时重新编辑或删除！</div>
-      <div class="rug-dock" id="rugDock"></div>
-    </div>
   </div>
 
   <script type="module">
@@ -2950,9 +3023,16 @@
       if (savedIdx !== null && RUGS[savedIdx]) {
         updateInfoUI(RUGS[savedIdx], savedIdx);
         const dock = document.getElementById('rugDock');
-        dock.scrollTo({ left: dock.scrollWidth, behavior: 'smooth' });
+        dock.scrollTo({ top: dock.scrollHeight, behavior: 'smooth' });
       }
     }
+
+    document.getElementById('railCollapseBtn').onclick = () => {
+      document.body.classList.add('rail-collapsed');
+    };
+    document.getElementById('railReopenBtn').onclick = () => {
+      document.body.classList.remove('rail-collapsed');
+    };
 
     async function deleteCustomRug(idx) {
       const rug = RUGS[idx];
