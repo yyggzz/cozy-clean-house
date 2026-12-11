@@ -352,11 +352,55 @@
       flex-shrink: 0;
     }
 
-    .edit-custom-btn {
-      margin-top: 7px;
+    .rug-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 4px;
+    }
+
+    .rug-mini-act {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.14s ease;
+    }
+
+    .rug-mini-act:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .rug-mini-act.danger:hover {
+      border-color: #e5484d;
+      color: #e5484d;
+      background: rgba(229, 72, 77, 0.12);
+    }
+
+    .custom-info-actions {
+      margin-top: 8px;
       display: none;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
+    }
+
+    .custom-info-actions.visible {
+      display: flex;
+    }
+
+    .edit-custom-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 4px 10px;
       border-radius: 8px;
       border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -367,83 +411,113 @@
       cursor: pointer;
     }
 
-    .edit-custom-btn.visible {
+    .delete-custom-btn {
       display: inline-flex;
-    }
-
-    /* Custom Rug Atelier Modal */
-    .forge-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(15, 18, 22, 0.56);
-      backdrop-filter: blur(8px);
-      display: none;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(229, 72, 77, 0.35);
+      background: rgba(229, 72, 77, 0.10);
+      color: #e5484d;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .forge-backdrop.open {
-      display: flex;
+    .delete-custom-btn:hover {
+      background: rgba(229, 72, 77, 0.18);
     }
 
-    .forge-modal {
-      width: min(780px, 100%);
-      max-height: min(90vh, 760px);
-      overflow-y: auto;
-      border-radius: 20px;
-      background: var(--surface);
+    body.forge-open .rug-info-float {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Non-blocking Floating Live-3D-Preview Custom Rug Drawer */
+    .forge-drawer {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      bottom: 98px;
+      width: 348px;
+      max-width: calc(100vw - 28px);
+      z-index: 40;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 93%, transparent);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.28);
       color: var(--text);
       display: flex;
       flex-direction: column;
+      opacity: 0;
+      transform: translateX(-18px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+
+    .forge-drawer.open {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
     }
 
     .forge-header {
-      padding: 15px 20px;
+      padding: 13px 15px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .forge-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 14.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .forge-live-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #16a34a;
     }
 
     .forge-sub {
       margin: 2px 0 0;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
+      line-height: 1.35;
     }
 
     .forge-body {
-      padding: 18px 20px;
-      display: grid;
-      grid-template-columns: 270px 1fr;
-      gap: 18px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      flex: 1;
     }
 
     .dropzone {
       border: 2px dashed var(--border-strong);
-      border-radius: 14px;
+      border-radius: 12px;
       background: var(--surface-subtle);
-      min-height: 230px;
-      padding: 14px;
+      min-height: 108px;
+      padding: 10px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 8px;
+      gap: 10px;
       cursor: pointer;
       transition: all 0.18s ease;
       position: relative;
@@ -455,13 +529,20 @@
       background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface-subtle));
     }
 
+    .dropzone.has-image {
+      min-height: 76px;
+      justify-content: flex-start;
+      text-align: left;
+    }
+
     .dropzone img.preview-img {
-      max-width: 100%;
-      max-height: 195px;
-      border-radius: 10px;
-      object-fit: contain;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+      width: 64px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
       display: none;
+      flex-shrink: 0;
     }
 
     .dropzone.has-image img.preview-img {
@@ -475,17 +556,17 @@
     .dropzone-hint {
       font-size: 11px;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .forge-field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .forge-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text);
       display: flex;
@@ -495,12 +576,12 @@
 
     .forge-input {
       width: 100%;
-      padding: 8px 11px;
-      border-radius: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
       border: 1px solid var(--border-strong);
       background: var(--surface-subtle);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       box-sizing: border-box;
     }
@@ -508,12 +589,12 @@
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 6px;
     }
 
     .choice-card {
-      padding: 9px 8px;
-      border-radius: 11px;
+      padding: 7px 7px;
+      border-radius: 10px;
       border: 1.5px solid var(--border);
       background: var(--surface-subtle);
       color: var(--text);
@@ -535,32 +616,32 @@
     }
 
     .choice-title {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
     }
 
     .choice-desc {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--text-muted);
-      line-height: 1.3;
+      line-height: 1.25;
     }
 
     .shape-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
     }
 
     .forge-sliders {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px 14px;
+      gap: 8px 12px;
     }
 
     .forge-slider-item {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
     .forge-slider-item input[type="range"] {
@@ -572,18 +653,18 @@
     .toggle-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .toggle-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 10px;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-subtle);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
@@ -595,26 +676,34 @@
     }
 
     .forge-footer {
-      padding: 13px 20px;
+      padding: 11px 15px;
       border-top: 1px solid var(--border);
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .forge-status {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .forge-footer-btns {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .btn-primary {
-      padding: 9px 18px;
-      border-radius: 11px;
+      padding: 7px 14px;
+      border-radius: 10px;
       border: none;
       background: var(--accent);
       color: var(--accent-fg);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.12s ease, opacity 0.15s ease;
@@ -649,12 +738,19 @@
 
     @media (max-width: 720px) {
       .hide-xs { display: none; }
-      .rug-info-float { max-width: 220px; padding: 8px 10px; top: 10px; left: 10px; }
+      .rug-info-float { max-width: 230px; padding: 8px 10px; top: 10px; left: 10px; }
       .rug-info-desc { display: none; }
       .studio-controls { top: 10px; right: 10px; }
       .slider-panel { width: 175px; padding: 8px 10px; }
       .gesture-hint { font-size: 11px; }
-      .forge-body { grid-template-columns: 1fr; }
+      .forge-drawer {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        max-height: 54vh;
+      }
       .forge-sliders { grid-template-columns: 1fr; }
     }
   </style>
@@ -704,7 +800,10 @@
       <p id="infoDesc" class="rug-info-desc">
         真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。
       </p>
-      <button id="editCustomBtn" class="edit-custom-btn" type="button">🎛️ 调整此毯材质与厚度</button>
+      <div id="customInfoActions" class="custom-info-actions">
+        <button id="editCustomBtn" class="edit-custom-btn" type="button">✏️ 重新编辑</button>
+        <button id="deleteCustomBtn" class="delete-custom-btn" type="button">🗑️ 删除</button>
+      </div>
     </div>
 
     <div class="studio-controls">
@@ -739,136 +838,136 @@
       </div>
     </div>
 
-    <div class="bottom-dock">
-      <div class="gesture-hint">🎨 点「自定义地毯」上传任意平面图，自由挑选材质、毛绒厚度、异形抠图、金线与流苏！</div>
-      <div class="rug-dock" id="rugDock"></div>
-    </div>
-  </div>
-
-  <!-- Custom 3D Rug Forge Modal -->
-  <div class="forge-backdrop" id="customRugModal" role="dialog" aria-modal="true" aria-labelledby="forgeModalTitle">
-    <div class="forge-modal">
+    <!-- Non-blocking Floating Custom 3D Rug Studio Drawer (Live 3D Preview right on the stage!) -->
+    <aside class="forge-drawer" id="customRugDrawer" aria-label="自定义 3D 地毯实时预览工坊">
       <div class="forge-header">
         <div>
-          <h2 class="forge-title" id="forgeModalTitle">🎨 自定义 3D 地毯工坊</h2>
-          <p class="forge-sub">上传任意平面图 / 贴纸 / 宠物照（纯浏览器本地计算，实时生成真 3D 锁边与 PBR 材质）</p>
+          <h2 class="forge-title" id="forgeModalTitle">
+            <span>🎨 定制地毯工坊</span>
+            <span class="forge-live-badge">实时 3D 预览</span>
+          </h2>
+          <p class="forge-sub">传图即上台！调参同时可拖动右侧 3D 视角或点「锁边特写」</p>
         </div>
-        <button id="closeForgeBtn" class="btn" type="button" style="padding:5px 10px;font-size:13px">✕</button>
+        <button id="closeForgeBtn" class="btn" type="button" style="padding:4px 9px;font-size:12.5px">✕</button>
       </div>
 
       <div class="forge-body">
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div id="forgeDropzone" class="dropzone" tabindex="0">
-            <input id="forgeFileInput" type="file" accept="image/*" style="display:none" />
-            <img id="forgePreviewImg" class="preview-img" alt="上传预览" />
-            <div class="dropzone-empty">
-              <div style="font-size:32px;margin-bottom:4px">🖼️</div>
-              <div style="font-size:13px;font-weight:700">点击上传、拖拽图片，或 Ctrl+V 粘贴</div>
-              <div class="dropzone-hint" style="margin-top:4px">支持 JPG / PNG / WebP<br/>透明底 PNG 或纯色背景均可自动异形抠图</div>
-            </div>
-            <div id="forgeFileMeta" class="dropzone-hint" style="display:none"></div>
+        <div id="forgeDropzone" class="dropzone" tabindex="0">
+          <input id="forgeFileInput" type="file" accept="image/*" style="display:none" />
+          <img id="forgePreviewImg" class="preview-img" alt="上传预览" />
+          <div class="dropzone-empty">
+            <div style="font-size:26px;margin-bottom:2px">🖼️</div>
+            <div style="font-size:12.5px;font-weight:700">点击、拖拽图片，或 Ctrl+V 粘贴</div>
+            <div class="dropzone-hint">支持 JPG / PNG / WebP · 传完立即生成 3D 实时预览</div>
           </div>
+          <div id="forgeFileMeta" class="dropzone-hint" style="display:none"></div>
+        </div>
 
-          <div class="forge-field">
-            <label class="forge-label" for="forgeNameInput">地毯名称</label>
-            <input id="forgeNameInput" class="forge-input" type="text" maxlength="20" placeholder="例如：我的莫奈睡莲毯" />
+        <div class="forge-field">
+          <label class="forge-label" for="forgeNameInput">地毯名称</label>
+          <input id="forgeNameInput" class="forge-input" type="text" maxlength="20" placeholder="例如：我的莫奈睡莲毯" />
+        </div>
+
+        <div class="forge-field">
+          <span class="forge-label">1. 底层材质管线（点击立即切换预览）</span>
+          <div class="preset-grid" id="forgePresetGrid">
+            <button class="choice-card active" type="button" data-forge-preset="tufted">
+              <span class="choice-title">🧶 簇绒厚垫</span>
+              <span class="choice-desc">羊毛粒 · 粗锁边</span>
+            </button>
+            <button class="choice-card" type="button" data-forge-preset="velvet">
+              <span class="choice-title">✨ 真丝丝绒</span>
+              <span class="choice-desc">丝绒光 · 细滚边</span>
+            </button>
+            <button class="choice-card" type="button" data-forge-preset="persian">
+              <span class="choice-title">🕌 波斯织毯</span>
+              <span class="choice-desc">经纬结 · 配流苏</span>
+            </button>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:13px">
-          <div class="forge-field">
-            <span class="forge-label">1. 选择底层材质管线</span>
-            <div class="preset-grid" id="forgePresetGrid">
-              <button class="choice-card active" type="button" data-forge-preset="tufted">
-                <span class="choice-title">🧶 簇绒厚垫</span>
-                <span class="choice-desc">软糯羊毛粒 · 剪花凹槽 · 粗斜绞锁边</span>
-              </button>
-              <button class="choice-card" type="button" data-forge-preset="velvet">
-                <span class="choice-title">✨ 真丝丝绒</span>
-                <span class="choice-desc">顺滑天鹅绒光泽 · 细缎滚边 · 可选金线</span>
-              </button>
-              <button class="choice-card" type="button" data-forge-preset="persian">
-                <span class="choice-title">🕌 波斯织毯</span>
-                <span class="choice-desc">紧实经纬织结 · 纤细包边 · 可选流苏</span>
-              </button>
+        <div class="forge-field">
+          <span class="forge-label">2. 外形剪裁</span>
+          <div class="shape-row" id="forgeShapeRow">
+            <button class="choice-card active" type="button" data-forge-shape="rect">
+              <span class="choice-title">▭ 圆角矩形</span>
+              <span class="choice-desc">自动裁白边保比例</span>
+            </button>
+            <button class="choice-card" type="button" data-forge-shape="diecut">
+              <span class="choice-title">✂️ 智能异形抠图</span>
+              <span class="choice-desc">自动绕边 3D 锁边</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="forge-sliders">
+          <div class="forge-slider-item">
+            <div class="forge-label">
+              <span>🧶 毛绒厚度</span>
+              <span id="forgeThickVal" class="tabular">100%</span>
             </div>
+            <input id="forgeThickSlider" type="range" min="35" max="180" value="100" />
           </div>
 
-          <div class="forge-field">
-            <span class="forge-label">2. 外形与边缘剪裁</span>
-            <div class="shape-row" id="forgeShapeRow">
-              <button class="choice-card active" type="button" data-forge-shape="rect">
-                <span class="choice-title">▭ 经典圆角矩形</span>
-                <span class="choice-desc">自动裁掉纯白/黑影棚边，保留原图比例</span>
-              </button>
-              <button class="choice-card" type="button" data-forge-shape="diecut">
-                <span class="choice-title">✂️ 智能异形抠图</span>
-                <span class="choice-desc">自动提轮廓 + 绕边扫掠 3D 异形锁边</span>
-              </button>
+          <div class="forge-slider-item">
+            <div class="forge-label">
+              <span>🪡 锁边粗细</span>
+              <span id="forgeBindVal" class="tabular">100%</span>
             </div>
+            <input id="forgeBindSlider" type="range" min="50" max="155" value="100" />
           </div>
 
-          <div class="forge-sliders">
-            <div class="forge-slider-item">
-              <div class="forge-label">
-                <span>🧶 毛绒厚度</span>
-                <span id="forgeThickVal" class="tabular">100%</span>
-              </div>
-              <input id="forgeThickSlider" type="range" min="35" max="180" value="100" />
+          <div class="forge-slider-item">
+            <div class="forge-label">
+              <span>⛰️ 织纹立体度</span>
+              <span id="forgeReliefVal" class="tabular">100%</span>
             </div>
-
-            <div class="forge-slider-item">
-              <div class="forge-label">
-                <span>🪡 3D 锁边粗细</span>
-                <span id="forgeBindVal" class="tabular">100%</span>
-              </div>
-              <input id="forgeBindSlider" type="range" min="50" max="155" value="100" />
-            </div>
-
-            <div class="forge-slider-item">
-              <div class="forge-label">
-                <span>⛰️ 剪花/织纹立体度</span>
-                <span id="forgeReliefVal" class="tabular">100%</span>
-              </div>
-              <input id="forgeReliefSlider" type="range" min="45" max="165" value="100" />
-            </div>
-
-            <div class="forge-slider-item" id="forgeBgTolWrap" style="display:none">
-              <div class="forge-label">
-                <span>✂️ 异形抠图容差</span>
-                <span id="forgeBgTolVal" class="tabular">36</span>
-              </div>
-              <input id="forgeBgTolSlider" type="range" min="14" max="72" value="36" />
-            </div>
+            <input id="forgeReliefSlider" type="range" min="45" max="165" value="100" />
           </div>
 
-          <div class="forge-field">
-            <span class="forge-label">3. 特色工艺开关</span>
-            <div class="toggle-list">
-              <label class="toggle-chip">
-                <input id="forgeGoldChk" type="checkbox" />
-                <span>✨ 金属金线反光</span>
-              </label>
-              <label class="toggle-chip" id="forgeFringeWrap">
-                <input id="forgeFringeChk" type="checkbox" />
-                <span>🪢 两侧棉线流苏</span>
-              </label>
-              <label class="toggle-chip">
-                <input id="forgeOrganicChk" type="checkbox" checked />
-                <span>🌊 手工边自然微起伏</span>
-              </label>
+          <div class="forge-slider-item" id="forgeBgTolWrap" style="display:none">
+            <div class="forge-label">
+              <span>✂️ 抠图容差</span>
+              <span id="forgeBgTolVal" class="tabular">36</span>
             </div>
+            <input id="forgeBgTolSlider" type="range" min="14" max="72" value="36" />
+          </div>
+        </div>
+
+        <div class="forge-field">
+          <span class="forge-label">3. 特色工艺</span>
+          <div class="toggle-list">
+            <label class="toggle-chip">
+              <input id="forgeGoldChk" type="checkbox" />
+              <span>✨ 金属金线</span>
+            </label>
+            <label class="toggle-chip" id="forgeFringeWrap">
+              <input id="forgeFringeChk" type="checkbox" />
+              <span>🪢 两侧流苏</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="forgeOrganicChk" type="checkbox" checked />
+              <span>🌊 自然微起伏</span>
+            </label>
           </div>
         </div>
       </div>
 
       <div class="forge-footer">
-        <div id="forgeStatus" class="forge-status">请先上传一张平面图开始定制</div>
-        <div style="display:flex;gap:8px">
-          <button id="cancelForgeBtn" class="btn" type="button" style="padding:8px 14px;font-size:12.5px">取消</button>
-          <button id="generateForgeBtn" class="btn-primary" type="button" disabled>✨ 生成 3D 地毯</button>
+        <div id="forgeStatus" class="forge-status">上传图片后，右侧 3D 舞台会随每次调参实时刷新</div>
+        <div class="forge-footer-btns">
+          <button id="deleteForgeBtn" class="delete-custom-btn" type="button" style="display:none;padding:6px 10px">🗑️ 删除此毯</button>
+          <div style="display:flex;gap:6px;margin-left:auto">
+            <button id="cancelForgeBtn" class="btn" type="button" style="padding:7px 12px;font-size:12px">取消</button>
+            <button id="saveForgeBtn" class="btn-primary" type="button" disabled>✅ 保存入库</button>
+          </div>
         </div>
       </div>
+    </aside>
+
+    <div class="bottom-dock">
+      <div class="gesture-hint">🎨 点「自定义地毯」上传图片实时 3D 预览调参，支持随时重新编辑或删除！</div>
+      <div class="rug-dock" id="rugDock"></div>
     </div>
   </div>
 
@@ -2163,8 +2262,26 @@
       activeContactMesh.position.z = -L.z * shift;
     }
 
-    async function showRug(index) {
+    function clearRugRoot() {
+      while (rugRoot.children.length > 0) {
+        const obj = rugRoot.children[0];
+        rugRoot.remove(obj);
+        obj.traverse(child => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material && child.material !== backingMaterial) {
+            // Preserve shared cached fringe materials (they use map from fringeMatPromise)
+            if (!child.userData?.sharedMaterial && child.material.dispose) {
+              child.material.dispose();
+            }
+          }
+        });
+      }
+    }
+
+    async function showRug(index, opts = {}) {
+      const animatePop = opts.animatePop !== false;
       const rug = RUGS[index];
+      if (!rug) return;
       activeRugIndex = index;
       activeRugThickness = rug.thickness;
       updateInfoUI(rug, index);
@@ -2172,9 +2289,7 @@
       const assets = await ensureRugAssets(rug);
       const detail = detailCache[rug.pipeline];
 
-      while (rugRoot.children.length > 0) {
-        rugRoot.remove(rugRoot.children[0]);
-      }
+      clearRugRoot();
 
       // Build unified organic 3D perimeter contour shared across Backing + 3D Binding Collar + Top Pile
       const contour = buildRugContour(rug, assets.contourUVs);
@@ -2355,6 +2470,7 @@
 
       if (rug.hasFringe) {
         const fringes = await createFringesGroup(rug.width, rug.depth);
+        fringes.traverse(c => { c.userData.sharedMaterial = true; });
         rugRoot.add(fringes);
       }
 
@@ -2366,7 +2482,12 @@
         camState.targetLookZ = rug.edgeLookAt[2];
       }
 
-      rugPopAnim = 0;
+      if (animatePop) {
+        rugPopAnim = 0;
+      } else {
+        rugPopAnim = 1;
+        rugRoot.scale.set(1, 1, 1);
+      }
     }
 
     // =========================================================
@@ -2456,7 +2577,7 @@
       document.getElementById('infoName').textContent = rug.name;
       document.getElementById('infoMat').textContent = rug.materialTag;
       document.getElementById('infoDesc').textContent = rug.desc;
-      document.getElementById('editCustomBtn').classList.toggle('visible', Boolean(rug.isCustom));
+      document.getElementById('customInfoActions').classList.toggle('visible', Boolean(rug.isCustom));
       document.querySelectorAll('.rug-card-btn[data-rug-index]').forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.rugIndex) === idx);
       });
@@ -2466,19 +2587,58 @@
       const dock = document.getElementById('rugDock');
       dock.innerHTML = '';
       RUGS.forEach((r, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.rugIndex = String(idx);
-        btn.className = `rug-card-btn${idx === activeRugIndex ? ' active' : ''}`;
-        btn.innerHTML = `
+        const card = document.createElement('div');
+        card.role = 'button';
+        card.tabIndex = 0;
+        card.dataset.rugIndex = String(idx);
+        card.className = `rug-card-btn${idx === activeRugIndex ? ' active' : ''}`;
+        card.innerHTML = `
           <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.albedo}" alt="${r.name}" />
           <div>
-            <div class="rug-btn-title">${r.short}</div>
+            <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}</div>
             <div class="rug-btn-tag">${r.materialTag}</div>
           </div>
         `;
-        btn.onclick = () => showRug(idx);
-        dock.appendChild(btn);
+        card.onclick = async () => {
+          if (forgeDrawer.classList.contains('open') && idx !== forgeState.targetIndex) {
+            await cancelForgeDrawer({ restorePrev: false });
+          }
+          if (idx < RUGS.length) showRug(idx);
+        };
+        card.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
+        };
+
+        if (r.isCustom && !r.isDraft) {
+          const acts = document.createElement('div');
+          acts.className = 'rug-card-actions';
+
+          const editMini = document.createElement('button');
+          editMini.type = 'button';
+          editMini.className = 'rug-mini-act';
+          editMini.title = '重新编辑材质与厚度';
+          editMini.textContent = '✏️';
+          editMini.onclick = (e) => {
+            e.stopPropagation();
+            openForgeDrawer(idx);
+          };
+
+          const delMini = document.createElement('button');
+          delMini.type = 'button';
+          delMini.className = 'rug-mini-act danger';
+          delMini.title = '删除此自定义地毯';
+          delMini.textContent = '🗑️';
+          delMini.onclick = (e) => {
+            e.stopPropagation();
+            deleteCustomRug(idx);
+          };
+
+          acts.appendChild(editMini);
+          acts.appendChild(delMini);
+          card.appendChild(acts);
+        }
+
+        dock.appendChild(card);
       });
 
       const addBtn = document.createElement('button');
@@ -2488,17 +2648,20 @@
         <div class="rug-add-icon">＋</div>
         <div>
           <div class="rug-btn-title">自定义地毯</div>
-          <div class="rug-btn-tag">上传任意平面图</div>
+          <div class="rug-btn-tag">上传实时预览</div>
         </div>
       `;
-      addBtn.onclick = () => openForgeModal(null);
+      addBtn.onclick = () => openForgeDrawer(null);
       dock.appendChild(addBtn);
     }
 
     // =========================================================
-    // 9B. CUSTOM 3D RUG FORGE CONTROLLER
+    // 9B. LIVE 3D PREVIEW CUSTOM RUG FORGE CONTROLLER
+    //     - Non-blocking left drawer: 3D canvas stays 100% live!
+    //     - Instant debounced re-forge on every material/slider change
+    //     - Full Create / Re-Edit / Delete / Cancel-Revert lifecycle
     // =========================================================
-    const forgeModal = document.getElementById('customRugModal');
+    const forgeDrawer = document.getElementById('customRugDrawer');
     const forgeDropzone = document.getElementById('forgeDropzone');
     const forgeFileInput = document.getElementById('forgeFileInput');
     const forgePreviewImg = document.getElementById('forgePreviewImg');
@@ -2514,15 +2677,47 @@
     const forgeFringeWrap = document.getElementById('forgeFringeWrap');
     const forgeOrganicChk = document.getElementById('forgeOrganicChk');
     const forgeStatus = document.getElementById('forgeStatus');
-    const generateForgeBtn = document.getElementById('generateForgeBtn');
+    const saveForgeBtn = document.getElementById('saveForgeBtn');
+    const deleteForgeBtn = document.getElementById('deleteForgeBtn');
 
     let customRugSeq = 1;
+    let livePreviewTimer = null;
     const forgeState = {
-      editingIndex: null,
+      mode: 'create',        // 'create' | 'edit'
+      previousRugIndex: 0,   // restored on cancel in create mode
+      targetIndex: null,     // index in RUGS currently previewing live
+      originalSnapshot: null,// saved customParams snapshot for revert on cancel in edit mode
+      dirty: false,
       img: null,
       preset: 'tufted',
       shape: 'rect'
     };
+
+    function disposeBundleTextures(bundle) {
+      if (!bundle || !bundle.isCustomBundle) return;
+      ['albedo', 'normal', 'alpha', 'height', 'goldMask'].forEach(k => {
+        if (bundle[k]?.dispose) bundle[k].dispose();
+      });
+      if (bundle.alpha && bundle.contactShadow?.dispose) {
+        bundle.contactShadow.dispose();
+      }
+    }
+
+    function collectCurrentForgeParams() {
+      return {
+        img: forgeState.img,
+        name: forgeNameInput.value.trim() || `定制地毯 #${customRugSeq}`,
+        preset: forgeState.preset,
+        shape: forgeState.shape,
+        thicknessMult: Number(forgeThickSlider.value) / 100,
+        bindingMult: Number(forgeBindSlider.value) / 100,
+        reliefStrMult: Number(forgeReliefSlider.value) / 100,
+        hasGoldMask: forgeGoldChk.checked,
+        hasFringe: forgeFringeChk.checked,
+        organicWave: forgeOrganicChk.checked,
+        bgTolerance: Number(forgeBgTolSlider.value)
+      };
+    }
 
     function syncForgeUI() {
       document.querySelectorAll('[data-forge-preset]').forEach(b => {
@@ -2542,22 +2737,93 @@
       document.getElementById('forgeReliefVal').textContent = `${forgeReliefSlider.value}%`;
       document.getElementById('forgeBgTolVal').textContent = `${forgeBgTolSlider.value}`;
 
-      generateForgeBtn.disabled = !forgeState.img;
-      generateForgeBtn.textContent = forgeState.editingIndex !== null ? '✨ 更新 3D 地毯' : '✨ 生成 3D 地毯';
+      saveForgeBtn.disabled = !forgeState.img;
+      saveForgeBtn.textContent = forgeState.mode === 'edit' ? '✅ 保存修改' : '✅ 保存入库';
+      deleteForgeBtn.style.display = forgeState.mode === 'edit' ? 'inline-flex' : 'none';
     }
 
-    function setForgeImage(img, fileLabel = '') {
+    async function applyLiveForge(params, { animatePop = false, markDraft = false } = {}) {
+      if (!params?.img) return;
+      const t0 = performance.now();
+
+      let rugId;
+      let idx = forgeState.targetIndex;
+      if (idx !== null && RUGS[idx]) {
+        rugId = RUGS[idx].id;
+      } else {
+        rugId = `custom_${customRugSeq++}`;
+      }
+
+      const { rugConfig, assetBundle, stats } = forgeCustomRug({
+        ...params,
+        id: rugId,
+        THREE,
+        maxAniso,
+        getRoundedContactTex,
+        makeShapedContactShadowTex
+      });
+      rugConfig.isDraft = Boolean(markDraft);
+
+      if (rugCache.has(rugId)) {
+        disposeBundleTextures(rugCache.get(rugId));
+      }
+      rugCache.set(rugId, assetBundle);
+
+      if (idx !== null && RUGS[idx]) {
+        RUGS[idx] = rugConfig;
+      } else {
+        RUGS.push(rugConfig);
+        idx = RUGS.length - 1;
+        forgeState.targetIndex = idx;
+      }
+
+      buildRugDock();
+      await showRug(idx, { animatePop });
+
+      const ms = Math.round(performance.now() - t0);
+      const extras = [];
+      if (params.hasGoldMask) extras.push(`金线 ${stats.goldPct.toFixed(1)}%`);
+      if (params.shape === 'diecut') extras.push(`主体 ${stats.fgPct.toFixed(0)}%`);
+      forgeStatus.textContent = `✨ 实时 3D 预览已更新 (${ms}ms${extras.length ? ' · ' + extras.join(' · ') : ''})，可直接拖转右侧视角或点「锁边特写」`;
+    }
+
+    function scheduleLivePreview(delayMs = 110) {
+      if (!forgeState.img) return;
+      forgeState.dirty = true;
+      clearTimeout(livePreviewTimer);
+      forgeStatus.textContent = '⏳ 正在同步 3D 实时预览…';
+      livePreviewTimer = setTimeout(() => {
+        applyLiveForge(collectCurrentForgeParams(), {
+          animatePop: false,
+          markDraft: forgeState.mode === 'create'
+        }).catch(err => {
+          console.error(err);
+          forgeStatus.textContent = '预览更新失败，请尝试换图或微调抠图容差';
+        });
+      }, delayMs);
+    }
+
+    function setForgeImage(img, fileLabel = '', triggerLive = true) {
       forgeState.img = img;
       forgePreviewImg.src = img.src;
       forgeDropzone.classList.add('has-image');
       forgeFileMeta.style.display = 'block';
       forgeFileMeta.textContent = `${img.naturalWidth || img.width} × ${img.naturalHeight || img.height} px · 点击可重新换图`;
       if (!forgeNameInput.value.trim()) {
-        const clean = fileLabel.replace(/\.[^.]+$/, '').slice(0, 12);
+        const clean = fileLabel.replace(/\.[^.]+$/, '').slice(0, 14);
         forgeNameInput.value = clean || `定制地毯 #${customRugSeq}`;
       }
-      forgeStatus.textContent = '已就绪！挑选材质和毛绒厚度后点击生成';
       syncForgeUI();
+      if (triggerLive) {
+        forgeState.dirty = true;
+        applyLiveForge(collectCurrentForgeParams(), {
+          animatePop: true,
+          markDraft: forgeState.mode === 'create'
+        }).catch(err => {
+          console.error(err);
+          forgeStatus.textContent = '预览生成失败，请换一张图片试试';
+        });
+      }
     }
 
     function loadForgeFile(file) {
@@ -2568,17 +2834,27 @@
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
-        img.onload = () => setForgeImage(img, file.name || '');
+        img.onload = () => setForgeImage(img, file.name || '', true);
         img.onerror = () => { forgeStatus.textContent = '图片读取失败，请换一张试试'; };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function openForgeModal(editIndex = null) {
-      forgeState.editingIndex = editIndex;
+    async function openForgeDrawer(editIndex = null) {
+      // If already open with an unsaved draft, cleanly discard previous session first
+      if (forgeDrawer.classList.contains('open')) {
+        await cancelForgeDrawer({ restorePrev: false });
+      }
+      clearTimeout(livePreviewTimer);
+      forgeState.previousRugIndex = activeRugIndex;
+      forgeState.dirty = false;
+
       if (editIndex !== null && RUGS[editIndex]?.customParams) {
         const p = RUGS[editIndex].customParams;
+        forgeState.mode = 'edit';
+        forgeState.targetIndex = editIndex;
+        forgeState.originalSnapshot = { ...p };
         forgeState.preset = p.preset;
         forgeState.shape = p.shape;
         forgeNameInput.value = p.name;
@@ -2589,9 +2865,13 @@
         forgeGoldChk.checked = p.hasGoldMask;
         forgeFringeChk.checked = p.hasFringe;
         forgeOrganicChk.checked = p.organicWave;
-        setForgeImage(p.img, p.name);
-        forgeStatus.textContent = '正在微调当前定制地毯，修改参数后点击更新即可实时生效';
+        setForgeImage(p.img, p.name, false);
+        if (activeRugIndex !== editIndex) await showRug(editIndex);
+        forgeStatus.textContent = '已进入实时编辑模式：改动任意材质/滑块都会在右侧 3D 实时生效';
       } else {
+        forgeState.mode = 'create';
+        forgeState.targetIndex = null;
+        forgeState.originalSnapshot = null;
         forgeState.img = null;
         forgeState.preset = 'tufted';
         forgeState.shape = 'rect';
@@ -2607,30 +2887,133 @@
         forgeFringeChk.checked = false;
         forgeOrganicChk.checked = true;
         forgeFileInput.value = '';
-        forgeStatus.textContent = '请先上传一张平面图开始定制';
+        forgeStatus.textContent = '上传或粘贴平面图，右侧 3D 舞台会立即实时预览效果';
       }
+
       syncForgeUI();
-      forgeModal.classList.add('open');
+      forgeDrawer.classList.add('open');
+      document.body.classList.add('forge-open');
     }
 
-    function closeForgeModal() {
-      forgeModal.classList.remove('open');
+    function hideForgeDrawer() {
+      clearTimeout(livePreviewTimer);
+      forgeDrawer.classList.remove('open');
+      document.body.classList.remove('forge-open');
     }
 
-    document.getElementById('openForgeTopBtn').onclick = () => openForgeModal(null);
+    async function cancelForgeDrawer({ restorePrev = true } = {}) {
+      clearTimeout(livePreviewTimer);
+      const mode = forgeState.mode;
+      const tIdx = forgeState.targetIndex;
+      const prevIdx = forgeState.previousRugIndex;
+      const snap = forgeState.originalSnapshot;
+      const wasDirty = forgeState.dirty;
+
+      hideForgeDrawer();
+      forgeState.targetIndex = null;
+      forgeState.originalSnapshot = null;
+      forgeState.dirty = false;
+
+      if (mode === 'create' && tIdx !== null && RUGS[tIdx]?.isDraft) {
+        const draftId = RUGS[tIdx].id;
+        if (rugCache.has(draftId)) {
+          disposeBundleTextures(rugCache.get(draftId));
+          rugCache.delete(draftId);
+        }
+        RUGS.splice(tIdx, 1);
+        buildRugDock();
+        if (restorePrev) {
+          const safeIdx = Math.max(0, Math.min(prevIdx, RUGS.length - 1));
+          await showRug(safeIdx);
+        }
+      } else if (mode === 'edit' && wasDirty && snap && tIdx !== null && RUGS[tIdx]) {
+        // Revert edited custom rug cleanly back to its original snapshot!
+        forgeState.targetIndex = tIdx;
+        await applyLiveForge(snap, { animatePop: false, markDraft: false });
+        forgeState.targetIndex = null;
+      }
+    }
+
+    async function saveForgeDrawer() {
+      if (!forgeState.img) return;
+      clearTimeout(livePreviewTimer);
+      await applyLiveForge(collectCurrentForgeParams(), { animatePop: false, markDraft: false });
+      const savedIdx = forgeState.targetIndex;
+      if (savedIdx !== null && RUGS[savedIdx]) {
+        RUGS[savedIdx].isDraft = false;
+      }
+      hideForgeDrawer();
+      forgeState.targetIndex = null;
+      forgeState.originalSnapshot = null;
+      forgeState.dirty = false;
+      buildRugDock();
+      if (savedIdx !== null && RUGS[savedIdx]) {
+        updateInfoUI(RUGS[savedIdx], savedIdx);
+        const dock = document.getElementById('rugDock');
+        dock.scrollTo({ left: dock.scrollWidth, behavior: 'smooth' });
+      }
+    }
+
+    async function deleteCustomRug(idx) {
+      const rug = RUGS[idx];
+      if (!rug || !rug.isCustom) return;
+
+      // If deleting the rug currently open in the drawer, close drawer cleanly first
+      if (forgeDrawer.classList.contains('open') && forgeState.targetIndex === idx) {
+        hideForgeDrawer();
+        forgeState.targetIndex = null;
+        forgeState.originalSnapshot = null;
+        forgeState.dirty = false;
+      }
+
+      if (rugCache.has(rug.id)) {
+        disposeBundleTextures(rugCache.get(rug.id));
+        rugCache.delete(rug.id);
+      }
+
+      const wasActive = (idx === activeRugIndex);
+      RUGS.splice(idx, 1);
+
+      if (forgeState.targetIndex !== null && forgeState.targetIndex > idx) {
+        forgeState.targetIndex--;
+      }
+
+      const nextActive = Math.max(0, Math.min(wasActive ? idx - 1 : (activeRugIndex > idx ? activeRugIndex - 1 : activeRugIndex), RUGS.length - 1));
+      activeRugIndex = nextActive;
+      buildRugDock();
+
+      if (wasActive) {
+        await showRug(nextActive);
+      } else {
+        updateInfoUI(RUGS[nextActive], nextActive);
+      }
+    }
+
+    document.getElementById('openForgeTopBtn').onclick = () => openForgeDrawer(null);
     document.getElementById('editCustomBtn').onclick = () => {
-      if (RUGS[activeRugIndex]?.isCustom) openForgeModal(activeRugIndex);
+      if (RUGS[activeRugIndex]?.isCustom) openForgeDrawer(activeRugIndex);
     };
-    document.getElementById('closeForgeBtn').onclick = closeForgeModal;
-    document.getElementById('cancelForgeBtn').onclick = closeForgeModal;
-    forgeModal.addEventListener('click', e => { if (e.target === forgeModal) closeForgeModal(); });
+    document.getElementById('deleteCustomBtn').onclick = () => {
+      if (RUGS[activeRugIndex]?.isCustom) deleteCustomRug(activeRugIndex);
+    };
+    deleteForgeBtn.onclick = () => {
+      if (forgeState.mode === 'edit' && forgeState.targetIndex !== null) {
+        deleteCustomRug(forgeState.targetIndex);
+      }
+    };
+    document.getElementById('closeForgeBtn').onclick = () => cancelForgeDrawer({ restorePrev: true });
+    document.getElementById('cancelForgeBtn').onclick = () => cancelForgeDrawer({ restorePrev: true });
+    saveForgeBtn.onclick = saveForgeDrawer;
+
     window.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && forgeModal.classList.contains('open')) closeForgeModal();
+      if (e.key === 'Escape' && forgeDrawer.classList.contains('open')) {
+        cancelForgeDrawer({ restorePrev: true });
+      }
     });
 
-    // Clipboard paste support while modal is open!
+    // Clipboard paste support while drawer is open!
     window.addEventListener('paste', e => {
-      if (!forgeModal.classList.contains('open')) return;
+      if (!forgeDrawer.classList.contains('open')) return;
       const items = e.clipboardData?.items;
       if (!items) return;
       for (const item of items) {
@@ -2663,7 +3046,6 @@
     document.querySelectorAll('[data-forge-preset]').forEach(btn => {
       btn.addEventListener('click', () => {
         forgeState.preset = btn.dataset.forgePreset;
-        // Apply smart craft defaults for each material family
         if (forgeState.preset === 'velvet') {
           forgeGoldChk.checked = true;
           forgeFringeChk.checked = false;
@@ -2675,6 +3057,7 @@
           forgeFringeChk.checked = false;
         }
         syncForgeUI();
+        scheduleLivePreview(20);
       });
     });
 
@@ -2682,84 +3065,34 @@
       btn.addEventListener('click', () => {
         forgeState.shape = btn.dataset.forgeShape;
         syncForgeUI();
+        scheduleLivePreview(25);
       });
     });
 
     [forgeThickSlider, forgeBindSlider, forgeReliefSlider, forgeBgTolSlider].forEach(sl => {
-      sl.addEventListener('input', syncForgeUI);
+      sl.addEventListener('input', () => {
+        syncForgeUI();
+        scheduleLivePreview(120);
+      });
     });
 
-    function disposeBundleTextures(bundle) {
-      if (!bundle || !bundle.isCustomBundle) return;
-      ['albedo', 'normal', 'alpha', 'height', 'goldMask'].forEach(k => {
-        if (bundle[k]?.dispose) bundle[k].dispose();
+    [forgeGoldChk, forgeFringeChk, forgeOrganicChk].forEach(chk => {
+      chk.addEventListener('change', () => {
+        syncForgeUI();
+        scheduleLivePreview(25);
       });
-      if (bundle.alpha && bundle.contactShadow?.dispose) {
-        bundle.contactShadow.dispose();
-      }
-    }
+    });
 
-    generateForgeBtn.addEventListener('click', async () => {
-      if (!forgeState.img) return;
-      generateForgeBtn.disabled = true;
-      forgeStatus.textContent = '⏳ 正在提取 3D 轮廓与 PBR 材质贴图…';
-
-      // Yield 1 frame so status text renders immediately
-      await new Promise(r => requestAnimationFrame(r));
-
-      try {
-        const t0 = performance.now();
-        const isEdit = forgeState.editingIndex !== null;
-        const rugId = isEdit ? RUGS[forgeState.editingIndex].id : `custom_${customRugSeq++}`;
-        const rugName = forgeNameInput.value.trim() || `定制地毯 #${customRugSeq - 1}`;
-
-        const { rugConfig, assetBundle, stats } = forgeCustomRug({
-          img: forgeState.img,
-          id: rugId,
-          name: rugName,
-          preset: forgeState.preset,
-          shape: forgeState.shape,
-          thicknessMult: Number(forgeThickSlider.value) / 100,
-          bindingMult: Number(forgeBindSlider.value) / 100,
-          reliefStrMult: Number(forgeReliefSlider.value) / 100,
-          hasGoldMask: forgeGoldChk.checked,
-          hasFringe: forgeFringeChk.checked,
-          organicWave: forgeOrganicChk.checked,
-          bgTolerance: Number(forgeBgTolSlider.value),
-          THREE,
-          maxAniso,
-          getRoundedContactTex,
-          makeShapedContactShadowTex
-        });
-
-        if (rugCache.has(rugId)) {
-          disposeBundleTextures(rugCache.get(rugId));
+    forgeNameInput.addEventListener('input', () => {
+      forgeState.dirty = true;
+      if (forgeState.targetIndex !== null && RUGS[forgeState.targetIndex]) {
+        const nextName = forgeNameInput.value.trim() || RUGS[forgeState.targetIndex].name;
+        RUGS[forgeState.targetIndex].name = nextName;
+        RUGS[forgeState.targetIndex].short = nextName.slice(0, 6);
+        if (RUGS[forgeState.targetIndex].customParams) {
+          RUGS[forgeState.targetIndex].customParams.name = nextName;
         }
-        rugCache.set(rugId, assetBundle);
-
-        let targetIdx;
-        if (isEdit) {
-          RUGS[forgeState.editingIndex] = rugConfig;
-          targetIdx = forgeState.editingIndex;
-        } else {
-          RUGS.push(rugConfig);
-          targetIdx = RUGS.length - 1;
-        }
-
         buildRugDock();
-        closeForgeModal();
-        await showRug(targetIdx);
-
-        // Scroll dock smoothly to show the newly minted rug card!
-        const dock = document.getElementById('rugDock');
-        dock.scrollTo({ left: dock.scrollWidth, behavior: 'smooth' });
-
-        const ms = Math.round(performance.now() - t0);
-        console.log(`[CustomForge] Forged "${rugName}" in ${ms}ms`, stats);
-      } catch (err) {
-        console.error(err);
-        forgeStatus.textContent = '生成出错，请尝试换一张图片或调整抠图容差';
-        generateForgeBtn.disabled = false;
       }
     });
 
