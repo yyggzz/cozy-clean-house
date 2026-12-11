@@ -1856,13 +1856,13 @@
         float napStr = clamp(length(napTilt), 0.0, 1.0);
         float rakeGroove = clamp((napSample.a * 255.0 - 128.0) / 127.0, -1.0, 1.0) * edgeSafe;
 
-        // 4-tap bristle groove slope -> crisp directional sunlight glint on combed wool/persian tracks, silky-soft on velvet!
+        // 4-tap bristle groove slope -> bold sculpted tracks for comb, delicate silk grain for brush, zero for palm!
         float nt = 1.0 / max(uNapTexSize, 64.0);
         float gL = texture2D(uNapMap, vUv - vec2(nt, 0.0)).a;
         float gR = texture2D(uNapMap, vUv + vec2(nt, 0.0)).a;
         float gD = texture2D(uNapMap, vUv - vec2(0.0, nt)).a;
         float gU = texture2D(uNapMap, vUv + vec2(0.0, nt)).a;
-        float grooveGain = uMatType < 0.5 ? 1.40 : (uMatType < 1.5 ? 0.42 : 1.05);
+        float grooveGain = uMatType < 0.5 ? 1.95 : (uMatType < 1.5 ? 1.10 : 1.45);
         vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * edgeSafe;
 
         // Combed fibers lean subtly in the brushed direction (zero discontinuity!)
@@ -1896,7 +1896,7 @@
         // Built-in photographed rugs already have macro wool clusters baked in; flat 2D art blends crisp meso clusters from afar!
         float mesoBlend = mix(0.18, 0.56, farWeight) * mix(0.25, 1.0, txPresence);
         vec3 detailMapN = normalize(mix(microDetailN, mesoN, mesoBlend));
-        float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.075, 0.0, 1.0);
+        float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.12, 0.0, 1.0);
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
 
@@ -1930,16 +1930,16 @@
 
         float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe);
 
-        // Physically-grounded View- & Light-Dependent Anisotropic Nap Response (C-infinity smooth!):
-        //   +1 (顺毛 / With-Nap): looking at smooth reflective fiber shafts -> bright silky sheen!
-        //   -1 (逆毛 / Against-Nap): looking down into dark cut fiber tips -> deep rich velvety tone!
+        // Physically-grounded View- & Side-Sunlit Anisotropic Nap Response (clear contrast for BOTH up/down AND left/right!):
+        //   +1 (顺毛 / With-Nap): shafts catching window sun & view -> bright silky sheen!
+        //   -1 (逆毛 / Against-Nap): looking into shadowed cut tips -> deep rich velvety tone!
         vec2 vHoriz = normalize(vec2(V.x, V.z) + vec2(0.0001));
         vec2 hHoriz = normalize(vec2(H.x, H.z) + vec2(0.0001));
         vec2 lHoriz = normalize(vec2(L.x, L.z) + vec2(0.0001));
         float viewNap  = dot(vHoriz, -napTilt);
         float halfNap  = dot(hHoriz, -napTilt);
         float lightNap = dot(lHoriz, -napTilt);
-        float aniso = clamp(viewNap * 0.48 + halfNap * 0.32 + lightNap * 0.20, -1.0, 1.0);
+        float aniso = clamp(lightNap * 0.56 + viewNap * 0.24 + halfNap * 0.20, -1.0, 1.0);
 
         // Multi-bounce Warm Wool Scattering + Deep Carved V-Groove Crevice AO + Inner Binding Seam Crease
         float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.02, 1.18, closeBoost), txPresence);
@@ -1963,7 +1963,7 @@
           float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
 
           float tuftCloud = 0.78 + 0.42 * detailH;
-          float woolNapVal = 1.0 + aniso * 0.18 * tuftCloud + rakeGroove * 0.045;
+          float woolNapVal = 1.0 + aniso * 0.19 * tuftCloud + rakeGroove * 0.085;
           vec3 richWool = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.12)), softAoColor, smoothstep(-0.85, 0.25, aniso));
 
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
@@ -1973,7 +1973,7 @@
           // Soft luminous combed wool sheen modulated by wool tuft height
           float woolNapSheen = smoothstep(-0.10, 0.90, aniso) * (0.35 + 0.65 * wrapDiff) * tuftCloud * topSurfaceMask;
           col += uSheenColor * fuzz * 0.16 * (0.45 + 0.55 * length(baseColor)) * macroAo;
-          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.095 * macroAo;
+          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.10 * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -1990,12 +1990,12 @@
           float velvetDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
 
           // Natural luxury silk velvet contrast: deep jewel-toned against-nap vs cloudy silver-silk with-nap!
-          float velvetNapVal = 1.0 + aniso * 0.25 * (0.78 + 0.42 * mesoH) + rakeGroove * 0.022;
+          float velvetNapVal = 1.0 + aniso * 0.26 * (0.78 + 0.42 * mesoH) + rakeGroove * 0.068;
           vec3 deepVelvet = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.18)), softAoColor, smoothstep(-0.90, 0.20, aniso));
           float silkGlint = smoothstep(-0.05, 0.92, aniso) * (0.40 + 0.60 * ndotl) * velvetCloud * topSurfaceMask;
 
           vec3 velvetCol = deepVelvet * velvetNapVal * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
-          velvetCol += mix(baseColor * 1.45, uSheenColor, 0.52) * (velvetLuster * 0.32 * (0.4 + 0.6 * ndotl) + silkGlint * 0.16 * macroAo);
+          velvetCol += mix(baseColor * 1.45, uSheenColor, 0.52) * (velvetLuster * 0.32 * (0.4 + 0.6 * ndotl) + silkGlint * 0.17 * macroAo);
 
           // Metallic gold filaments stay crisp and unbent over the liquid velvet pile!
           float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
@@ -2014,7 +2014,7 @@
           float woolSheen = pow(1.0 - ndotv, 2.8) * uSheen + pow(ndoth, 14.0) * 0.08 * detailH;
 
           float knotCloud = 0.80 + 0.38 * detailH;
-          float persianNapVal = 1.0 + aniso * 0.16 * knotCloud + rakeGroove * 0.032;
+          float persianNapVal = 1.0 + aniso * 0.17 * knotCloud + rakeGroove * 0.068;
           vec3 richPersian = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.10)), softAoColor, smoothstep(-0.85, 0.25, aniso));
 
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
@@ -2023,7 +2023,7 @@
 
           float silkAbrash = smoothstep(-0.08, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * knotCloud * topSurfaceMask;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
-          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.085 * macroAo;
+          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * macroAo;
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -3101,12 +3101,11 @@
       const palmCanvas = document.createElement('canvas');
       palmCanvas.width = 128; palmCanvas.height = 128;
       const pg = palmCanvas.getContext('2d');
-      const grad = pg.createRadialGradient(64, 64, 8, 64, 64, 60);
-      grad.addColorStop(0.0, 'rgba(255, 246, 236, 0.42)');
-      grad.addColorStop(0.55, 'rgba(255, 244, 232, 0.22)');
-      grad.addColorStop(0.82, 'rgba(255, 255, 255, 0.34)');
-      grad.addColorStop(0.92, 'rgba(255, 255, 255, 0.14)');
-      grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      const grad = pg.createRadialGradient(64, 64, 2, 64, 64, 60);
+      grad.addColorStop(0.0, 'rgba(255, 248, 240, 0.36)');
+      grad.addColorStop(0.38, 'rgba(255, 245, 234, 0.18)');
+      grad.addColorStop(0.72, 'rgba(255, 244, 234, 0.05)');
+      grad.addColorStop(1.0, 'rgba(255, 244, 234, 0.0)');
       pg.fillStyle = grad;
       pg.fillRect(0, 0, 128, 128);
       const palmTex = new THREE.CanvasTexture(palmCanvas);
@@ -4154,14 +4153,22 @@
       });
     });
 
-    let smoothSweepDirZ = -1; // -1 = bright silky with-nap from front camera; alternates to +1 rich deep nap!
-    document.getElementById('smoothAllBtn').addEventListener('click', () => {
+    const smoothAllBtn = document.getElementById('smoothAllBtn');
+    let smoothSweepDirZ = -1; // -1 = sweep bottom->top (向上顺毛·亮泽), +1 = sweep top->bottom (向下逆毛·深邃)
+    function syncSmoothAllLabel() {
+      smoothAllBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 向上顺毛' : '⬇️ 向下逆毛';
+    }
+    syncSmoothAllLabel();
+    smoothAllBtn.addEventListener('click', () => {
       if (!activeNapSurface) return;
       const rug = RUGS[activeRugIndex];
-      activeNapSurface.startSmoothSweep(0.0, smoothSweepDirZ, activeTool !== 'palm');
+      const sweepTool = activeTool === 'view' ? 'brush' : activeTool;
+      const dirZ = smoothSweepDirZ;
+      activeNapSurface.startSmoothSweep(0.0, dirZ, sweepTool);
       smoothSweepDirZ *= -1;
+      syncSmoothAllLabel();
       asmrAudio.ensureContext();
-      asmrAudio.playSweepSfx('smooth', rug?.matType ?? 0);
+      asmrAudio.playSweepSfx(dirZ < 0 ? 'smooth-up' : 'smooth-down', rug?.matType ?? 0);
     });
 
     document.getElementById('scruffleBtn').addEventListener('click', () => {

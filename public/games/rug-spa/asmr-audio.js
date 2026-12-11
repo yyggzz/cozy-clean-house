@@ -202,11 +202,13 @@ export function createAsmrAudioEngine() {
   /**
    * Lush binaural sweep sound for "一键顺毛" or playful soft ruffle for "揉乱毛流".
    */
-  function playSweepSfx(kind = 'smooth', matType = 0) {
+  function playSweepSfx(kind = 'smooth-up', matType = 0) {
     if (!enabled || !ensureContext()) return;
     const now = ctx.currentTime;
     const mp = MAT_PROFILES[matType] || MAT_PROFILES[0];
-    const dur = kind === 'smooth' ? 0.68 : 0.36;
+    const isSmooth = kind === 'smooth' || kind === 'smooth-up' || kind === 'smooth-down';
+    const isDown = kind === 'smooth-down';
+    const dur = isSmooth ? 0.72 : 0.36;
 
     const len = Math.floor(ctx.sampleRate * dur);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -223,24 +225,28 @@ export function createAsmrAudioEngine() {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.Q.value = kind === 'smooth' ? 1.1 : 0.8;
-    filter.frequency.setValueAtTime(kind === 'smooth' ? mp.baseFreq * 0.75 : mp.baseFreq * 1.25, now);
-    filter.frequency.exponentialRampToValueAtTime(
-      kind === 'smooth' ? mp.baseFreq * 1.45 : mp.baseFreq * 0.65,
-      now + dur
-    );
+    filter.Q.value = isSmooth ? 1.05 : 0.8;
+    const startF = isSmooth
+      ? (isDown ? mp.baseFreq * 1.32 : mp.baseFreq * 0.74)
+      : mp.baseFreq * 1.25;
+    const endF = isSmooth
+      ? (isDown ? mp.baseFreq * 0.68 : mp.baseFreq * 1.48)
+      : mp.baseFreq * 0.65;
+    filter.frequency.setValueAtTime(startF, now);
+    filter.frequency.exponentialRampToValueAtTime(endF, now + dur);
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(kind === 'smooth' ? 0.26 : 0.20, now + dur * 0.25);
+    env.gain.linearRampToValueAtTime(isSmooth ? 0.25 : 0.20, now + dur * 0.24);
     env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     src.connect(filter);
     filter.connect(env);
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
-      p.pan.setValueAtTime(kind === 'smooth' ? -0.45 : 0.25, now);
-      p.pan.linearRampToValueAtTime(kind === 'smooth' ? 0.45 : -0.25, now + dur);
+      const pan0 = isSmooth ? (isDown ? 0.42 : -0.42) : 0.25;
+      p.pan.setValueAtTime(pan0, now);
+      p.pan.linearRampToValueAtTime(-pan0, now + dur);
       env.connect(p);
       p.connect(masterGain);
     } else {
