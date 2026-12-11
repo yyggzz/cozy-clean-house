@@ -890,6 +890,7 @@
         <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
         <button class="mini-btn" data-cam="macro" type="button">🔍 材质微距</button>
         <button class="mini-btn" data-cam="edge" type="button">🪡 锁边特写</button>
+        <button id="panModeBtn" class="mini-btn" type="button" title="切换左键拖拽为平移画面（也随时支持 右键 / Shift+左键 平移）">🖐️ 拖移</button>
       </div>
 
       <div class="control-group" role="group" aria-label="工坊光照">
@@ -2547,12 +2548,18 @@
         rugRoot.add(fringes);
       }
 
-      // If currently in edge close-up mode, smoothly refocus onto the newly selected rug's corner!
-      const edgeBtn = document.querySelector('[data-cam="edge"]');
-      if (edgeBtn && edgeBtn.classList.contains('active') && rug.edgeLookAt) {
+      // Sync camera focus & auto-fit distance cleanly for portrait, square, and landscape rugs!
+      const activeCamBtn = document.querySelector('[data-cam].active');
+      const activeCamKey = activeCamBtn?.dataset.cam;
+      if (activeCamKey === 'edge' && rug.edgeLookAt) {
         camState.targetLookX = rug.edgeLookAt[0];
         camState.targetLookY = rug.edgeLookAt[1];
         camState.targetLookZ = rug.edgeLookAt[2];
+      } else if (activeCamKey === 'front' || activeCamKey === 'top') {
+        camState.targetRadius = computeFitRadius(rug, CAM_PRESETS[activeCamKey].phi);
+        camState.targetLookX = 0;
+        camState.targetLookY = 0.05;
+        camState.targetLookZ = 0;
       }
 
       if (animatePop) {
@@ -2564,14 +2571,29 @@
     }
 
     // =========================================================
-    // 8. STRAIGHT-ON DEFAULT CAMERA + SMOOTH ORBIT & EDGE MACRO ZOOM
+    // 8. AUTO-FIT CAMERA + FULL ORBIT, PAN & MACRO ZOOM CONTROLS
+    //    - Left drag: Orbit (or Pan when '🖐️ 拖移' is toggled on)
+    //    - Right drag / Middle drag / Shift+Left / Space+Left: Pan
+    //    - Wheel / Two-finger pinch: Zoom (up to 14.5 for tall rugs)
     // =========================================================
     const CAM_PRESETS = {
-      front: { theta: 0.0,  phi: 0.64, radius: 6.15, look: [0, 0.05, 0] },
-      top:   { theta: 0.0,  phi: 0.03, radius: 6.55, look: [0, 0.05, 0] },
-      macro: { theta: 0.0,  phi: 0.88, radius: 2.35, look: [0, 0.05, 0] },
-      edge:  { theta: 0.56, phi: 1.08, radius: 1.08, look: null } // dynamically uses rug.edgeLookAt!
+      front: { theta: 0.0,  phi: 0.64, radius: 6.15, autoFit: true, look: [0, 0.05, 0] },
+      top:   { theta: 0.0,  phi: 0.03, radius: 6.55, autoFit: true, look: [0, 0.05, 0] },
+      macro: { theta: 0.0,  phi: 0.88, radius: 2.35, autoFit: false, look: [0, 0.05, 0] },
+      edge:  { theta: 0.56, phi: 1.08, radius: 1.08, autoFit: false, look: null }
     };
+
+    function computeFitRadius(rug, phi) {
+      if (!rug) return 6.4;
+      const halfV = Math.tan((camera.fov * Math.PI) / 360);
+      const aspect = Math.max(0.65, camera.aspect || 1.5);
+      const padW = rug.width + (rug.hasFringe ? 0.62 : 0.36);
+      const padD = rug.depth + 0.36;
+      const apparentH = padD * Math.max(0.45, Math.cos(phi)) + rug.thickness * 1.5;
+      const rV = (apparentH * 0.63) / halfV;
+      const rH = (padW * 0.68) / (halfV * aspect);
+      return Math.max(5.8, Math.min(13.2, Math.max(rV, rH)));
+    }
 
     const camState = {
       theta: CAM_PRESETS.front.theta,
@@ -2584,58 +2606,113 @@
       targetLookX: 0, targetLookY: 0.05, targetLookZ: 0
     };
 
-    let isDragging = false;
+    let panModeToggle = false;
+    let spaceHeld = false;
+    let dragMode = null; // 'orbit' | 'pan' | null
     let lastX = 0, lastY = 0;
     const activePointers = new Map();
     let lastPinchDist = 0;
+    let lastPinchMid = null;
+
+    function panCameraByPixels(dx, dy) {
+      const rug = RUGS[activeRugIndex] || { width: 4.5, depth: 3.0 };
+      const halfV = Math.tan((camera.fov * Math.PI) / 360);
+      const viewH = Math.max(260, stageWrap.clientHeight);
+      const worldPerPx = (2 * camState.radius * halfV) / viewH;
+
+      const cosT = Math.cos(camState.theta);
+      const sinT = Math.sin(camState.theta);
+      // Camera right on floor XZ = (cosT, -sinT); camera up-on-floor = (-sinT, -cosT)
+      const rightX = cosT, rightZ = -sinT;
+      const fwdX = -sinT, fwdZ = -cosT;
+      const tiltBoost = 1 / Math.max(0.42, Math.cos(camState.phi));
+
+      camState.targetLookX += (-rightX * dx + fwdX * dy * Math.min(1.85, tiltBoost)) * worldPerPx;
+      camState.targetLookZ += (-rightZ * dx + fwdZ * dy * Math.min(1.85, tiltBoost)) * worldPerPx;
+
+      const maxX = rug.width * 0.68 + 0.5;
+      const maxZ = rug.depth * 0.68 + 0.5;
+      camState.targetLookX = Math.max(-maxX, Math.min(maxX, camState.targetLookX));
+      camState.targetLookZ = Math.max(-maxZ, Math.min(maxZ, camState.targetLookZ));
+    }
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
+        spaceHeld = true;
+        canvas.style.cursor = 'move';
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') {
+        spaceHeld = false;
+        canvas.style.cursor = panModeToggle ? 'move' : 'grab';
+      }
+    });
 
     canvas.addEventListener('pointerdown', e => {
       canvas.setPointerCapture(e.pointerId);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size === 1) {
-        isDragging = true;
+        const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 2 || e.button === 1;
+        dragMode = wantPan ? 'pan' : 'orbit';
         lastX = e.clientX;
         lastY = e.clientY;
+        if (dragMode === 'pan') canvas.style.cursor = 'grabbing';
       } else if (activePointers.size === 2) {
-        isDragging = false;
+        dragMode = null;
         const pts = Array.from(activePointers.values());
         lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
       }
     });
 
     canvas.addEventListener('pointermove', e => {
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (activePointers.size === 1 && isDragging) {
+      if (activePointers.size === 1 && dragMode) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        camState.targetTheta -= dx * 0.0065;
-        camState.targetPhi = Math.max(0.03, Math.min(1.36, camState.targetPhi - dy * 0.0055));
+        if (dragMode === 'pan') {
+          panCameraByPixels(dx, dy);
+        } else {
+          camState.targetTheta -= dx * 0.0065;
+          camState.targetPhi = Math.max(0.03, Math.min(1.36, camState.targetPhi - dy * 0.0055));
+        }
         clearCamPresetHighlight();
       } else if (activePointers.size === 2) {
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
         if (lastPinchDist > 0) {
-          camState.targetRadius = Math.max(0.65, Math.min(9.2, camState.targetRadius * (lastPinchDist / dist)));
+          camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius * (lastPinchDist / dist)));
+        }
+        if (lastPinchMid) {
+          panCameraByPixels(mid.x - lastPinchMid.x, mid.y - lastPinchMid.y);
         }
         lastPinchDist = dist;
+        lastPinchMid = mid;
         clearCamPresetHighlight();
       }
     });
 
     function endPointer(e) {
       activePointers.delete(e.pointerId);
-      if (activePointers.size < 2) lastPinchDist = 0;
-      if (activePointers.size === 0) isDragging = false;
+      if (activePointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
+      if (activePointers.size === 0) {
+        dragMode = null;
+        canvas.style.cursor = (panModeToggle || spaceHeld) ? 'move' : 'grab';
+      }
     }
     canvas.addEventListener('pointerup', endPointer);
     canvas.addEventListener('pointercancel', endPointer);
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      camState.targetRadius = Math.max(0.65, Math.min(9.2, camState.targetRadius + e.deltaY * 0.0028));
+      camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius + e.deltaY * 0.0032));
       clearCamPresetHighlight();
     }, { passive: false });
 
@@ -3179,15 +3256,23 @@
     document.querySelectorAll('[data-cam]').forEach(btn => {
       btn.addEventListener('click', () => {
         const p = CAM_PRESETS[btn.dataset.cam];
+        const rug = RUGS[activeRugIndex];
         camState.targetTheta = p.theta;
         camState.targetPhi = p.phi;
-        camState.targetRadius = p.radius;
-        const look = p.look || RUGS[activeRugIndex].edgeLookAt || [0, 0.05, 0];
+        camState.targetRadius = p.autoFit ? computeFitRadius(rug, p.phi) : p.radius;
+        const look = p.look || rug?.edgeLookAt || [0, 0.05, 0];
         camState.targetLookX = look[0];
         camState.targetLookY = look[1];
         camState.targetLookZ = look[2];
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
       });
+    });
+
+    const panModeBtn = document.getElementById('panModeBtn');
+    panModeBtn.addEventListener('click', () => {
+      panModeToggle = !panModeToggle;
+      panModeBtn.classList.toggle('active', panModeToggle);
+      canvas.style.cursor = panModeToggle ? 'move' : 'grab';
     });
 
     document.querySelectorAll('[data-light]').forEach(btn => {
