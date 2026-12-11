@@ -1847,26 +1847,26 @@
           if (a < 0.55) discard;
         }
 
-        // 0. Dynamic Interactive Nap Direction & Bristle Rake Furrows (Step 2!)
+        // 0. Dynamic Interactive Nap Direction & Bristle Rake Furrows (Continuous unnormalized vector field!)
         float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
         vec4 napSample = texture2D(uNapMap, vUv);
-        vec2 rawNap = napSample.rg * 2.0 - 1.0;
-        float napLen = length(rawNap);
-        vec2 napDirXZ = napLen > 0.02 ? (rawNap / napLen) : vec2(0.18, 0.98);
-        float napStr = napSample.b * edgeSafe;
-        float rakeGroove = (napSample.a * 2.0 - 1.0) * edgeSafe;
+        // Exact 128 -> 0.0 upright neutral; smoothly passes through (0,0) between opposite strokes (ZERO seam tears!)
+        vec2 napVecXZ = clamp((napSample.rg * 255.0 - 128.0) / 127.0, -1.0, 1.0);
+        vec2 napTilt = napVecXZ * edgeSafe;
+        float napStr = clamp(length(napTilt), 0.0, 1.0);
+        float rakeGroove = clamp((napSample.a * 255.0 - 128.0) / 127.0, -1.0, 1.0) * edgeSafe;
 
-        // 4-tap bristle groove slope -> crisp directional sunlight glint on combed brush/comb tracks!
+        // 4-tap bristle groove slope -> crisp directional sunlight glint on combed wool/persian tracks, silky-soft on velvet!
         float nt = 1.0 / max(uNapTexSize, 64.0);
         float gL = texture2D(uNapMap, vUv - vec2(nt, 0.0)).a;
         float gR = texture2D(uNapMap, vUv + vec2(nt, 0.0)).a;
         float gD = texture2D(uNapMap, vUv - vec2(0.0, nt)).a;
         float gU = texture2D(uNapMap, vUv + vec2(0.0, nt)).a;
-        float grooveGain = uMatType < 0.5 ? 1.55 : (uMatType < 1.5 ? 1.05 : 1.15);
+        float grooveGain = uMatType < 0.5 ? 1.40 : (uMatType < 1.5 ? 0.42 : 1.05);
         vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * edgeSafe;
 
-        // Combed fibers lean subtly in the brushed direction even at macro POM zoom!
-        vec2 napUvShift = vec2(napDirXZ.x, -napDirXZ.y) * napStr * 0.085;
+        // Combed fibers lean subtly in the brushed direction (zero discontinuity!)
+        vec2 napUvShift = vec2(napTilt.x, -napTilt.y) * 0.045;
         vec2 rawDetailUv = vUv * uDetailRepeat + napUvShift;
 
         vec3 camVec = cameraPosition - vWorldPos;
@@ -1896,7 +1896,7 @@
         // Built-in photographed rugs already have macro wool clusters baked in; flat 2D art blends crisp meso clusters from afar!
         float mesoBlend = mix(0.18, 0.56, farWeight) * mix(0.25, 1.0, txPresence);
         vec3 detailMapN = normalize(mix(microDetailN, mesoN, mesoBlend));
-        float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.09, 0.0, 1.0);
+        float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.075, 0.0, 1.0);
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
 
@@ -1912,15 +1912,15 @@
         float fiberGrain = mix(1.0, mix(grainLo, grainHi, detailH), clamp(txNorm * 0.70, 0.0, 1.0));
         baseColor *= fiberGrain;
 
-        // 2. Reoriented 3-Scale Normal Combination + Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope
+        // 2. Reoriented 3-Scale Normal Combination + Smooth Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.74 + 0.30 * uReliefMult;
         float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.02, 1.24, closeBoost), txPresence);
         float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62);
 
-        // When fibers are pushed in +napDirXZ, their exposed shiny shaft normal leans opposite (-napDirXZ)
-        float fiberTiltAmt = uMatType < 0.5 ? 0.30 : (uMatType < 1.5 ? 0.42 : 0.24);
-        vec2 napNormalTilt = -napDirXZ * napStr * fiberTiltAmt;
+        // When fibers are pushed in +napTilt, their exposed shiny shaft normal leans opposite (-napTilt)
+        float fiberTiltAmt = uMatType < 0.5 ? 0.24 : (uMatType < 1.5 ? 0.26 : 0.20);
+        vec2 napNormalTilt = -napTilt * fiberTiltAmt;
 
         vec3 N = normalize(vec3(
           vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.54 * edgeSafe + detailMapN.x * detailWeight * 0.68) * nBoost + napNormalTilt.x - grooveSlope.x,
@@ -1930,16 +1930,16 @@
 
         float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe);
 
-        // Physically-grounded View- & Light-Dependent Anisotropic Nap Response:
+        // Physically-grounded View- & Light-Dependent Anisotropic Nap Response (C-infinity smooth!):
         //   +1 (顺毛 / With-Nap): looking at smooth reflective fiber shafts -> bright silky sheen!
         //   -1 (逆毛 / Against-Nap): looking down into dark cut fiber tips -> deep rich velvety tone!
         vec2 vHoriz = normalize(vec2(V.x, V.z) + vec2(0.0001));
         vec2 hHoriz = normalize(vec2(H.x, H.z) + vec2(0.0001));
         vec2 lHoriz = normalize(vec2(L.x, L.z) + vec2(0.0001));
-        float viewNap = dot(vHoriz, -napDirXZ);
-        float halfNap = dot(hHoriz, -napDirXZ);
-        float lightNap = dot(lHoriz, -napDirXZ);
-        float aniso = clamp((viewNap * 0.48 + halfNap * 0.32 + lightNap * 0.20) * napStr, -1.0, 1.0);
+        float viewNap  = dot(vHoriz, -napTilt);
+        float halfNap  = dot(hHoriz, -napTilt);
+        float lightNap = dot(lHoriz, -napTilt);
+        float aniso = clamp(viewNap * 0.48 + halfNap * 0.32 + lightNap * 0.20, -1.0, 1.0);
 
         // Multi-bounce Warm Wool Scattering + Deep Carved V-Groove Crevice AO + Inner Binding Seam Crease
         float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.02, 1.18, closeBoost), txPresence);
@@ -1962,17 +1962,18 @@
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
           float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
 
-          float woolNapVal = 1.0 + aniso * 0.20 + rakeGroove * 0.048;
-          vec3 richWool = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.13)), softAoColor, smoothstep(-0.85, 0.25, aniso));
+          float tuftCloud = 0.78 + 0.42 * detailH;
+          float woolNapVal = 1.0 + aniso * 0.18 * tuftCloud + rakeGroove * 0.045;
+          vec3 richWool = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.12)), softAoColor, smoothstep(-0.85, 0.25, aniso));
 
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           col = richWool * woolNapVal * (ambient + direct) * macroAo;
 
-          // Soft luminous combed wool sheen when brushed with-nap
-          float woolNapSheen = smoothstep(-0.12, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * topSurfaceMask;
+          // Soft luminous combed wool sheen modulated by wool tuft height
+          float woolNapSheen = smoothstep(-0.10, 0.90, aniso) * (0.35 + 0.65 * wrapDiff) * tuftCloud * topSurfaceMask;
           col += uSheenColor * fuzz * 0.16 * (0.45 + 0.55 * length(baseColor)) * macroAo;
-          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.11 * macroAo;
+          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.095 * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -1981,18 +1982,20 @@
           float ndotl = clamp(dot(N, L), 0.0, 1.0);
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
 
+          // Mottled silk-velvet micro-fiber cloud modulation -> keeps rich tactile velvet grain even in bright strokes!
+          float velvetCloud = (0.68 + 0.60 * detailH) * (0.80 + 0.40 * mesoH);
           float napShift = clamp(aniso * 0.5 + 0.5, 0.0, 1.0);
           float velvetFresnel = pow(1.0 - ndotv, 1.85) * topSurfaceMask;
-          float velvetLuster = velvetFresnel * (0.38 + 0.92 * napShift) * uSheen;
+          float velvetLuster = velvetFresnel * (0.40 + 0.85 * napShift) * uSheen * (0.72 + 0.55 * detailH);
           float velvetDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
 
-          // Iconic liquid-silk velvet contrast: deep jewel-saturated against-nap vs shimmering silver-silk with-nap!
-          float velvetNapVal = 1.0 + aniso * 0.31 + rakeGroove * 0.036;
-          vec3 deepVelvet = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.24)), softAoColor, smoothstep(-0.88, 0.18, aniso));
-          float silkGlint = smoothstep(-0.08, 0.92, aniso) * (0.40 + 0.60 * ndotl) * topSurfaceMask;
+          // Natural luxury silk velvet contrast: deep jewel-toned against-nap vs cloudy silver-silk with-nap!
+          float velvetNapVal = 1.0 + aniso * 0.25 * (0.78 + 0.42 * mesoH) + rakeGroove * 0.022;
+          vec3 deepVelvet = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.18)), softAoColor, smoothstep(-0.90, 0.20, aniso));
+          float silkGlint = smoothstep(-0.05, 0.92, aniso) * (0.40 + 0.60 * ndotl) * velvetCloud * topSurfaceMask;
 
           vec3 velvetCol = deepVelvet * velvetNapVal * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
-          velvetCol += mix(baseColor * 1.45, uSheenColor, 0.56) * (velvetLuster * 0.34 * (0.4 + 0.6 * ndotl) + silkGlint * 0.24 * macroAo);
+          velvetCol += mix(baseColor * 1.45, uSheenColor, 0.52) * (velvetLuster * 0.32 * (0.4 + 0.6 * ndotl) + silkGlint * 0.16 * macroAo);
 
           // Metallic gold filaments stay crisp and unbent over the liquid velvet pile!
           float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
@@ -2010,16 +2013,17 @@
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
           float woolSheen = pow(1.0 - ndotv, 2.8) * uSheen + pow(ndoth, 14.0) * 0.08 * detailH;
 
-          float persianNapVal = 1.0 + aniso * 0.18 + rakeGroove * 0.036;
-          vec3 richPersian = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.11)), softAoColor, smoothstep(-0.85, 0.25, aniso));
+          float knotCloud = 0.80 + 0.38 * detailH;
+          float persianNapVal = 1.0 + aniso * 0.16 * knotCloud + rakeGroove * 0.032;
+          vec3 richPersian = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.10)), softAoColor, smoothstep(-0.85, 0.25, aniso));
 
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           col = richPersian * persianNapVal * (ambient + direct) * macroAo;
 
-          float silkAbrash = smoothstep(-0.10, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * topSurfaceMask;
+          float silkAbrash = smoothstep(-0.08, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * knotCloud * topSurfaceMask;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
-          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * macroAo;
+          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.085 * macroAo;
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -3089,27 +3093,36 @@
       const root = new THREE.Group();
       root.visible = false;
 
-      // 1. Palm Soft Pearlescent Halo Ring
+      // 1. Palm Soft Feathered Oval Touch Aura (matches natural sweeping palm footprint, no rigid circle!)
       const palmGroup = new THREE.Group();
       const ringGeo = new THREE.RingGeometry(0.84, 1.0, 48);
       ringGeo.rotateX(-Math.PI / 2);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false
-      });
-      const outerRing = new THREE.Mesh(ringGeo, ringMat);
-      const discGeo = new THREE.CircleGeometry(0.84, 48);
+
+      const palmCanvas = document.createElement('canvas');
+      palmCanvas.width = 128; palmCanvas.height = 128;
+      const pg = palmCanvas.getContext('2d');
+      const grad = pg.createRadialGradient(64, 64, 8, 64, 64, 60);
+      grad.addColorStop(0.0, 'rgba(255, 246, 236, 0.42)');
+      grad.addColorStop(0.55, 'rgba(255, 244, 232, 0.22)');
+      grad.addColorStop(0.82, 'rgba(255, 255, 255, 0.34)');
+      grad.addColorStop(0.92, 'rgba(255, 255, 255, 0.14)');
+      grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      pg.fillStyle = grad;
+      pg.fillRect(0, 0, 128, 128);
+      const palmTex = new THREE.CanvasTexture(palmCanvas);
+      palmTex.colorSpace = THREE.SRGBColorSpace;
+
+      const discGeo = new THREE.PlaneGeometry(2.0, 2.0);
       discGeo.rotateX(-Math.PI / 2);
       const discMat = new THREE.MeshBasicMaterial({
-        color: 0xffe8d6,
+        map: palmTex,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.65,
         depthWrite: false
       });
       const innerDisc = new THREE.Mesh(discGeo, discMat);
-      palmGroup.add(outerRing, innerDisc);
+      innerDisc.scale.set(0.96, 1.0, 1.22);
+      palmGroup.add(innerDisc);
       root.add(palmGroup);
 
       // 2. Scandinavian Beechwood & Brass Boar-Bristle Spa Brush
@@ -4284,7 +4297,7 @@
 
         spaToolVis.root.rotation.set(brushRuntime.tilt, brushRuntime.yaw, 0, 'YXZ');
         if (activeTool === 'palm') {
-          spaToolVis.discMat.opacity = 0.14 + brushRuntime.pressAmt * 0.18;
+          spaToolVis.discMat.opacity = 0.58 + brushRuntime.pressAmt * 0.32;
         }
       }
       asmrAudio.tickIdle();

@@ -1,7 +1,11 @@
 // =========================================================
 // COZY CLEAN HOUSE — Interactive 2D Nap Direction & Bristle Furrow Engine
-// Encodes per-texel carpet fiber tilt (R=dirX, G=dirZ), nap strength (B),
-// and fine parallel bristle rake grooves (A) in a real-time 512x512 RGBA DataTexture.
+// Encodes continuous UNNORMALIZED 2D fiber tilt vectors (tx, tz) in R,G
+// so opposing strokes blend smoothly through upright (0,0) with ZERO seam tears!
+// R: tx in [-1, 1] -> [1..255] (exact 128 = 0.0 upright)
+// G: tz in [-1, 1] -> [1..255] (exact 128 = 0.0 upright)
+// B: organic cloud variance / compression
+// A: fine parallel bristle rake grooves (128 = neutral)
 // =========================================================
 
 export const NAP_TEX_SIZE = 512;
@@ -10,29 +14,44 @@ export const BRUSH_TOOLS = {
   palm: {
     id: 'palm',
     label: '🖐️ 掌心抚摸',
-    radiusWorld: 0.48,
-    strength: 0.62,
-    grooveAmp: 0.08,
-    bristleFreq: 18,
-    softness: 0.72
+    radiusWorld: 0.54,
+    acrossScale: 0.96,  // Natural hand width across stroke
+    alongScale: 1.24,   // Soft elongated sweeping trail
+    strength: 0.56,
+    targetMag: 0.86,
+    grooveAmp: 0.05,    // Almost zero harsh grooves — silky organic finger waves instead
+    fingerWaves: 0.16,  // Subtle organic finger-pressure cloud modulation
+    bristleFreq: 16,
+    edgeNoise: 0.22,    // Cloudy feathered non-circular velvet boundary!
+    softness: 0.92
   },
   brush: {
     id: 'brush',
     label: '🪥 猪鬃软刷',
-    radiusWorld: 0.34,
-    strength: 0.86,
-    grooveAmp: 0.42,
+    radiusWorld: 0.36,
+    acrossScale: 0.98,  // Matches oval boar-bristle brush pad
+    alongScale: 0.72,
+    strength: 0.74,
+    targetMag: 0.92,
+    grooveAmp: 0.34,
+    fingerWaves: 0.04,
     bristleFreq: 42,
-    softness: 0.44
+    edgeNoise: 0.14,
+    softness: 0.62
   },
   comb: {
     id: 'comb',
     label: '🪮 精细梳毛',
-    radiusWorld: 0.28,
-    strength: 0.96,
-    grooveAmp: 0.78,
-    bristleFreq: 68,
-    softness: 0.28
+    radiusWorld: 0.30,
+    acrossScale: 1.06,  // Wide flat carpet groomer bar across teeth
+    alongScale: 0.36,   // Narrow front-to-back like a real comb
+    strength: 0.88,
+    targetMag: 0.96,
+    grooveAmp: 0.66,
+    fingerWaves: 0.0,
+    bristleFreq: 66,
+    edgeNoise: 0.07,
+    softness: 0.38
   }
 };
 
@@ -42,35 +61,45 @@ export const BRUSH_SIZE_MULTS = {
   lg: 1.48
 };
 
-// Material physical pliability: Velvet bends dramatically, Tufted Wool holds deep rakes, Persian is dense & short.
+// Material physical pliability: Velvet bends silkily with minimal harsh groove, Wool holds plush rakes, Persian is dense.
 const MAT_PLIABILITY = [
-  { gain: 0.92, maxStr: 0.92, grooveMult: 1.05 }, // 0: Tufted Wool
-  { gain: 1.15, maxStr: 1.00, grooveMult: 0.72 }, // 1: Silk Velvet
-  { gain: 0.76, maxStr: 0.80, grooveMult: 0.68 }  // 2: Persian Weave
+  { gain: 0.90, maxMag: 0.92, grooveMult: 1.00 }, // 0: Tufted Wool
+  { gain: 1.05, maxMag: 0.96, grooveMult: 0.45 }, // 1: Silk Velvet (silky smooth, zero clay scratches!)
+  { gain: 0.76, maxMag: 0.82, grooveMult: 0.65 }  // 2: Persian Weave
 ];
 
-function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
 }
 
-function hash2(x, y) {
-  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-  return s - Math.floor(s);
+function encodeSigned8(v) {
+  // Exact 128 == 0.0, [-1, 1] -> [1, 255]
+  return clamp(Math.round(128 + clamp(v, -1, 1) * 127), 1, 255);
+}
+
+// Smooth organic 2D fBm-like cloud noise (continuous, fast, zero grid artifacts)
+function organicNoise(x, y) {
+  return (
+    Math.sin(x * 1.9 + y * 1.3) * 0.42 +
+    Math.cos(x * 3.1 - y * 2.7 + 0.8) * 0.30 +
+    Math.sin(x * 5.7 + y * 4.9 - 1.4) * 0.18 +
+    Math.cos(x * 9.3 - y * 8.1 + 2.1) * 0.10
+  );
 }
 
 /**
  * Create a self-contained dynamic Nap Map surface for a rug.
- * Stores float working buffers for silky smooth directional vector blending,
- * and packs dirty regions into a Three.js DataTexture.
+ * Stores unnormalized 2D fiber tilt vector (fTx, fTz) so any overlapping/opposing strokes
+ * blend seamlessly through (0,0) upright fibers without any seam or discontinuity!
  */
 export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
   const S = NAP_TEX_SIZE;
   const count = S * S;
   const rgba = new Uint8Array(count * 4);
-  // Float working buffers (dx, dz in [-1,1], strength in [0,1], groove in [-1,1])
-  const fDx = new Float32Array(count);
-  const fDz = new Float32Array(count);
-  const fStr = new Float32Array(count);
+
+  // Continuous unnormalized 2D tilt vector (|t| <= 1) + fine bristle groove in [-1, 1]
+  const fTx = new Float32Array(count);
+  const fTz = new Float32Array(count);
   const fGrv = new Float32Array(count);
 
   const texture = new THREE.DataTexture(rgba, S, S, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -88,12 +117,9 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
     matType,
     texture,
     rgba,
-    fDx,
-    fDz,
-    fStr,
+    fTx,
+    fTz,
     fGrv,
-    dirty: false,
-    // Animated full-rug comb sweep state
     sweepAnim: null
   };
 
@@ -106,10 +132,13 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
       let idx = y * S + cx0;
       let o = idx * 4;
       for (let x = cx0; x <= cx1; x++, idx++, o += 4) {
-        rgba[o]     = Math.round((fDx[idx] * 0.5 + 0.5) * 255);
-        rgba[o + 1] = Math.round((fDz[idx] * 0.5 + 0.5) * 255);
-        rgba[o + 2] = Math.round(clamp01(fStr[idx]) * 255);
-        rgba[o + 3] = Math.round(clamp01(fGrv[idx] * 0.5 + 0.5) * 255);
+        const tx = fTx[idx];
+        const tz = fTz[idx];
+        const mag = Math.min(1.0, Math.hypot(tx, tz));
+        rgba[o]     = encodeSigned8(tx);
+        rgba[o + 1] = encodeSigned8(tz);
+        rgba[o + 2] = Math.round(mag * 255);
+        rgba[o + 3] = encodeSigned8(fGrv[idx]);
       }
     }
     texture.needsUpdate = true;
@@ -118,89 +147,72 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
   /**
    * Initialize with natural subtle woven/tufted nap flow so the rug already has gentle organic sheen.
    */
-  function resetNatural(dirX = 0.18, dirZ = 0.98, strength = 0.34, groove = 0.0) {
+  function resetNatural(dirX = 0.14, dirZ = -0.99, strength = 0.28, groove = 0.0) {
     state.sweepAnim = null;
     const len = Math.hypot(dirX, dirZ) || 1;
     const ndx = dirX / len;
     const ndz = dirZ / len;
     for (let y = 0; y < S; y++) {
       const v = y / (S - 1);
+      const wz = (0.5 - v) * depthWorld;
       for (let x = 0; x < S; x++) {
         const u = x / (S - 1);
+        const wx = (u - 0.5) * widthWorld;
         const idx = y * S + x;
-        // Very subtle natural factory pile undulation
-        const swirl =
-          Math.sin(u * 5.2 + v * 3.4) * 0.10 +
-          Math.cos(u * 8.1 - v * 6.7) * 0.07;
-        const ang = Math.atan2(ndz, ndx) + swirl;
-        fDx[idx] = Math.cos(ang);
-        fDz[idx] = Math.sin(ang);
-        fStr[idx] = clamp01(strength + Math.sin(u * 7.3 - v * 4.9) * 0.06);
-        fGrv[idx] = groove * Math.sin((u * widthWorld * ndz - v * depthWorld * ndx) * 34.0);
+        const n1 = organicNoise(wx * 1.15, wz * 1.15);
+        const n2 = organicNoise(wx * 2.4 + 4.1, wz * 2.4 - 2.3);
+        const mag = clamp(strength + n1 * 0.09, 0.05, 0.95);
+        const ang = Math.atan2(ndz, ndx) + n2 * 0.16;
+        fTx[idx] = Math.cos(ang) * mag;
+        fTz[idx] = Math.sin(ang) * mag;
+        fGrv[idx] = groove * Math.sin((wx * ndz - wz * ndx) * 34.0);
       }
     }
     syncBufferRegion(0, 0, S - 1, S - 1);
   }
 
   /**
-   * Scruffle the rug with realistic organic brushed patches in varying directions,
-   * creating that irresistible "messy velvet/wool rug begging to be combed smooth!" look.
+   * Scruffle the rug with continuous domain-warped organic velvet clouds & sweeping handprints
+   * (zero hard geometric circles — looks like real tousled luxury velvet/wool!).
    */
   function scruffle(seed = Math.random() * 100) {
     state.sweepAnim = null;
-    // Create 14 overlapping natural hand/foot swirl patches
-    const patches = [];
-    for (let i = 0; i < 16; i++) {
-      const a = hash2(i + 1.3, seed) * Math.PI * 2;
-      patches.push({
-        u: 0.10 + hash2(i * 3.1, seed + 7.2) * 0.80,
-        v: 0.10 + hash2(i * 5.7, seed + 13.4) * 0.80,
-        r: 0.14 + hash2(i * 2.3, seed + 19.8) * 0.20,
-        dx: Math.cos(a),
-        dz: Math.sin(a),
-        str: 0.62 + hash2(i * 7.1, seed + 3.9) * 0.34
-      });
-    }
+    const matP = MAT_PLIABILITY[state.matType] || MAT_PLIABILITY[0];
+    const s1 = seed * 0.73;
+    const s2 = seed * 1.37 + 5.2;
 
-    const aspect = widthWorld / Math.max(0.1, depthWorld);
     for (let y = 0; y < S; y++) {
       const v = y / (S - 1);
+      const wz = (0.5 - v) * depthWorld;
       for (let x = 0; x < S; x++) {
         const u = x / (S - 1);
+        const wx = (u - 0.5) * widthWorld;
         const idx = y * S + x;
-        let wx = Math.sin(u * 6.5 + seed) * 0.45;
-        let wz = Math.cos(v * 5.8 - seed * 0.7) * 0.45;
-        let wSum = 0.45;
-        let maxStr = 0.45;
 
-        for (let p = 0; p < patches.length; p++) {
-          const pt = patches[p];
-          const du = (u - pt.u) * aspect;
-          const dv = v - pt.v;
-          const d = Math.hypot(du, dv) / pt.r;
-          if (d < 1.0) {
-            const w = (1.0 - d * d) * (1.0 - d * d);
-            wx += pt.dx * w * 1.4;
-            wz += pt.dz * w * 1.4;
-            wSum += w * 1.4;
-            maxStr = Math.max(maxStr, pt.str * (0.45 + 0.55 * w));
-          }
-        }
-        const len = Math.hypot(wx, wz) || 1;
-        fDx[idx] = wx / len;
-        fDz[idx] = wz / len;
-        fStr[idx] = clamp01(maxStr);
-        // Light tousled texture variation
-        fGrv[idx] = (Math.sin(u * 42 + v * 28 + seed) * Math.cos(u * 23 - v * 39)) * 0.35;
+        // Domain-warped fluid turbulence creates authentic cloudy silk-velvet tussles!
+        const warpX = organicNoise(wx * 0.85 + s1, wz * 0.85 - s2) * 0.85;
+        const warpZ = organicNoise(wx * 0.85 - s2, wz * 0.85 + s1) * 0.85;
+        const px = wx + warpX;
+        const pz = wz + warpZ;
+
+        const tx = organicNoise(px * 1.15 + s1, pz * 1.15 + 2.7);
+        const tz = organicNoise(px * 1.15 - 3.4, pz * 1.15 + s2);
+
+        // Clamp inside unit disk smoothly while preserving smooth zero crossings (upright fibers)
+        const mag = Math.hypot(tx, tz);
+        const scale = mag > 0.0001 ? Math.min(matP.maxMag * 0.92, mag * 1.18) / mag : 0;
+        fTx[idx] = tx * scale;
+        fTz[idx] = tz * scale;
+        fGrv[idx] = organicNoise(px * 4.5, pz * 4.5) * 0.18 * matP.grooveMult;
       }
     }
     syncBufferRegion(0, 0, S - 1, S - 1);
   }
 
   /**
-   * Trigger a silky smooth animated top-to-bottom full-rug comb pass!
+   * Trigger a silky smooth animated full-rug comb pass!
    */
-  function startSmoothSweep(dirX = 0.0, dirZ = 1.0, withGrooves = true) {
+  function startSmoothSweep(dirX = 0.0, dirZ = -1.0, withGrooves = true) {
     state.sweepAnim = {
       progress: 0,
       lastRow: -1,
@@ -212,7 +224,6 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
   /**
    * Advance the animated smooth comb sweep inside the render loop.
-   * Returns true while actively sweeping.
    */
   function updateSweep(dt) {
     const anim = state.sweepAnim;
@@ -224,14 +235,19 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
     if (targetRow >= startRow) {
       for (let y = startRow; y <= targetRow; y++) {
+        const v = y / (S - 1);
+        const wz = (0.5 - v) * depthWorld;
         for (let x = 0; x < S; x++) {
           const u = x / (S - 1);
+          const wx = (u - 0.5) * widthWorld;
           const idx = y * S + x;
-          fDx[idx] = anim.dirX;
-          fDz[idx] = anim.dirZ;
-          fStr[idx] = 0.78 * matP.maxStr;
+          // Slight natural velvet cloud shimmer even when combed smooth!
+          const cloud = organicNoise(wx * 2.2, wz * 2.2) * 0.08;
+          const mag = clamp(0.76 * matP.maxMag + cloud, 0.2, 0.95);
+          fTx[idx] = anim.dirX * mag;
+          fTz[idx] = anim.dirZ * mag;
           fGrv[idx] = anim.withGrooves
-            ? Math.sin(u * state.widthWorld * 52.0) * 0.22 * matP.grooveMult
+            ? Math.sin(wx * 48.0) * 0.18 * matP.grooveMult
             : 0.0;
         }
       }
@@ -248,8 +264,8 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
   /**
    * Paint a continuous directional nap stroke between two UV points on the rug.
-   * u in [0,1] maps to world X (-W/2 .. +W/2)
-   * v in [0,1] maps to world Z (+D/2 .. -D/2)  (note: Three.js PlaneGeometry rotated -PI/2 has v=1 at -Z, v=0 at +Z!)
+   * Uses an organic anisotropic footprint (oval palm cloud / boar brush pad / wide comb bar)
+   * and continuous unnormalized vector blending for 100% seamless velvet transitions!
    */
   function stampStroke(u0, v0, u1, v1, toolKey = 'brush', sizeMult = 1.0, pressure = 1.0) {
     const tool = BRUSH_TOOLS[toolKey] || BRUSH_TOOLS.brush;
@@ -263,22 +279,27 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
     const dirX = worldDx / distWorld;
     const dirZ = worldDz / distWorld;
-    // Perpendicular unit vector in world XZ for authentic parallel bristle tracks
+    // Perpendicular unit vector in world XZ
     const perpX = -dirZ;
     const perpZ = dirX;
 
-    const radiusW = tool.radiusWorld * sizeMult;
-    const stepWorld = Math.max(0.015, radiusW * 0.22);
-    const steps = Math.max(1, Math.min(48, Math.ceil(distWorld / stepWorld)));
+    const baseR = tool.radiusWorld * sizeMult;
+    const rAcross = baseR * tool.acrossScale;
+    const rAlong = baseR * tool.alongScale;
+    const boundR = Math.max(rAcross, rAlong) * (1.0 + tool.edgeNoise);
 
-    const radU = radiusW / Math.max(0.1, state.widthWorld);
-    const radV = radiusW / Math.max(0.1, state.depthWorld);
-    const radPxX = Math.ceil(radU * S) + 1;
-    const radPxY = Math.ceil(radV * S) + 1;
+    // Tight step spacing so elongated palm/comb footprints sweep seamlessly without beads!
+    const stepWorld = Math.max(0.014, Math.min(rAcross, rAlong) * 0.24);
+    const steps = Math.max(1, Math.min(54, Math.ceil(distWorld / stepWorld)));
+
+    const radPxX = Math.ceil((boundR / Math.max(0.1, state.widthWorld)) * S) + 1;
+    const radPxY = Math.ceil((boundR / Math.max(0.1, state.depthWorld)) * S) + 1;
 
     let minX = S - 1, minY = S - 1, maxX = 0, maxY = 0;
-    const blendRate = clamp01(tool.strength * matP.gain * pressure * 0.56);
-    const targetStr = clamp01((0.76 + 0.24 * tool.strength) * matP.maxStr);
+
+    // Scale per-stamp blend smoothly so multiple overlapping stamps build natural velvet saturation
+    const stepBlend = clamp(tool.strength * matP.gain * pressure * 0.34, 0.04, 0.58);
+    const targetMag = clamp(tool.targetMag * matP.maxMag, 0.2, 0.98);
     const grooveScale = tool.grooveAmp * matP.grooveMult;
     const freq = tool.bristleFreq / Math.max(0.65, Math.sqrt(sizeMult));
 
@@ -302,45 +323,71 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
       for (let py = y0; py <= y1; py++) {
         const pv = py / (S - 1);
         const dzW = -(pv - cv) * state.depthWorld;
+        const worldZ = (0.5 - pv) * state.depthWorld;
         const rowBase = py * S;
+
         for (let px = x0; px <= x1; px++) {
           const pu = px / (S - 1);
           const dxW = (pu - cu) * state.widthWorld;
-          const rNorm = Math.hypot(dxW, dzW) / radiusW;
+
+          // Project into stroke-local (across, along) frame -> directional hand/brush/comb shape!
+          const localAcross = dxW * perpX + dzW * perpZ;
+          const localAlong  = dxW * dirX + dzW * dirZ;
+          const worldX = (pu - 0.5) * state.widthWorld;
+
+          // Organic feathered velvet noise breaks up any geometric circle/ellipse outline!
+          const nEdge = tool.edgeNoise > 0
+            ? organicNoise(worldX * 5.2, worldZ * 5.2) * tool.edgeNoise
+            : 0;
+
+          const nxA = localAcross / rAcross;
+          const nzA = localAlong / rAlong;
+          const rNorm = Math.hypot(nxA, nzA) + nEdge;
           if (rNorm >= 1.0) continue;
 
-          // Smooth organic brush profile (flatter center for comb/brush, soft pillow for palm)
-          const edge = 1.0 - rNorm;
-          const falloff = Math.pow(edge, 1.0 + tool.softness * 1.4) * (3.0 - 2.0 * edge);
-          const w = clamp01(falloff * blendRate);
+          // Extra silky cosine-bell falloff for palm, crisper flat core for comb
+          const edge = clamp(1.0 - rNorm, 0, 1);
+          const smoothBell = edge * edge * (3.0 - 2.0 * edge);
+          let falloff = Math.pow(smoothBell, 0.55 + tool.softness * 0.95);
+
+          // Subtle natural finger/palm pressure bands when stroking with palm!
+          if (tool.fingerWaves > 0) {
+            const fingerBand = 1.0 + Math.cos(nxA * Math.PI * 3.2) * tool.fingerWaves * edge;
+            falloff = clamp(falloff * fingerBand, 0, 1);
+          }
+
+          const w = clamp(falloff * stepBlend, 0, 0.85);
           if (w <= 0.002) continue;
 
           const idx = rowBase + px;
-          // Blend existing fiber tilt vector smoothly toward new stroke direction
-          const curStr = fStr[idx];
-          const nx = fDx[idx] * curStr * (1.0 - w) + dirX * targetStr * w;
-          const nz = fDz[idx] * curStr * (1.0 - w) + dirZ * targetStr * w;
-          const nLen = Math.hypot(nx, nz);
+          // Subtle micro-cloud organic variance inside the stroke so velvet never looks like flat plastic!
+          const microCloud = 1.0 + organicNoise(worldX * 7.8, worldZ * 7.8) * 0.11;
+          const goalTx = dirX * targetMag * microCloud;
+          const goalTz = dirZ * targetMag * microCloud;
 
-          if (nLen > 0.001) {
-            fDx[idx] = nx / nLen;
-            fDz[idx] = nz / nLen;
-          } else {
-            fDx[idx] = dirX;
-            fDz[idx] = dirZ;
+          // CONTINUOUS UNNORMALIZED VECTOR BLENDING — smoothly passes through (0,0) upright fibers!
+          let nextTx = fTx[idx] + (goalTx - fTx[idx]) * w;
+          let nextTz = fTz[idx] + (goalTz - fTz[idx]) * w;
+          const len = Math.hypot(nextTx, nextTz);
+          if (len > 0.99) {
+            nextTx = (nextTx / len) * 0.99;
+            nextTz = (nextTz / len) * 0.99;
           }
-          // Combing reinforces nap strength toward targetStr
-          fStr[idx] = clamp01(curStr + (targetStr - curStr) * w * 1.15);
+          fTx[idx] = nextTx;
+          fTz[idx] = nextTz;
 
-          // Parallel bristle rake groove aligned strictly perpendicular to stroke motion!
-          const worldX = (pu - 0.5) * state.widthWorld;
-          const worldZ = (0.5 - pv) * state.depthWorld;
-          const across = worldX * perpX + worldZ * perpZ;
-          const along = worldX * dirX + worldZ * dirZ;
-          const microWave = Math.sin(across * freq + Math.sin(along * 4.5) * 0.35);
-          const fineSub = Math.sin(across * freq * 2.13 + 1.1) * 0.28;
-          const targetGroove = (microWave * 0.78 + fineSub) * grooveScale * (0.45 + 0.55 * (1.0 - rNorm));
-          fGrv[idx] = fGrv[idx] * (1.0 - w * 1.15) + targetGroove * (w * 1.15);
+          // Parallel bristle rake grooves (almost zero on palm, crisp on comb/brush)
+          if (grooveScale > 0.01) {
+            const acrossWorld = worldX * perpX + worldZ * perpZ;
+            const alongWorld = worldX * dirX + worldZ * dirZ;
+            const microWave = Math.sin(acrossWorld * freq + Math.sin(alongWorld * 4.2) * 0.32);
+            const fineSub = Math.sin(acrossWorld * freq * 2.13 + 1.1) * 0.25;
+            const targetGroove = (microWave * 0.78 + fineSub) * grooveScale * smoothBell;
+            fGrv[idx] = fGrv[idx] + (targetGroove - fGrv[idx]) * clamp(w * 1.35, 0, 0.92);
+          } else {
+            // Palm gently smooths away old harsh comb grooves!
+            fGrv[idx] *= (1.0 - w * 0.85);
+          }
         }
       }
     }
@@ -355,7 +402,6 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
     texture.dispose();
   }
 
-  // Initialize with a natural gentle factory nap
   resetNatural();
 
   return {
