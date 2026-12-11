@@ -14,12 +14,12 @@ export const BRUSH_TOOLS = {
   palm: {
     id: 'palm',
     label: '🖐️ 掌心抚摸',
-    radiusWorld: 0.62,
+    radiusWorld: 0.64,
     acrossScale: 1.0,
-    alongScale: 1.12,
-    flowGain: 0.72,     // Distance-normalized silky flow
+    alongScale: 1.08,
+    flowGain: 1.68,     // Effortless 1-pass clean alignment (~86% core) with silky zero-arc feather!
     targetMag: 0.88,
-    gaussSharp: 4.8,    // Pure Gaussian feather: 0.008 at edge -> ZERO visible arc/circle!
+    gaussSharp: 3.4,    // Wide lush core + smooth mist edge -> zero hard arc, easy to brush clean!
     grooveAmp: 0.0,     // Pure silky cloud: actively smooths away old comb grooves!
     bristleFreq: 18,
     edgeNoise: 0.0
@@ -27,28 +27,28 @@ export const BRUSH_TOOLS = {
   brush: {
     id: 'brush',
     label: '🪥 猪鬃软刷',
-    radiusWorld: 0.38,
-    acrossScale: 0.98,  // Matches oval boar-bristle brush pad
-    alongScale: 0.76,
-    flowGain: 0.92,
+    radiusWorld: 0.40,
+    acrossScale: 1.0,   // Matches oval boar-bristle brush pad
+    alongScale: 0.78,
+    flowGain: 1.95,
     targetMag: 0.92,
-    gaussSharp: 3.8,
-    grooveAmp: 0.28,    // Fine soft dense boar-bristle micro-sheen
+    gaussSharp: 3.0,
+    grooveAmp: 0.24,    // Fine soft dense boar-bristle micro-sheen
     bristleFreq: 56,    // High-frequency fine bristles
-    edgeNoise: 0.08
+    edgeNoise: 0.04
   },
   comb: {
     id: 'comb',
     label: '🪮 精细梳毛',
-    radiusWorld: 0.34,
-    acrossScale: 1.12,  // Wide flat carpet groomer bar across teeth
-    alongScale: 0.34,   // Narrow front-to-back like a real comb
-    flowGain: 1.18,
+    radiusWorld: 0.36,
+    acrossScale: 1.14,  // Wide flat carpet groomer bar across teeth
+    alongScale: 0.36,   // Narrow front-to-back like a real comb
+    flowGain: 2.35,
     targetMag: 0.96,
-    gaussSharp: 2.6,    // Crisp groomer ribbon
+    gaussSharp: 2.3,    // Crisp groomer ribbon
     grooveAmp: 0.92,    // Bold unmistakable deep parallel comb-tooth furrows!
     bristleFreq: 24,    // Wide spaced teeth (~7-9 clearly readable tracks per comb pass!)
-    edgeNoise: 0.03
+    edgeNoise: 0.02
   }
 };
 
@@ -60,9 +60,9 @@ export const BRUSH_SIZE_MULTS = {
 
 // Material physical pliability:
 const MAT_PLIABILITY = [
-  { gain: 0.94, maxMag: 0.94, grooveMult: 1.05 }, // 0: Tufted Wool (plush deep comb grooves)
-  { gain: 1.06, maxMag: 0.96, grooveMult: 0.72 }, // 1: Silk Velvet (luminous silky flow + crisp comb tracks when combed)
-  { gain: 0.80, maxMag: 0.84, grooveMult: 0.78 }  // 2: Persian Weave
+  { gain: 0.96, maxMag: 0.94, grooveMult: 1.05 }, // 0: Tufted Wool (plush deep comb grooves)
+  { gain: 1.14, maxMag: 0.94, grooveMult: 0.58 }, // 1: Silk Velvet (effortless 1-pass silky sweep!)
+  { gain: 0.86, maxMag: 0.86, grooveMult: 0.78 }  // 2: Persian Weave
 ];
 
 function clamp(v, lo, hi) {
@@ -298,8 +298,8 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
     // KEY ANTI-ARC FIX: normalize per-stamp flow strictly by actual world distance moved!
     // Prevents slow dragging from over-stamping the outer feather into a hard circle/arc!
-    const distNormFlow = clamp(actualSubStep / (rAlong * 0.48), 0.012, 1.0);
-    const stepBlend = clamp(tool.flowGain * matP.gain * pressure * distNormFlow * 0.52, 0.008, 0.62);
+    const distNormFlow = clamp(actualSubStep / (rAlong * 0.44), 0.015, 1.0);
+    const stepBlend = clamp(tool.flowGain * matP.gain * pressure * distNormFlow * 0.56, 0.01, 0.80);
 
     const radPxX = Math.ceil((boundR / Math.max(0.1, state.widthWorld)) * S) + 1;
     const radPxY = Math.ceil((boundR / Math.max(0.1, state.depthWorld)) * S) + 1;
@@ -358,15 +358,14 @@ export function createNapSurface(THREE, widthWorld, depthWorld, matType = 0) {
 
           // Pure smooth Gaussian bell -> feathers cleanly to exact 0.000 at rEff=1.0 (zero hard rim!)
           const g = Math.max(0, (Math.exp(-rEff * rEff * sharp) - edgeFloor) * edgeNorm);
-          const w = clamp(g * stepBlend, 0, 0.85);
+          const w = clamp(g * stepBlend, 0, 0.88);
           if (w <= 0.0008) continue;
 
           const idx = rowBase + px;
-          const microCloud = 1.0 + organicNoise(worldX * 7.2, worldZ * 7.2) * 0.09;
-          const goalTx = dirX * targetMag * microCloud;
-          const goalTz = dirZ * targetMag * microCloud;
+          const goalTx = dirX * targetMag;
+          const goalTz = dirZ * targetMag;
 
-          // Continuous unnormalized tilt vector blend
+          // Continuous unnormalized tilt vector blend -> cleanly aligns fibers in 1 pass!
           let nextTx = fTx[idx] + (goalTx - fTx[idx]) * w;
           let nextTz = fTz[idx] + (goalTz - fTz[idx]) * w;
           const len = Math.hypot(nextTx, nextTz);
