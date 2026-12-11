@@ -803,12 +803,170 @@
       pointer-events: none;
     }
 
+    /* Bottom-Center Interactive Brushing & ASMR Tool Dock */
+    .tool-dock-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      max-width: calc(100% - 28px);
+    }
+
+    .brush-hint-pill {
+      pointer-events: none;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .brush-hint-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tool-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tool-dock::-webkit-scrollbar { display: none; }
+
+    .tool-btn {
+      padding: 6px 10px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 3px 10px rgba(235, 114, 70, 0.28);
+    }
+
+    .tool-btn.subtle-action {
+      padding: 6px 9px;
+      font-size: 11.5px;
+      border-color: var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .tool-btn.subtle-action:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tool-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .brush-size-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .size-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .size-pill.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .sound-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .sound-btn.muted {
+      opacity: 0.52;
+    }
+
     @media (max-width: 720px) {
       .hide-xs { display: none; }
-      .left-rail { width: 205px; top: 10px; left: 10px; bottom: 10px; }
+      .left-rail { width: 205px; top: 10px; left: 10px; bottom: 72px; }
       .rug-info-desc { display: none; }
       .studio-controls { top: 10px; right: 10px; }
       .slider-panel { width: 175px; padding: 8px 10px; }
+      .tool-dock-wrap { bottom: 10px; max-width: calc(100% - 16px); }
+      .tool-btn { padding: 5px 8px; font-size: 11.5px; }
       .forge-drawer {
         top: auto;
         left: 10px;
@@ -920,6 +1078,36 @@
           </div>
           <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
         </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Interactive Nap Direction (顺毛/逆毛) Brushing & ASMR Tool Dock -->
+    <div class="tool-dock-wrap" id="toolDockWrap">
+      <div class="brush-hint-pill visible" id="brushHintPill">
+        ✨ 在毯面滑动体验顺毛/逆毛光影 · 右键或空白处拖动旋转视角
+      </div>
+      <div class="tool-dock" role="toolbar" aria-label="撸毛与顺毛工具栏">
+        <button class="tool-btn" data-tool="view" type="button" title="纯旋转观察模式">👀 观察</button>
+        <button class="tool-btn" data-tool="palm" type="button" title="丝滑宽幅掌心顺毛，丝绒光影最明显">🖐️ 抚摸</button>
+        <button class="tool-btn active" data-tool="brush" type="button" title="猪鬃软刷，留下细腻毛流刷痕">🪥 软刷</button>
+        <button class="tool-btn" data-tool="comb" type="button" title="精细梳毛齿，梳理出疗愈几何纹路">🪮 梳毛</button>
+
+        <div class="tool-divider" aria-hidden="true"></div>
+
+        <div class="brush-size-group" id="brushSizeGroup" role="group" aria-label="笔刷大小">
+          <button class="size-pill" data-bsize="sm" type="button" title="小号">小</button>
+          <button class="size-pill active" data-bsize="md" type="button" title="中号">中</button>
+          <button class="size-pill" data-bsize="lg" type="button" title="大号">大</button>
+        </div>
+
+        <div class="tool-divider" aria-hidden="true"></div>
+
+        <button id="smoothAllBtn" class="tool-btn subtle-action" type="button" title="从上到下一键顺毛理平">↕️ 一键顺毛</button>
+        <button id="scruffleBtn" class="tool-btn subtle-action" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
+
+        <div class="tool-divider" aria-hidden="true"></div>
+
+        <button id="asmrSoundBtn" class="sound-btn" type="button" title="开关 ASMR 刷毛音效">🔊</button>
       </div>
     </div>
 
@@ -1077,6 +1265,13 @@
       deleteCustomRugRecord,
       loadAllCustomRugRecords
     } from './custom-rug-store.js';
+    import {
+      createNapSurface,
+      BRUSH_TOOLS,
+      BRUSH_SIZE_MULTS,
+      NAP_TEX_SIZE
+    } from './nap-brush-engine.js';
+    import { createAsmrAudioEngine } from './asmr-audio.js';
 
     // =========================================================
     // 1. DATA-DRIVEN MATERIAL PRESETS & RUG CATALOG
@@ -1273,7 +1468,10 @@
       uLightIntensity: { value: 1.25 },
       uAmbientColor: { value: new THREE.Color(0xc5c4be) },
       uAmbientIntensity: { value: 0.52 },
-      uReliefMult: { value: 1.0 }
+      uReliefMult: { value: 1.0 },
+      uBrushPos: { value: new THREE.Vector2(99, 99) },
+      uBrushRadius: { value: 0.34 },
+      uBrushPress: { value: 0.0 }
     };
 
     function updateLighting() {
@@ -1473,6 +1671,9 @@
       uniform float uMatType;
       uniform float uCornerRadius;
       uniform float uBevelWidth;
+      uniform vec2 uBrushPos;
+      uniform float uBrushRadius;
+      uniform float uBrushPress;
 
       varying vec2 vUv;
       varying vec3 vWorldPos;
@@ -1537,6 +1738,18 @@
         pos.y += h * disp;
 
         vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+
+        // Live tactile 3D pile compression right underneath the active brush/hand!
+        if (uBrushPress > 0.005) {
+          float bd = length(worldPos.xz - uBrushPos) / max(uBrushRadius, 0.05);
+          if (bd < 1.35) {
+            float dimple = exp(-bd * bd * 2.5) * uBrushPress * smoothstep(0.12, 0.55, edgeT);
+            float sink = min(0.032, disp * 0.42) * dimple;
+            pos.y -= sink;
+            worldPos.y -= sink;
+          }
+        }
+
         vWorldPos = worldPos.xyz;
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
@@ -1549,6 +1762,8 @@
       uniform sampler2D uGoldMask;
       uniform sampler2D uDetailHeight;
       uniform sampler2D uDetailNormal;
+      uniform sampler2D uNapMap;
+      uniform float uNapTexSize;
 
       uniform float uIsShaped;
       uniform float uMatType; // 0 = Tufted Wool, 1 = Silk Velvet, 2 = Persian Weave
@@ -1626,13 +1841,33 @@
       }
 
       void main() {
-        vec2 rawDetailUv = vUv * uDetailRepeat;
-
         // Shaped bear rug tucks its alpha boundary cleanly INSIDE the 3D swept whipstitch collar (zero jagged cutout edge visible!)
         if (uIsShaped > 0.5) {
           float a = texture2D(uAlpha, vUv).r;
           if (a < 0.55) discard;
         }
+
+        // 0. Dynamic Interactive Nap Direction & Bristle Rake Furrows (Step 2!)
+        float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
+        vec4 napSample = texture2D(uNapMap, vUv);
+        vec2 rawNap = napSample.rg * 2.0 - 1.0;
+        float napLen = length(rawNap);
+        vec2 napDirXZ = napLen > 0.02 ? (rawNap / napLen) : vec2(0.18, 0.98);
+        float napStr = napSample.b * edgeSafe;
+        float rakeGroove = (napSample.a * 2.0 - 1.0) * edgeSafe;
+
+        // 4-tap bristle groove slope -> crisp directional sunlight glint on combed brush/comb tracks!
+        float nt = 1.0 / max(uNapTexSize, 64.0);
+        float gL = texture2D(uNapMap, vUv - vec2(nt, 0.0)).a;
+        float gR = texture2D(uNapMap, vUv + vec2(nt, 0.0)).a;
+        float gD = texture2D(uNapMap, vUv - vec2(0.0, nt)).a;
+        float gU = texture2D(uNapMap, vUv + vec2(0.0, nt)).a;
+        float grooveGain = uMatType < 0.5 ? 1.55 : (uMatType < 1.5 ? 1.05 : 1.15);
+        vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * edgeSafe;
+
+        // Combed fibers lean subtly in the brushed direction even at macro POM zoom!
+        vec2 napUvShift = vec2(napDirXZ.x, -napDirXZ.y) * napStr * 0.085;
+        vec2 rawDetailUv = vUv * uDetailRepeat + napUvShift;
 
         vec3 camVec = cameraPosition - vWorldPos;
         float camDist = length(camVec);
@@ -1661,10 +1896,9 @@
         // Built-in photographed rugs already have macro wool clusters baked in; flat 2D art blends crisp meso clusters from afar!
         float mesoBlend = mix(0.18, 0.56, farWeight) * mix(0.25, 1.0, txPresence);
         vec3 detailMapN = normalize(mix(microDetailN, mesoN, mesoBlend));
-        float detailH = mix(microDetailH, mesoH, mesoBlend);
+        float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.09, 0.0, 1.0);
 
         vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
-        float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
 
         // For flat 2D art uploads (uTextileAmt > 0): break razor-sharp digital ink edges into real fuzzy wool loops / woven knots!
         float warpAmp = uMatType < 0.5 ? 0.0026 : (uMatType < 1.5 ? 0.0008 : 0.0015);
@@ -1678,18 +1912,34 @@
         float fiberGrain = mix(1.0, mix(grainLo, grainHi, detailH), clamp(txNorm * 0.70, 0.0, 1.0));
         baseColor *= fiberGrain;
 
-        // 2. Reoriented 3-Scale Normal Combination (preserves refined wool bump at overview distance for flat 2D art!)
+        // 2. Reoriented 3-Scale Normal Combination + Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.74 + 0.30 * uReliefMult;
         float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.02, 1.24, closeBoost), txPresence);
         float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62);
+
+        // When fibers are pushed in +napDirXZ, their exposed shiny shaft normal leans opposite (-napDirXZ)
+        float fiberTiltAmt = uMatType < 0.5 ? 0.30 : (uMatType < 1.5 ? 0.42 : 0.24);
+        vec2 napNormalTilt = -napDirXZ * napStr * fiberTiltAmt;
+
         vec3 N = normalize(vec3(
-          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.54 * edgeSafe + detailMapN.x * detailWeight * 0.68) * nBoost,
+          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.54 * edgeSafe + detailMapN.x * detailWeight * 0.68) * nBoost + napNormalTilt.x - grooveSlope.x,
           max(0.20, vGeomNormal.y),
-          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.54 * edgeSafe - detailMapN.y * detailWeight * 0.68) * nBoost
+          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.54 * edgeSafe - detailMapN.y * detailWeight * 0.68) * nBoost + napNormalTilt.y + grooveSlope.y
         ));
 
         float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe);
+
+        // Physically-grounded View- & Light-Dependent Anisotropic Nap Response:
+        //   +1 (顺毛 / With-Nap): looking at smooth reflective fiber shafts -> bright silky sheen!
+        //   -1 (逆毛 / Against-Nap): looking down into dark cut fiber tips -> deep rich velvety tone!
+        vec2 vHoriz = normalize(vec2(V.x, V.z) + vec2(0.0001));
+        vec2 hHoriz = normalize(vec2(H.x, H.z) + vec2(0.0001));
+        vec2 lHoriz = normalize(vec2(L.x, L.z) + vec2(0.0001));
+        float viewNap = dot(vHoriz, -napDirXZ);
+        float halfNap = dot(hHoriz, -napDirXZ);
+        float lightNap = dot(lHoriz, -napDirXZ);
+        float aniso = clamp((viewNap * 0.48 + halfNap * 0.32 + lightNap * 0.20) * napStr, -1.0, 1.0);
 
         // Multi-bounce Warm Wool Scattering + Deep Carved V-Groove Crevice AO + Inner Binding Seam Crease
         float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.02, 1.18, closeBoost), txPresence);
@@ -1712,10 +1962,17 @@
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
           float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
 
+          float woolNapVal = 1.0 + aniso * 0.20 + rakeGroove * 0.048;
+          vec3 richWool = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.13)), softAoColor, smoothstep(-0.85, 0.25, aniso));
+
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
-          col = softAoColor * (ambient + direct) * macroAo;
+          col = richWool * woolNapVal * (ambient + direct) * macroAo;
+
+          // Soft luminous combed wool sheen when brushed with-nap
+          float woolNapSheen = smoothstep(-0.12, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * topSurfaceMask;
           col += uSheenColor * fuzz * 0.16 * (0.45 + 0.55 * length(baseColor)) * macroAo;
+          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.11 * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -1724,15 +1981,20 @@
           float ndotl = clamp(dot(N, L), 0.0, 1.0);
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
 
-          vec3 napDir = normalize(vec3(0.35, 0.0, 0.93));
-          float napShift = dot(normalize(V + L), napDir) * 0.5 + 0.5;
+          float napShift = clamp(aniso * 0.5 + 0.5, 0.0, 1.0);
           float velvetFresnel = pow(1.0 - ndotv, 1.85) * topSurfaceMask;
-          float velvetLuster = velvetFresnel * (0.55 + 0.65 * napShift) * uSheen;
+          float velvetLuster = velvetFresnel * (0.38 + 0.92 * napShift) * uSheen;
           float velvetDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0);
 
-          vec3 velvetCol = softAoColor * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
-          velvetCol += mix(baseColor * 1.4, uSheenColor, 0.55) * velvetLuster * 0.34 * (0.4 + 0.6 * ndotl);
+          // Iconic liquid-silk velvet contrast: deep jewel-saturated against-nap vs shimmering silver-silk with-nap!
+          float velvetNapVal = 1.0 + aniso * 0.31 + rakeGroove * 0.036;
+          vec3 deepVelvet = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.24)), softAoColor, smoothstep(-0.88, 0.18, aniso));
+          float silkGlint = smoothstep(-0.08, 0.92, aniso) * (0.40 + 0.60 * ndotl) * topSurfaceMask;
 
+          vec3 velvetCol = deepVelvet * velvetNapVal * (uAmbientColor * uAmbientIntensity * 0.92 + uLightColor * uLightIntensity * velvetDiff * 0.92) * macroAo;
+          velvetCol += mix(baseColor * 1.45, uSheenColor, 0.56) * (velvetLuster * 0.34 * (0.4 + 0.6 * ndotl) + silkGlint * 0.24 * macroAo);
+
+          // Metallic gold filaments stay crisp and unbent over the liquid velvet pile!
           float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
           vec3 goldTint = vec3(1.0, 0.84, 0.48);
           vec3 goldCol = baseColor * (uAmbientColor * uAmbientIntensity * 0.75 + uLightColor * uLightIntensity * (0.35 + 0.85 * ndotl)) * detailAo * macroAo;
@@ -1748,10 +2010,16 @@
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
           float woolSheen = pow(1.0 - ndotv, 2.8) * uSheen + pow(ndoth, 14.0) * 0.08 * detailH;
 
+          float persianNapVal = 1.0 + aniso * 0.18 + rakeGroove * 0.036;
+          vec3 richPersian = mix(pow(max(softAoColor, vec3(0.005)), vec3(1.11)), softAoColor, smoothstep(-0.85, 0.25, aniso));
+
           vec3 direct = uLightColor * uLightIntensity * wrapDiff * microShadow;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
-          col = softAoColor * (ambient + direct) * macroAo;
+          col = richPersian * persianNapVal * (ambient + direct) * macroAo;
+
+          float silkAbrash = smoothstep(-0.10, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * topSurfaceMask;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
+          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * macroAo;
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -2427,6 +2695,7 @@
     const detailCache = {};
     let overlockCache = null;
     const rugCache = new Map();
+    const napCache = new Map();
     const dummyWhiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
     const dummyBlackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     dummyWhiteTex.needsUpdate = true;
@@ -2435,7 +2704,45 @@
     let rugPopAnim = 1;
     let activeRugIndex = 0;
     let activeContactMesh = null;
+    let activeRugMesh = null;
+    let activeNapSurface = null;
+    let activeAlphaSampler = null;
     let activeRugThickness = 0.08;
+
+    function getOrCreateNapSurface(rug, topW, topD) {
+      const existing = napCache.get(rug.id);
+      if (
+        existing &&
+        Math.abs(existing.state.widthWorld - topW) < 0.02 &&
+        Math.abs(existing.state.depthWorld - topD) < 0.02 &&
+        existing.state.matType === rug.matType
+      ) {
+        return existing;
+      }
+      if (existing) existing.dispose();
+      const surf = createNapSurface(THREE, topW, topD, rug.matType);
+      napCache.set(rug.id, surf);
+      return surf;
+    }
+
+    function getAlphaSampler(alphaTex) {
+      if (!alphaTex || !alphaTex.image) return null;
+      if (alphaTex.userData?.alphaSampler) return alphaTex.userData.alphaSampler;
+      const S = 128;
+      const c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      g.drawImage(alphaTex.image, 0, 0, S, S);
+      const data = g.getImageData(0, 0, S, S).data;
+      const sampler = (u, v) => {
+        const px = Math.max(0, Math.min(S - 1, Math.round(u * (S - 1))));
+        const py = Math.max(0, Math.min(S - 1, Math.round((1 - v) * (S - 1))));
+        return data[(py * S + px) * 4] / 255;
+      };
+      alphaTex.userData = alphaTex.userData || {};
+      alphaTex.userData.alphaSampler = sampler;
+      return sampler;
+    }
 
     async function loadDetailMaps() {
       const [detailEntries, ovAlbedo, ovHeight, ovNormal] = await Promise.all([
@@ -2651,6 +2958,10 @@
         uvAttr.needsUpdate = true;
       }
 
+      const napSurface = getOrCreateNapSurface(rug, topW, topD);
+      activeNapSurface = napSurface;
+      activeAlphaSampler = rug.isShaped ? getAlphaSampler(assets.alpha) : null;
+
       const rugMat = new THREE.ShaderMaterial({
         vertexShader: RUG_VERT,
         fragmentShader: RUG_FRAG,
@@ -2663,6 +2974,8 @@
           uGoldMask: { value: assets.goldMask || dummyBlackTex },
           uDetailHeight: { value: detail.height },
           uDetailNormal: { value: detail.normal },
+          uNapMap: { value: napSurface.texture },
+          uNapTexSize: { value: NAP_TEX_SIZE },
 
           uIsShaped: { value: rug.isShaped ? 1.0 : 0.0 },
           uMatType: { value: rug.matType },
@@ -2672,6 +2985,9 @@
           uBevelWidth: { value: rug.bevelWidth },
           uEdgeFuzz: { value: rug.edgeFuzz },
           uReliefMult: sharedUniforms.uReliefMult,
+          uBrushPos: sharedUniforms.uBrushPos,
+          uBrushRadius: sharedUniforms.uBrushRadius,
+          uBrushPress: sharedUniforms.uBrushPress,
           uDetailRepeat: { value: new THREE.Vector2(rug.detailRepeat[0], rug.detailRepeat[1]) },
           uPomScale: { value: rug.pomScale },
           uDetailNormalStr: { value: rug.detailNormalStr },
@@ -2692,6 +3008,7 @@
 
       const rugMesh = new THREE.Mesh(rugGeo, rugMat);
       rugMesh.position.y = 0.0015;
+      activeRugMesh = rugMesh;
       rugRoot.add(rugMesh);
 
       if (rug.hasFringe) {
@@ -2758,9 +3075,232 @@
       targetLookX: 0, targetLookY: 0.05, targetLookZ: 0
     };
 
+    // =========================================================
+    // 8B. STEP 2: 3D TACTILE SPA TOOLS + NAP BRUSHING + ASMR AUDIO
+    // =========================================================
+    const asmrAudio = createAsmrAudioEngine();
+    let activeTool = 'brush'; // 'view' | 'palm' | 'brush' | 'comb'
+    let brushSizeKey = 'md';  // 'sm' | 'md' | 'lg'
+
+    const raycaster = new THREE.Raycaster();
+    const ndcPointer = new THREE.Vector2();
+
+    function buildSpaToolVisuals() {
+      const root = new THREE.Group();
+      root.visible = false;
+
+      // 1. Palm Soft Pearlescent Halo Ring
+      const palmGroup = new THREE.Group();
+      const ringGeo = new THREE.RingGeometry(0.84, 1.0, 48);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      const outerRing = new THREE.Mesh(ringGeo, ringMat);
+      const discGeo = new THREE.CircleGeometry(0.84, 48);
+      discGeo.rotateX(-Math.PI / 2);
+      const discMat = new THREE.MeshBasicMaterial({
+        color: 0xffe8d6,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      });
+      const innerDisc = new THREE.Mesh(discGeo, discMat);
+      palmGroup.add(outerRing, innerDisc);
+      root.add(palmGroup);
+
+      // 2. Scandinavian Beechwood & Brass Boar-Bristle Spa Brush
+      const brushGroup = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: 0xd8a66e,
+        roughness: 0.44,
+        metalness: 0.04
+      });
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xd9b36c,
+        roughness: 0.28,
+        metalness: 0.82
+      });
+      const bristleMat = new THREE.MeshStandardMaterial({
+        color: 0xf4ead8,
+        roughness: 0.88,
+        metalness: 0.0
+      });
+
+      // Soft radius guide ring underneath
+      const bGuide = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false
+      }));
+      bGuide.position.y = 0.005;
+      brushGroup.add(bGuide);
+
+      // Bristle pad (dense natural cream boar bristles)
+      const bristleGeo = new THREE.CylinderGeometry(0.76, 0.84, 0.24, 32);
+      bristleGeo.scale(1.0, 1.0, 0.72);
+      const bristleMesh = new THREE.Mesh(bristleGeo, bristleMat);
+      bristleMesh.position.y = 0.13;
+      bristleMesh.castShadow = true;
+      brushGroup.add(bristleMesh);
+
+      // Brushed brass accent collar
+      const collarGeo = new THREE.CylinderGeometry(0.79, 0.77, 0.06, 32);
+      collarGeo.scale(1.0, 1.0, 0.74);
+      const collarMesh = new THREE.Mesh(collarGeo, brassMat);
+      collarMesh.position.y = 0.27;
+      collarMesh.castShadow = true;
+      brushGroup.add(collarMesh);
+
+      // Ergonomic domed beechwood brush back
+      const backGeo = new THREE.SphereGeometry(0.80, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.56);
+      backGeo.scale(1.0, 0.46, 0.74);
+      const backMesh = new THREE.Mesh(backGeo, woodMat);
+      backMesh.position.y = 0.28;
+      backMesh.castShadow = true;
+      brushGroup.add(backMesh);
+
+      // Carved top grip ridge
+      const gripGeo = new THREE.CapsuleGeometry(0.14, 0.52, 8, 16);
+      gripGeo.rotateZ(Math.PI / 2);
+      const gripMesh = new THREE.Mesh(gripGeo, woodMat);
+      gripMesh.position.set(0, 0.60, 0);
+      gripMesh.castShadow = true;
+      brushGroup.add(gripMesh);
+      root.add(brushGroup);
+
+      // 3. Japanese Hinoki Wood Carpet Groomer Comb (wide-tooth perpendicular rake)
+      const combGroup = new THREE.Group();
+      const hinokiMat = new THREE.MeshStandardMaterial({
+        color: 0xe6c396,
+        roughness: 0.42,
+        metalness: 0.03
+      });
+      const toothMat = new THREE.MeshStandardMaterial({
+        color: 0xc28a52,
+        roughness: 0.48,
+        metalness: 0.06
+      });
+
+      const cGuide = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false
+      }));
+      cGuide.position.y = 0.005;
+      combGroup.add(cGuide);
+
+      // Comb spine bar (perpendicular to stroke Z-axis -> spans X!)
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.16, 0.16), hinokiMat);
+      spine.position.set(0, 0.30, 0);
+      spine.castShadow = true;
+      combGroup.add(spine);
+
+      // Brass ferrule strip
+      const ferrule = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.045, 0.17), brassMat);
+      ferrule.position.set(0, 0.21, 0);
+      combGroup.add(ferrule);
+
+      // 11 sculpted wooden groomer teeth
+      const toothGeo = new THREE.CylinderGeometry(0.036, 0.022, 0.24, 10);
+      for (let i = -5; i <= 5; i++) {
+        const tooth = new THREE.Mesh(toothGeo, toothMat);
+        tooth.position.set(i * 0.155, 0.11, 0);
+        tooth.castShadow = true;
+        combGroup.add(tooth);
+      }
+
+      // Angled ergonomic handle sweeping gently up & back
+      const handleGeo = new THREE.CylinderGeometry(0.068, 0.092, 0.92, 16);
+      const handle = new THREE.Mesh(handleGeo, hinokiMat);
+      handle.position.set(0, 0.68, -0.34);
+      handle.rotation.x = -0.68;
+      handle.castShadow = true;
+      combGroup.add(handle);
+      root.add(combGroup);
+
+      scene.add(root);
+      return { root, palmGroup, brushGroup, combGroup, discMat };
+    }
+
+    const spaToolVis = buildSpaToolVisuals();
+    const brushRuntime = {
+      hovering: false,
+      pressing: false,
+      worldX: 0,
+      worldZ: 0,
+      targetYaw: 0,
+      yaw: 0,
+      targetTilt: 0,
+      tilt: 0,
+      pressAmt: 0,
+      lastUv: null,
+      lastTime: 0,
+      lastWorld: null
+    };
+
+    function getActiveBrushRadius() {
+      const tool = BRUSH_TOOLS[activeTool] || BRUSH_TOOLS.brush;
+      const mult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
+      return tool.radiusWorld * mult;
+    }
+
+    function syncSpaToolVisibility() {
+      const isBrushTool = activeTool !== 'view';
+      spaToolVis.palmGroup.visible = activeTool === 'palm';
+      spaToolVis.brushGroup.visible = activeTool === 'brush';
+      spaToolVis.combGroup.visible = activeTool === 'comb';
+      const r = getActiveBrushRadius();
+      sharedUniforms.uBrushRadius.value = r;
+      spaToolVis.root.scale.setScalar(r);
+      if (!isBrushTool) {
+        spaToolVis.root.visible = false;
+        brushRuntime.hovering = false;
+        brushRuntime.pressing = false;
+      }
+      const hint = document.getElementById('brushHintPill');
+      if (hint) hint.classList.toggle('visible', isBrushTool);
+      const sizeGrp = document.getElementById('brushSizeGroup');
+      if (sizeGrp) sizeGrp.style.opacity = isBrushTool ? '1' : '0.42';
+    }
+    syncSpaToolVisibility();
+
+    function raycastActiveRug(clientX, clientY) {
+      if (!activeRugMesh) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndcPointer, camera);
+      const hits = raycaster.intersectObject(activeRugMesh, false);
+      if (!hits.length) return null;
+      const hit = hits[0];
+      if (!hit.uv) return null;
+      // Respect die-cut rug silhouette (e.g. Sprout Bear / custom die-cut)
+      if (activeAlphaSampler && activeAlphaSampler(hit.uv.x, hit.uv.y) < 0.52) {
+        return null;
+      }
+      return hit;
+    }
+
+    function refreshCanvasCursor() {
+      if (panModeToggle || spaceHeld) {
+        canvas.style.cursor = dragMode === 'pan' ? 'grabbing' : 'move';
+      } else if (activeTool !== 'view' && brushRuntime.hovering) {
+        canvas.style.cursor = activeTool === 'palm' ? 'pointer' : 'none';
+      } else {
+        canvas.style.cursor = dragMode === 'orbit' ? 'grabbing' : 'grab';
+      }
+    }
+
     let panModeToggle = false;
     let spaceHeld = false;
-    let dragMode = null; // 'orbit' | 'pan' | null
+    let dragMode = null; // 'brush' | 'orbit' | 'pan' | null
     let lastX = 0, lastY = 0;
     const activePointers = new Map();
     let lastPinchDist = 0;
@@ -2793,26 +3333,66 @@
     window.addEventListener('keydown', e => {
       if (e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
         spaceHeld = true;
-        canvas.style.cursor = 'move';
+        refreshCanvasCursor();
       }
     });
     window.addEventListener('keyup', e => {
       if (e.code === 'Space') {
         spaceHeld = false;
-        canvas.style.cursor = panModeToggle ? 'move' : 'grab';
+        refreshCanvasCursor();
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      if (dragMode !== 'brush') {
+        brushRuntime.hovering = false;
+        spaToolVis.root.visible = false;
       }
     });
 
     canvas.addEventListener('pointerdown', e => {
       canvas.setPointerCapture(e.pointerId);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
       if (activePointers.size === 1) {
-        const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 2 || e.button === 1;
-        dragMode = wantPan ? 'pan' : 'orbit';
+        const isBrushTool = activeTool !== 'view';
+        const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 1 || (!isBrushTool && e.button === 2);
+        const wantOrbitRight = isBrushTool && e.button === 2 && !e.shiftKey;
+
         lastX = e.clientX;
         lastY = e.clientY;
-        if (dragMode === 'pan') canvas.style.cursor = 'grabbing';
+
+        if (wantPan) {
+          dragMode = 'pan';
+        } else if (wantOrbitRight) {
+          dragMode = 'orbit';
+        } else if (isBrushTool && e.button === 0) {
+          const hit = raycastActiveRug(e.clientX, e.clientY);
+          if (hit) {
+            dragMode = 'brush';
+            asmrAudio.ensureContext();
+            brushRuntime.hovering = true;
+            brushRuntime.pressing = true;
+            brushRuntime.worldX = hit.point.x;
+            brushRuntime.worldZ = hit.point.z;
+            brushRuntime.lastUv = { u: hit.uv.x, v: hit.uv.y };
+            brushRuntime.lastWorld = { x: hit.point.x, z: hit.point.z };
+            brushRuntime.lastTime = performance.now();
+            sharedUniforms.uBrushPos.value.set(hit.point.x, hit.point.z);
+            spaToolVis.root.visible = true;
+          } else {
+            // Dragging outside the rug smoothly orbits the camera!
+            dragMode = 'orbit';
+          }
+        } else {
+          dragMode = 'orbit';
+        }
+        refreshCanvasCursor();
       } else if (activePointers.size === 2) {
+        if (dragMode === 'brush') {
+          brushRuntime.pressing = false;
+          asmrAudio.stopStroke();
+        }
         dragMode = null;
         const pts = Array.from(activePointers.values());
         lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2821,8 +3401,77 @@
     });
 
     canvas.addEventListener('pointermove', e => {
+      // Hover tracking for 3D tactile spa brush/comb/palm cursor
+      if (activeTool !== 'view' && activePointers.size === 0 && !panModeToggle && !spaceHeld) {
+        const hit = raycastActiveRug(e.clientX, e.clientY);
+        if (hit) {
+          brushRuntime.hovering = true;
+          brushRuntime.worldX = hit.point.x;
+          brushRuntime.worldZ = hit.point.z;
+          spaToolVis.root.visible = true;
+        } else {
+          brushRuntime.hovering = false;
+          spaToolVis.root.visible = false;
+        }
+        refreshCanvasCursor();
+        return;
+      }
+
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1 && dragMode === 'brush') {
+        const hit = raycastActiveRug(e.clientX, e.clientY);
+        if (hit && activeNapSurface) {
+          brushRuntime.hovering = true;
+          brushRuntime.pressing = true;
+          brushRuntime.worldX = hit.point.x;
+          brushRuntime.worldZ = hit.point.z;
+          sharedUniforms.uBrushPos.value.set(hit.point.x, hit.point.z);
+          spaToolVis.root.visible = true;
+
+          const now = performance.now();
+          const dtSec = Math.max(0.004, (now - (brushRuntime.lastTime || now)) / 1000);
+          const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
+
+          if (brushRuntime.lastUv) {
+            const distW = activeNapSurface.stampStroke(
+              brushRuntime.lastUv.u,
+              brushRuntime.lastUv.v,
+              hit.uv.x,
+              hit.uv.y,
+              activeTool,
+              sizeMult,
+              1.0
+            );
+            if (distW > 0.003 && brushRuntime.lastWorld) {
+              const vx = hit.point.x - brushRuntime.lastWorld.x;
+              const vz = hit.point.z - brushRuntime.lastWorld.z;
+              brushRuntime.targetYaw = Math.atan2(vx, vz);
+              const speed = distW / dtSec;
+              brushRuntime.targetTilt = Math.min(0.26, speed * 0.045);
+
+              const rug = RUGS[activeRugIndex];
+              const panX = rug ? hit.point.x / Math.max(0.8, rug.width * 0.5) : 0;
+              asmrAudio.updateStroke({
+                speed,
+                matType: rug?.matType ?? 0,
+                toolKey: activeTool,
+                panX
+              });
+            }
+          }
+          brushRuntime.lastUv = { u: hit.uv.x, v: hit.uv.y };
+          brushRuntime.lastWorld = { x: hit.point.x, z: hit.point.z };
+          brushRuntime.lastTime = now;
+        } else {
+          brushRuntime.pressing = false;
+          brushRuntime.lastUv = null;
+          asmrAudio.stopStroke();
+        }
+        return;
+      }
+
       if (activePointers.size === 1 && dragMode) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
@@ -2855,8 +3504,15 @@
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
       if (activePointers.size === 0) {
+        if (dragMode === 'brush') {
+          brushRuntime.pressing = false;
+          brushRuntime.lastUv = null;
+          brushRuntime.lastWorld = null;
+          brushRuntime.targetTilt = 0;
+          asmrAudio.stopStroke();
+        }
         dragMode = null;
-        canvas.style.cursor = (panModeToggle || spaceHeld) ? 'move' : 'grab';
+        refreshCanvasCursor();
       }
     }
     canvas.addEventListener('pointerup', endPointer);
@@ -3310,6 +3966,10 @@
         disposeBundleTextures(rugCache.get(rug.id));
         rugCache.delete(rug.id);
       }
+      if (napCache.has(rug.id)) {
+        napCache.get(rug.id).dispose();
+        napCache.delete(rug.id);
+      }
       deleteCustomRugRecord(rug.id).catch(() => {});
 
       const wasActive = (idx === activeRugIndex);
@@ -3456,7 +4116,61 @@
     panModeBtn.addEventListener('click', () => {
       panModeToggle = !panModeToggle;
       panModeBtn.classList.toggle('active', panModeToggle);
-      canvas.style.cursor = panModeToggle ? 'move' : 'grab';
+      refreshCanvasCursor();
+    });
+
+    // Step 2: Bottom Tool Dock bindings
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTool = btn.dataset.tool;
+        document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b === btn));
+        if (activeTool !== 'view' && panModeToggle) {
+          panModeToggle = false;
+          panModeBtn.classList.remove('active');
+        }
+        syncSpaToolVisibility();
+        refreshCanvasCursor();
+      });
+    });
+
+    document.querySelectorAll('[data-bsize]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        brushSizeKey = btn.dataset.bsize;
+        document.querySelectorAll('[data-bsize]').forEach(b => b.classList.toggle('active', b === btn));
+        syncSpaToolVisibility();
+      });
+    });
+
+    let smoothSweepDirZ = -1; // -1 = bright silky with-nap from front camera; alternates to +1 rich deep nap!
+    document.getElementById('smoothAllBtn').addEventListener('click', () => {
+      if (!activeNapSurface) return;
+      const rug = RUGS[activeRugIndex];
+      activeNapSurface.startSmoothSweep(0.0, smoothSweepDirZ, activeTool !== 'palm');
+      smoothSweepDirZ *= -1;
+      asmrAudio.ensureContext();
+      asmrAudio.playSweepSfx('smooth', rug?.matType ?? 0);
+    });
+
+    document.getElementById('scruffleBtn').addEventListener('click', () => {
+      if (!activeNapSurface) return;
+      const rug = RUGS[activeRugIndex];
+      activeNapSurface.scruffle(Math.random() * 999);
+      asmrAudio.ensureContext();
+      asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
+    });
+
+    const asmrSoundBtn = document.getElementById('asmrSoundBtn');
+    function syncAsmrSoundBtn() {
+      const on = asmrAudio.isEnabled();
+      asmrSoundBtn.textContent = on ? '🔊' : '🔇';
+      asmrSoundBtn.classList.toggle('muted', !on);
+      asmrSoundBtn.title = on ? '点击静音 ASMR 刷毛音效' : '点击开启 ASMR 刷毛音效';
+    }
+    syncAsmrSoundBtn();
+    asmrSoundBtn.addEventListener('click', () => {
+      const next = asmrAudio.setEnabled(!asmrAudio.isEnabled());
+      if (next) asmrAudio.ensureContext();
+      syncAsmrSoundBtn();
     });
 
     document.querySelectorAll('[data-light]').forEach(btn => {
@@ -3515,8 +4229,13 @@
     new ResizeObserver(handleResize).observe(stageWrap);
     handleResize();
 
+    let lastFrameTime = performance.now();
+
     function animate() {
       requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
 
       camState.theta += (camState.targetTheta - camState.theta) * 0.1;
       camState.phi += (camState.targetPhi - camState.phi) * 0.1;
@@ -3539,6 +4258,36 @@
         const s = 0.94 + 0.06 * ease;
         rugRoot.scale.set(s, ease, s);
       }
+
+      // Step 2: Smooth 3D Spa Tool tracking, brush pile dimple damping, sweep pass & ASMR fade
+      if (activeNapSurface) {
+        activeNapSurface.updateSweep(dt);
+      }
+      const targetPress = brushRuntime.pressing ? 1.0 : 0.0;
+      brushRuntime.pressAmt += (targetPress - brushRuntime.pressAmt) * Math.min(1, dt * 16);
+      sharedUniforms.uBrushPress.value = brushRuntime.pressAmt;
+
+      if (spaToolVis.root.visible) {
+        const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.94;
+        const hoverLift = (activeTool === 'palm' ? 0.012 : 0.075) * (1.0 - brushRuntime.pressAmt * 0.88);
+        spaToolVis.root.position.x += (brushRuntime.worldX - spaToolVis.root.position.x) * Math.min(1, dt * 28);
+        spaToolVis.root.position.z += (brushRuntime.worldZ - spaToolVis.root.position.z) * Math.min(1, dt * 28);
+        spaToolVis.root.position.y = pileTopY + hoverLift;
+
+        // Shortest-arc smooth yaw rotation aligning brush/comb with stroke velocity!
+        let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        brushRuntime.yaw += dYaw * Math.min(1, dt * 14);
+        brushRuntime.tilt += (brushRuntime.targetTilt - brushRuntime.tilt) * Math.min(1, dt * 12);
+        brushRuntime.targetTilt *= Math.max(0, 1 - dt * 6);
+
+        spaToolVis.root.rotation.set(brushRuntime.tilt, brushRuntime.yaw, 0, 'YXZ');
+        if (activeTool === 'palm') {
+          spaToolVis.discMat.opacity = 0.14 + brushRuntime.pressAmt * 0.18;
+        }
+      }
+      asmrAudio.tickIdle();
 
       renderer.render(scene, camera);
     }
