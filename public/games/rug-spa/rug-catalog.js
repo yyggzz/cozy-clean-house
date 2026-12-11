@@ -155,6 +155,7 @@ export const RUG_ENTRIES = [
     shape: 'rect',
     size: [4.5, 3.0],
     hasGoldMask: true,
+    assetVer: 2,
     desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。'
   },
   {
@@ -205,6 +206,7 @@ export function resolveRugCatalog(THREE) {
 
     const [width, depth] = entry.size || (isShaped ? [3.9, 3.9] : [4.5, 3.0]);
     const assetBase = entry.assetBase || `../../assets/textures/rugs/${entry.id}`;
+    const verQ = entry.assetVer ? `?v=${entry.assetVer}` : '';
 
     // Scale micro-detail repeat linearly with physical world size so grain stays physically consistent!
     const detailRepeat = merged.detailRepeat || [
@@ -230,13 +232,13 @@ export function resolveRugCatalog(THREE) {
       desc: entry.desc,
       pipeline: merged.pipeline,
       matType: merged.matType,
-      albedo: `${assetBase}_albedo.webp`,
-      thumb: isShaped ? `${assetBase}_thumb.webp` : `${assetBase}_albedo.webp`,
-      normal: `${assetBase}_normal.webp`,
-      height: entry.hasHeight ? `${assetBase}_height.webp` : null,
-      alpha: isShaped ? `${assetBase}_alpha.webp` : null,
-      contourUrl: isShaped ? `${assetBase}_contour.json` : null,
-      goldMask: entry.hasGoldMask ? `${assetBase}_gold.webp` : null,
+      albedo: `${assetBase}_albedo.webp${verQ}`,
+      thumb: isShaped ? `${assetBase}_thumb.webp${verQ}` : `${assetBase}_albedo.webp${verQ}`,
+      normal: `${assetBase}_normal.webp${verQ}`,
+      height: entry.hasHeight ? `${assetBase}_height.webp${verQ}` : null,
+      alpha: isShaped ? `${assetBase}_alpha.webp${verQ}` : null,
+      contourUrl: isShaped ? `${assetBase}_contour.json${verQ}` : null,
+      goldMask: entry.hasGoldMask ? `${assetBase}_gold.webp${verQ}` : null,
       width,
       depth,
       thickness: merged.thickness,

@@ -1849,12 +1849,13 @@
 
         // 0. Dynamic Interactive Nap Direction & Bristle Rake Furrows (Continuous unnormalized vector field!)
         float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
+        float napEdgeSafe = smoothstep(0.0, 0.14, vEdgeT);
         vec4 napSample = texture2D(uNapMap, vUv);
         // Exact 128 -> 0.0 upright neutral; smoothly passes through (0,0) between opposite strokes (ZERO seam tears!)
         vec2 napVecXZ = clamp((napSample.rg * 255.0 - 128.0) / 127.0, -1.0, 1.0);
-        vec2 napTilt = napVecXZ * edgeSafe;
+        vec2 napTilt = napVecXZ * napEdgeSafe;
         float napStr = clamp(length(napTilt), 0.0, 1.0);
-        float rakeGroove = clamp((napSample.a * 255.0 - 128.0) / 127.0, -1.0, 1.0) * edgeSafe;
+        float rakeGroove = clamp((napSample.a * 255.0 - 128.0) / 127.0, -1.0, 1.0) * napEdgeSafe;
 
         // 4-tap bristle groove slope -> bold sculpted tracks for comb, delicate silk grain for brush, zero for palm!
         float nt = 1.0 / max(uNapTexSize, 64.0);
@@ -1863,7 +1864,7 @@
         float gD = texture2D(uNapMap, vUv - vec2(0.0, nt)).a;
         float gU = texture2D(uNapMap, vUv + vec2(0.0, nt)).a;
         float grooveGain = uMatType < 0.5 ? 1.95 : (uMatType < 1.5 ? 0.78 : 1.45);
-        vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * edgeSafe;
+        vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * napEdgeSafe;
 
         // Combed fibers lean subtly in the brushed direction (zero discontinuity!)
         vec2 napUvShift = vec2(napTilt.x, -napTilt.y) * 0.045;
@@ -3284,22 +3285,57 @@
     }
     syncSpaToolVisibility();
 
-    function raycastActiveRug(clientX, clientY) {
-      if (!activeRugMesh) return null;
+    const rugHorizonPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planeHitPt = new THREE.Vector3();
+
+    function projectPointerToRugPlane(clientX, clientY) {
+      if (!activeNapSurface) return null;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
       ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndcPointer, camera);
-      const hits = raycaster.intersectObject(activeRugMesh, false);
-      if (!hits.length) return null;
-      const hit = hits[0];
-      if (!hit.uv) return null;
-      // Respect die-cut rug silhouette (e.g. Sprout Bear / custom die-cut)
-      if (activeAlphaSampler && activeAlphaSampler(hit.uv.x, hit.uv.y) < 0.52) {
-        return null;
+
+      const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.92;
+      rugHorizonPlane.constant = -pileTopY;
+      if (!raycaster.ray.intersectPlane(rugHorizonPlane, planeHitPt)) return null;
+
+      const topW = activeNapSurface.state.widthWorld;
+      const topD = activeNapSurface.state.depthWorld;
+      const u = planeHitPt.x / topW + 0.5;
+      const v = -planeHitPt.z / topD + 0.5;
+      const brushR = getActiveBrushRadius();
+
+      // Generous outer apron so users can naturally start brushing OUTSIDE any edge and sweep inward!
+      const apronMargin = brushR + 0.95;
+      const insideApron =
+        Math.abs(planeHitPt.x) <= topW * 0.5 + apronMargin &&
+        Math.abs(planeHitPt.z) <= topD * 0.5 + apronMargin;
+
+      let overlapsRug =
+        Math.abs(planeHitPt.x) <= topW * 0.5 + brushR * 0.88 &&
+        Math.abs(planeHitPt.z) <= topD * 0.5 + brushR * 0.88;
+
+      if (overlapsRug && activeAlphaSampler) {
+        // Sample center + 4 edge probes of the brush footprint for die-cut rugs (Bear / custom cutout)
+        const ru = (brushR * 0.55) / Math.max(0.1, topW);
+        const rv = (brushR * 0.55) / Math.max(0.1, topD);
+        const probe = (pu, pv) =>
+          pu >= 0 && pu <= 1 && pv >= 0 && pv <= 1 && activeAlphaSampler(pu, pv) >= 0.45;
+        overlapsRug =
+          probe(u, v) ||
+          probe(u - ru, v) || probe(u + ru, v) ||
+          probe(u, v - rv) || probe(u, v + rv);
       }
-      return hit;
+
+      return {
+        x: planeHitPt.x,
+        z: planeHitPt.z,
+        u,
+        v,
+        insideApron,
+        overlapsRug
+      };
     }
 
     function refreshCanvasCursor() {
@@ -3381,21 +3417,21 @@
         } else if (wantOrbitRight) {
           dragMode = 'orbit';
         } else if (isBrushTool && e.button === 0) {
-          const hit = raycastActiveRug(e.clientX, e.clientY);
-          if (hit) {
+          const hit = projectPointerToRugPlane(e.clientX, e.clientY);
+          if (hit && hit.insideApron) {
             dragMode = 'brush';
             asmrAudio.ensureContext();
             brushRuntime.hovering = true;
-            brushRuntime.pressing = true;
-            brushRuntime.worldX = hit.point.x;
-            brushRuntime.worldZ = hit.point.z;
-            brushRuntime.lastUv = { u: hit.uv.x, v: hit.uv.y };
-            brushRuntime.lastWorld = { x: hit.point.x, z: hit.point.z };
+            brushRuntime.pressing = hit.overlapsRug;
+            brushRuntime.worldX = hit.x;
+            brushRuntime.worldZ = hit.z;
+            brushRuntime.lastUv = { u: hit.u, v: hit.v };
+            brushRuntime.lastWorld = { x: hit.x, z: hit.z };
             brushRuntime.lastTime = performance.now();
-            sharedUniforms.uBrushPos.value.set(hit.point.x, hit.point.z);
+            sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
             spaToolVis.root.visible = true;
           } else {
-            // Dragging outside the rug smoothly orbits the camera!
+            // Dragging far outside the rug apron smoothly orbits the camera!
             dragMode = 'orbit';
           }
         } else {
@@ -3415,13 +3451,13 @@
     });
 
     canvas.addEventListener('pointermove', e => {
-      // Hover tracking for 3D tactile spa brush/comb/palm cursor
+      // Hover tracking across rug + generous outer edge apron so edge sweeps start effortlessly!
       if (activeTool !== 'view' && activePointers.size === 0 && !panModeToggle && !spaceHeld) {
-        const hit = raycastActiveRug(e.clientX, e.clientY);
-        if (hit) {
+        const hit = projectPointerToRugPlane(e.clientX, e.clientY);
+        if (hit && hit.insideApron) {
           brushRuntime.hovering = true;
-          brushRuntime.worldX = hit.point.x;
-          brushRuntime.worldZ = hit.point.z;
+          brushRuntime.worldX = hit.x;
+          brushRuntime.worldZ = hit.z;
           spaToolVis.root.visible = true;
         } else {
           brushRuntime.hovering = false;
@@ -3435,53 +3471,55 @@
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (activePointers.size === 1 && dragMode === 'brush') {
-        const hit = raycastActiveRug(e.clientX, e.clientY);
+        const hit = projectPointerToRugPlane(e.clientX, e.clientY);
         if (hit && activeNapSurface) {
           brushRuntime.hovering = true;
-          brushRuntime.pressing = true;
-          brushRuntime.worldX = hit.point.x;
-          brushRuntime.worldZ = hit.point.z;
-          sharedUniforms.uBrushPos.value.set(hit.point.x, hit.point.z);
+          brushRuntime.pressing = hit.overlapsRug;
+          brushRuntime.worldX = hit.x;
+          brushRuntime.worldZ = hit.z;
+          sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
           spaToolVis.root.visible = true;
 
           const now = performance.now();
           const dtSec = Math.max(0.004, (now - (brushRuntime.lastTime || now)) / 1000);
           const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
 
-          if (brushRuntime.lastUv) {
-            const distW = activeNapSurface.stampStroke(
-              brushRuntime.lastUv.u,
-              brushRuntime.lastUv.v,
-              hit.uv.x,
-              hit.uv.y,
-              activeTool,
-              sizeMult,
-              1.0
-            );
-            if (distW > 0.003 && brushRuntime.lastWorld) {
-              const vx = hit.point.x - brushRuntime.lastWorld.x;
-              const vz = hit.point.z - brushRuntime.lastWorld.z;
-              brushRuntime.targetYaw = Math.atan2(vx, vz);
-              const speed = distW / dtSec;
-              brushRuntime.targetTilt = Math.min(0.26, speed * 0.045);
+          if (brushRuntime.lastUv && brushRuntime.lastWorld) {
+            const vx = hit.x - brushRuntime.lastWorld.x;
+            const vz = hit.z - brushRuntime.lastWorld.z;
+            const movedW = Math.hypot(vx, vz);
 
-              const rug = RUGS[activeRugIndex];
-              const panX = rug ? hit.point.x / Math.max(0.8, rug.width * 0.5) : 0;
-              asmrAudio.updateStroke({
-                speed,
-                matType: rug?.matType ?? 0,
-                toolKey: activeTool,
-                panX
-              });
+            if (movedW > 0.0025) {
+              brushRuntime.targetYaw = Math.atan2(vx, vz);
+              const speed = movedW / dtSec;
+              brushRuntime.targetTilt = hit.overlapsRug ? Math.min(0.26, speed * 0.045) : 0.06;
+
+              if (hit.overlapsRug) {
+                activeNapSurface.stampStroke(
+                  brushRuntime.lastUv.u,
+                  brushRuntime.lastUv.v,
+                  hit.u,
+                  hit.v,
+                  activeTool,
+                  sizeMult,
+                  1.0
+                );
+                const rug = RUGS[activeRugIndex];
+                const panX = rug ? hit.x / Math.max(0.8, rug.width * 0.5) : 0;
+                asmrAudio.updateStroke({
+                  speed,
+                  matType: rug?.matType ?? 0,
+                  toolKey: activeTool,
+                  panX
+                });
+              } else {
+                asmrAudio.stopStroke();
+              }
             }
           }
-          brushRuntime.lastUv = { u: hit.uv.x, v: hit.uv.y };
-          brushRuntime.lastWorld = { x: hit.point.x, z: hit.point.z };
+          brushRuntime.lastUv = { u: hit.u, v: hit.v };
+          brushRuntime.lastWorld = { x: hit.x, z: hit.z };
           brushRuntime.lastTime = now;
-        } else {
-          brushRuntime.pressing = false;
-          brushRuntime.lastUv = null;
-          asmrAudio.stopStroke();
         }
         return;
       }
