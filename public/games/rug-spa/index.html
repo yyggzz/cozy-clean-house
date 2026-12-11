@@ -991,9 +991,9 @@
           <div class="forge-slider-item">
             <div class="forge-label">
               <span>🫧 绒毛颗粒大小</span>
-              <span id="forgeGrainVal" class="tabular">115%</span>
+              <span id="forgeGrainVal" class="tabular">100%</span>
             </div>
-            <input id="forgeGrainSlider" type="range" min="65" max="180" value="115" />
+            <input id="forgeGrainSlider" type="range" min="50" max="180" value="100" />
           </div>
 
           <div class="forge-slider-item">
@@ -1551,15 +1551,15 @@
         vec3 microDetailN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
         float microDetailH = texture2D(uDetailHeight, detailUv).r;
 
-        float mesoScale = uMatType < 0.5 ? 0.40 : (uMatType < 1.5 ? 0.34 : 0.48);
+        float mesoScale = uMatType < 0.5 ? 0.48 : (uMatType < 1.5 ? 0.38 : 0.54);
         vec2 mesoUv = rawDetailUv * mesoScale + vec2(0.37, 0.61);
         vec3 mesoN = texture2D(uDetailNormal, mesoUv).rgb * 2.0 - 1.0;
         float mesoH = texture2D(uDetailHeight, mesoUv).r;
 
         float txNorm = clamp(uTextileAmt, 0.0, 1.5);
         float txPresence = clamp(uTextileAmt, 0.0, 1.0);
-        // Built-in photographed rugs already have macro wool clusters baked in; flat 2D art needs full meso clusters from afar!
-        float mesoBlend = mix(0.24, 0.72, farWeight) * mix(0.28, 1.0, txPresence);
+        // Built-in photographed rugs already have macro wool clusters baked in; flat 2D art blends crisp meso clusters from afar!
+        float mesoBlend = mix(0.18, 0.56, farWeight) * mix(0.25, 1.0, txPresence);
         vec3 detailMapN = normalize(mix(microDetailN, mesoN, mesoBlend));
         float detailH = mix(microDetailH, mesoH, mesoBlend);
 
@@ -1567,33 +1567,33 @@
         float edgeSafe = smoothstep(0.05, 0.45, vEdgeT);
 
         // For flat 2D art uploads (uTextileAmt > 0): break razor-sharp digital ink edges into real fuzzy wool loops / woven knots!
-        float warpAmp = uMatType < 0.5 ? 0.0038 : (uMatType < 1.5 ? 0.0010 : 0.0020);
+        float warpAmp = uMatType < 0.5 ? 0.0026 : (uMatType < 1.5 ? 0.0008 : 0.0015);
         vec2 yarnWarp = vec2(detailMapN.x, -detailMapN.y) * warpAmp * txNorm * edgeSafe;
         vec2 albedoUv = clamp(vUv + microShift * 0.65 * edgeSafe + yarnWarp, 0.004, 0.996);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
-        // Inject crisp photographed wool-tuft / velvet-cloud / Persian-knot luminance grain onto flat digital fills (visible at BOTH overview and macro!)
-        float grainLo = uMatType < 0.5 ? 0.72 : (uMatType < 1.5 ? 0.86 : 0.78);
-        float grainHi = uMatType < 0.5 ? 1.19 : (uMatType < 1.5 ? 1.10 : 1.15);
-        float fiberGrain = mix(1.0, mix(grainLo, grainHi, detailH), clamp(txNorm * 0.78, 0.0, 1.0));
+        // Inject crisp photographed wool-tuft / velvet-cloud / Persian-knot luminance grain onto flat digital fills
+        float grainLo = uMatType < 0.5 ? 0.79 : (uMatType < 1.5 ? 0.89 : 0.83);
+        float grainHi = uMatType < 0.5 ? 1.13 : (uMatType < 1.5 ? 1.08 : 1.11);
+        float fiberGrain = mix(1.0, mix(grainLo, grainHi, detailH), clamp(txNorm * 0.70, 0.0, 1.0));
         baseColor *= fiberGrain;
 
-        // 2. Reoriented 3-Scale Normal Combination (preserves bold wool bump at overview distance for flat 2D art!)
+        // 2. Reoriented 3-Scale Normal Combination (preserves refined wool bump at overview distance for flat 2D art!)
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.74 + 0.30 * uReliefMult;
-        float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.18, 1.32, closeBoost), txPresence);
-        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.85);
+        float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.02, 1.24, closeBoost), txPresence);
+        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62);
         vec3 N = normalize(vec3(
-          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.54 * edgeSafe + detailMapN.x * detailWeight * 0.72) * nBoost,
+          vGeomNormal.x + (macroMapN.x * uMacroNormalStr * 0.54 * edgeSafe + detailMapN.x * detailWeight * 0.68) * nBoost,
           max(0.20, vGeomNormal.y),
-          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.54 * edgeSafe - detailMapN.y * detailWeight * 0.72) * nBoost
+          vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.54 * edgeSafe - detailMapN.y * detailWeight * 0.68) * nBoost
         ));
 
-        float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.65, 1.2, closeBoost) * edgeSafe);
+        float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe);
 
         // Multi-bounce Warm Wool Scattering + Deep Carved V-Groove Crevice AO + Inner Binding Seam Crease
-        float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.15, 1.25, closeBoost), txPresence);
-        float aoAmt = clamp(uDetailAoStr * distAoGain * (1.0 + txNorm * 1.05), 0.0, 0.62);
+        float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.02, 1.18, closeBoost), txPresence);
+        float aoAmt = clamp(uDetailAoStr * distAoGain * (1.0 + txNorm * 0.78), 0.0, 0.52);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.32, detailH);
         float innerSeamAo = mix(0.76, 1.01, smoothstep(0.0, 0.55, vEdgeT));
         float carveFloor = mix(0.78, 0.48, clamp(txNorm * 0.68, 0.0, 1.0));
@@ -3070,7 +3070,7 @@
         forgeBindSlider.value = Math.round(p.bindingMult * 100);
         forgeReliefSlider.value = Math.round(p.reliefStrMult * 100);
         forgeTextileSlider.value = Math.round((p.textileAmt ?? 1.0) * 100);
-        forgeGrainSlider.value = Math.round((p.grainScale ?? 1.15) * 100);
+        forgeGrainSlider.value = Math.round((p.grainScale ?? 1.0) * 100);
         forgeBgTolSlider.value = p.bgTolerance;
         forgeGoldChk.checked = p.hasGoldMask;
         forgeFringeChk.checked = p.hasFringe;
@@ -3093,7 +3093,7 @@
         forgeBindSlider.value = 100;
         forgeReliefSlider.value = 100;
         forgeTextileSlider.value = 100;
-        forgeGrainSlider.value = 115;
+        forgeGrainSlider.value = 100;
         forgeBgTolSlider.value = 36;
         forgeGoldChk.checked = false;
         forgeFringeChk.checked = false;
@@ -3495,7 +3495,7 @@
           bindingMult: rec.bindingMult ?? 1.0,
           reliefStrMult: rec.reliefStrMult ?? 1.0,
           textileAmt: rec.textileAmt ?? 1.0,
-          grainScale: rec.grainScale ?? 1.15,
+          grainScale: rec.grainScale ?? 1.0,
           hasGoldMask: Boolean(rec.hasGoldMask),
           hasFringe: Boolean(rec.hasFringe),
           organicWave: rec.organicWave !== false,

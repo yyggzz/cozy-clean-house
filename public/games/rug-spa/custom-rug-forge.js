@@ -765,7 +765,7 @@ export function forgeCustomRug({
   bindingMult = 1.0,
   reliefStrMult = 1.0,
   textileAmt = 1.0,
-  grainScale = 1.15,
+  grainScale = 1.0,
   hasGoldMask = false,
   hasFringe = false,
   organicWave = true,
@@ -916,7 +916,9 @@ export function forgeCustomRug({
   const thickness = Number((merged.thickness * thicknessMult).toFixed(4));
   const bindingRadius = Number((merged.bindingRadius * bindingMult).toFixed(4));
   const stitchBump = Number((merged.stitchBump * bindingMult).toFixed(5));
-  const effGrain = Math.max(0.6, Math.min(2.0, grainScale || 1.15));
+  // Calibrated baseline: slider 100% (grainScale=1.0) maps to 0.70x physical tile scale (refined plush grain!)
+  const userGrain = Math.max(0.5, Math.min(2.0, grainScale || 1.0));
+  const effGrain = userGrain * 0.70;
   const detailRepeat = [
     Number(((width * merged.detailDensity) / effGrain).toFixed(2)),
     Number(((depth * merged.detailDensity) / effGrain).toFixed(2))
@@ -995,7 +997,7 @@ export function forgeCustomRug({
           Number((depth * 0.38).toFixed(3))
         ],
     customParams: {
-      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult, textileAmt, grainScale: effGrain,
+      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult, textileAmt, grainScale: userGrain,
       hasGoldMask, hasFringe, organicWave, bgTolerance
     }
   };
