@@ -765,6 +765,7 @@ export function forgeCustomRug({
   bindingMult = 1.0,
   reliefStrMult = 1.0,
   textileAmt = 1.0,
+  grainScale = 1.15,
   hasGoldMask = false,
   hasFringe = false,
   organicWave = true,
@@ -915,9 +916,10 @@ export function forgeCustomRug({
   const thickness = Number((merged.thickness * thicknessMult).toFixed(4));
   const bindingRadius = Number((merged.bindingRadius * bindingMult).toFixed(4));
   const stitchBump = Number((merged.stitchBump * bindingMult).toFixed(5));
+  const effGrain = Math.max(0.6, Math.min(2.0, grainScale || 1.15));
   const detailRepeat = [
-    Number((width * merged.detailDensity).toFixed(2)),
-    Number((depth * merged.detailDensity).toFixed(2))
+    Number(((width * merged.detailDensity) / effGrain).toFixed(2)),
+    Number(((depth * merged.detailDensity) / effGrain).toFixed(2))
   ];
 
   // Thumbnail dataURL for left sidebar card
@@ -993,7 +995,7 @@ export function forgeCustomRug({
           Number((depth * 0.38).toFixed(3))
         ],
     customParams: {
-      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult, textileAmt,
+      img, name, preset, shape, thicknessMult, bindingMult, reliefStrMult, textileAmt, grainScale: effGrain,
       hasGoldMask, hasFringe, organicWave, bgTolerance
     }
   };
