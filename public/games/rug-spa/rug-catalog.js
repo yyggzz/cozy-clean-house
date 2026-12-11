@@ -155,7 +155,7 @@ export const RUG_ENTRIES = [
     shape: 'rect',
     size: [4.5, 3.0],
     hasGoldMask: true,
-    assetVer: 2,
+    assetVer: 3,
     desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。'
   },
   {
