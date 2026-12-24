@@ -2273,18 +2273,18 @@
 
           // 3A. Wet-to-Dry Carpet Optics: soaked fibers darken & saturate richly + catch glistening water film specular!
           if (wetAmt > 0.004) {
-            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.13)) * 0.58;
-            col = mix(col, soakedCol, wetAmt * 0.90);
+            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.15)) * 0.54;
+            col = mix(col, soakedCol, wetAmt * 0.92);
 
             // Subtle muddy wash-water tint when dirty water pools before rinsing
             float dirtyWater = clamp(slurryAmt * wetAmt * (1.0 - foamAmt * 0.65), 0.0, 1.0);
             vec3 muddyWaterTint = vec3(0.11, 0.08, 0.052) * (uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * 0.85);
             col = mix(col, muddyWaterTint, dirtyWater * 0.52);
 
-            float wetSpec = pow(max(dot(N, H), 0.0), 34.0) * (0.55 + 0.45 * detailH);
-            float wetFres = pow(1.0 - max(dot(N, V), 0.0), 3.1) * topSurfaceMask;
-            col += uLightColor * uLightIntensity * wetSpec * wetAmt * 0.24;
-            col += mix(uAmbientColor, uLightColor, 0.5) * wetFres * wetAmt * 0.15;
+            float wetSpec = pow(max(dot(N, H), 0.0), 38.0) * (0.50 + 0.50 * detailH);
+            float wetFres = pow(1.0 - max(dot(N, V), 0.0), 2.8) * topSurfaceMask;
+            col += uLightColor * uLightIntensity * wetSpec * wetAmt * 0.34;
+            col += mix(uAmbientColor, vec3(0.86, 0.94, 1.0), 0.55) * wetFres * wetAmt * 0.22;
           }
 
           // 3B. Thick Dry-Cracked Clay Mud Crust (Voronoi desiccation cracks when dry -> melts into glossy wet mud when soaked!)
@@ -2322,62 +2322,66 @@
             col = mix(col, mudLit, clamp(mudCover * 0.95, 0.0, 0.97));
           }
 
-          // 3C. Realistic Glossy Wet Cellular Soap Suds, Swirled Latte Lather & Piled Squeegee Bow-Wave!
+          // 3C. Creamy Glossy Wet Micro-Bubbly Shampoo Suds (Zero Polygonal Honeycomb!) + Piled Squeegee Foam Crest
           if (foamAmt > 0.008) {
             float fL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).g;
             float fR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).g;
             float fD = texture2D(uWashMap, vUv - vec2(0.0, wt)).g;
             float fU = texture2D(uWashMap, vUv + vec2(0.0, wt)).g;
 
-            // Organic swirled flow noise so dirty foam reads as marbled creamy soap suds, not flat airbrush paint!
-            float sw1 = vNoise(worldGrid * 6.5 + vec2(foamAmt * 1.4, -slurryAmt * 1.2));
-            float sw2 = vNoise(worldGrid * 15.0 + vec2(sw1 * 2.1, -sw1 * 1.8));
-            float swirlMod = clamp(slurryAmt * (0.72 + sw2 * 0.44) + (sw1 - 0.5) * 0.14 * slurryAmt, 0.0, 1.0);
+            // Smooth organic frothy wobble & marbled lather flow (no straight geometric Voronoi polygon lines!)
+            float sw1 = vNoise(worldGrid * 5.8 + vec2(foamAmt * 1.2, -slurryAmt * 1.1));
+            float sw2 = vNoise(worldGrid * 13.5 + vec2(sw1 * 2.2, -sw1 * 1.9));
+            float edgeWobble = vNoise(worldGrid * 18.0 + vec2(sw2 * 0.8, sw1 * 0.8));
 
-            // Multi-scale real glossy Voronoi soap bubbles (domes + crisp lacy bubble walls!)
-            vec2 bMacro = foamBubbleLace(worldGrid * 22.0 + vec2(sw1 * 0.35, sw2 * 0.35));
-            vec2 bMicro = foamBubbleLace(worldGrid * 58.0 + vec2(3.7, 7.2));
-            float bDome = mix(bMacro.x * 0.58 + bMicro.x * 0.42, bMacro.x * 0.78 + 0.22, farWeight);
-            float bRim  = clamp(bMacro.y * 0.72 + bMicro.y * 0.48 * (1.0 - farWeight * 0.5), 0.0, 1.0);
+            // Fine creamy micro-bubble foam stipple at three high frequencies (reads as dense wet shampoo froth!)
+            float m1 = vNoise(worldGrid * 46.0 + vec2(sw1 * 0.6, sw2 * 0.6));
+            float m2 = vNoise(worldGrid * 105.0 + vec2(3.7, 7.2));
+            float m3 = vNoise(worldGrid * 210.0 + vec2(11.3, 5.1));
+            float microFroth = m1 * 0.45 + m2 * 0.35 + m3 * 0.20;
+            float sparklePin = smoothstep(0.72, 0.94, m2) * smoothstep(0.42, 0.85, m3);
+
+            float swirlMod = clamp(slurryAmt * (0.74 + sw2 * 0.40) + (sw1 - 0.5) * 0.14 * slurryAmt, 0.0, 1.0);
 
             vec3 foamN = normalize(vec3(
-              (fL - fR) * 4.2 + (bMacro.x - 0.5) * 0.58 + (bMicro.x - 0.5) * 0.34,
+              (fL - fR) * 4.6 + (m1 - 0.5) * 0.36 + (m2 - 0.5) * 0.22,
               1.0,
-              (fU - fD) * 4.2 + (bMicro.x - 0.5) * 0.58 - (bMacro.x - 0.5) * 0.34
+              (fU - fD) * 4.6 + (m2 - 0.5) * 0.36 - (m1 - 0.5) * 0.22
             ));
 
-            // Wet liquid soap lighting: glossy translucent sheen + sharp pinpoint bubble glints!
-            float foamDiff = clamp((dot(foamN, L) + 0.45) / 1.45, 0.0, 1.0);
-            float broadSheen = pow(max(dot(foamN, H), 0.0), 26.0) * 0.28;
-            float bubbleGlint = pow(max(dot(foamN, H), 0.0), 92.0) * (0.55 + 1.25 * bDome);
-            float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.8);
+            // Glossy creamy liquid-suds lighting: bright subsurface-scattered cream + wet specular sheen + micro-glints!
+            float foamDiff = clamp((dot(foamN, L) + 0.58) / 1.58, 0.0, 1.0);
+            float wetGloss = pow(max(dot(foamN, H), 0.0), 34.0) * 0.32;
+            float bubbleSpark = pow(max(dot(foamN, H), 0.0), 110.0) * (0.45 + 1.4 * sparklePin) + sparklePin * 0.18;
+            float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.6);
 
-            // Clean pearl suds -> warm frothy oat-latte -> rich creamy espresso lather (with bright frothy rims!)
-            vec3 whiteSuds = vec3(0.95, 0.98, 1.0);
-            vec3 latteSuds = vec3(0.68, 0.60, 0.51);
-            vec3 dirtySuds = vec3(0.39, 0.31, 0.23);
+            // Clean bright creamy pearlescent white -> frothy warm cappuccino -> rich glossy latte lather
+            vec3 whiteSuds = vec3(0.97, 0.985, 1.0);
+            vec3 latteSuds = vec3(0.74, 0.66, 0.56);
+            vec3 dirtySuds = vec3(0.48, 0.39, 0.30);
             vec3 foamBase = swirlMod < 0.5
               ? mix(whiteSuds, latteSuds, swirlMod * 2.0)
               : mix(latteSuds, dirtySuds, (swirlMod - 0.5) * 2.0);
-            // Bright translucent soapy bubble cell membranes keep even dirty foam unmistakably bubbly & wet!
-            foamBase = mix(foamBase * (0.86 + 0.18 * bDome), vec3(0.92, 0.95, 0.97), bRim * (0.38 - swirlMod * 0.14));
+            foamBase *= (0.91 + 0.14 * microFroth);
 
-            // Subtle wet contact shadow beneath piled squeegee foam ridges
+            // Soft grounding shadow directly under thicker piled foam ridges
             float ridgeSlope = length(vec2(fR - fL, fU - fD));
-            float baseShadow = clamp(1.0 - ridgeSlope * 1.25, 0.78, 1.0);
-            col *= mix(1.0, baseShadow, smoothstep(0.05, 0.38, foamAmt));
+            float baseShadow = clamp(1.0 - ridgeSlope * 1.15, 0.80, 1.0);
+            col *= mix(1.0, baseShadow, smoothstep(0.08, 0.42, foamAmt));
 
-            vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.04 + uLightColor * uLightIntensity * foamDiff * 0.96);
-            foamLit += uLightColor * uLightIntensity * (broadSheen + bubbleGlint * 0.85);
-            foamLit += vec3(0.94, 0.98, 1.0) * foamRim * 0.22;
+            vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.08 + uLightColor * uLightIntensity * foamDiff * 0.96);
+            foamLit += uLightColor * uLightIntensity * (wetGloss + bubbleSpark * 0.72);
+            foamLit += vec3(0.95, 0.98, 1.0) * foamRim * 0.20;
 
-            // Realistic translucent wet soap coverage:
-            // - Thin/medium soap (0.04..0.55) shows glistening lacy bubbles OVER the wet carpet pattern!
-            // - Thick whipped/piled squeegee waves (0.62..1.0) build up into rich creamy opaque lather!
-            float thinLace = smoothstep(0.03, 0.42, foamAmt) * (0.30 + 0.44 * bRim + 0.18 * bDome);
-            float thickBody = smoothstep(0.34, 0.88, foamAmt + (bDome - 0.45) * 0.12);
-            float foamCover = clamp(max(thinLace, thickBody * 0.88), 0.0, 0.92);
-            col = mix(col, foamLit, foamCover);
+            // Soft organic frothy feathering into the dark wet-wicked halo around the foam!
+            // Thin film (0.04..0.28): translucent glistening soapy mist letting wet carpet pattern shine through.
+            // Whipped lather (0.35..0.85): silky creamy shampoo suds.
+            float organicFoam = foamAmt + (edgeWobble - 0.48) * 0.14 * smoothstep(0.0, 0.35, foamAmt) * (1.0 - foamAmt);
+            float foamCover = smoothstep(0.05, 0.68, organicFoam) * 0.88;
+            // Extra glossy wet sheen on the thin soapy meniscus right along the outer boundary!
+            float meniscus = smoothstep(0.02, 0.16, foamAmt) * (1.0 - smoothstep(0.18, 0.42, foamAmt));
+            col += uLightColor * uLightIntensity * wetGloss * meniscus * 0.65;
+            col = mix(col, foamLit, clamp(foamCover, 0.0, 0.91));
           }
         }
 
@@ -4037,10 +4041,17 @@
                     );
                   }
                   const pileY = 0.004 + activeRugThickness * reliefMult;
-                  if (res.needsFoam) {
+                  if (activeTool === 'squeegee') {
+                    const surge = Math.min(1.0, res.pushedAmount * 4.5);
+                    const dirtyRatio = res.pushedAmount > 0.001 ? Math.min(1.0, res.dirtyLoad / Math.max(0.02, res.pushedAmount)) : 0;
+                    washTools3D.setSqueegeeWave(surge, dirtyRatio);
+                    if (res.pushedAmount > 0.0015) {
+                      washTools3D.spawnParticles('squeegee', hit.x, pileY, hit.z, dirX, dirZ, surge > 0.25 ? 4 : 2);
+                    }
+                  } else if (res.needsFoam) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
-                  } else if (activeTool !== 'squeegee' || res.pushedAmount > 0.003) {
+                  } else {
                     washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
                   }
                   asmrAudio.updateWashTool({

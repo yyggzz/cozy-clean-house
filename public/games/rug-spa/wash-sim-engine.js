@@ -435,7 +435,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const baseR = tool.radiusWorld * sizeMult;
     const rAcross = baseR * tool.acrossScale;
     const rAlong = baseR * tool.alongScale;
-    const boundR = Math.max(rAcross, rAlong) * 1.35;
+    const isHaloTool = toolKey === 'foam' || toolKey === 'scrub';
+    const boundR = Math.max(rAcross, rAlong) * (isHaloTool ? 1.48 : 1.35);
 
     const stepWorld = Math.max(0.018, Math.min(rAcross, rAlong) * 0.28);
     const steps = distWorld > 0.002 ? Math.max(1, Math.min(36, Math.ceil(distWorld / stepWorld))) : 1;
@@ -486,10 +487,21 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           const nxA = localAcross / rAcross;
           const nzA = localAlong / rAlong;
           const r2 = nxA * nxA + nzA * nzA;
-          if (r2 >= 1.0) continue;
+          const idx = rowBase + px;
+
+          // Physical water-wicking halo: water soaks slightly wider into fibers than soap foam,
+          // creating an authentic darkened glossy wet ring framing every soapy area!
+          if (r2 >= 1.0) {
+            if (toolKey === 'foam' && r2 < 1.68) {
+              const haloF = 1.0 - (r2 - 1.0) / 0.68;
+              const haloRate = haloF * haloF * Math.min(1.0, subDt * 6.8 + 0.08);
+              fWet[idx] = clamp01(fWet[idx] + haloRate * 0.72);
+              touchedWash = true;
+            }
+            continue;
+          }
 
           const falloff = (1.0 - r2) * (1.0 - r2);
-          const idx = rowBase + px;
           hitCells++;
 
           if (toolKey === 'vacuum') {
@@ -513,12 +525,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             touchedWash = true;
             const rate = falloff * Math.min(1.0, subDt * 6.8 + 0.08);
             const prevFoam = fFoam[idx];
-            // Sleek translucent-to-bubbly soapy detergent coat (~0.62 max from spray; squeegee piles thicker waves!)
-            const sprayTarget = 0.62;
+            // Sleek wet soapy detergent coat (~0.56 max from spray; rotary scrub whips richer creamy lather!)
+            const sprayTarget = 0.56;
             if (prevFoam < sprayTarget) {
               fFoam[idx] = clamp01(prevFoam + (sprayTarget - prevFoam) * rate * 0.92);
             }
-            fWet[idx] = clamp01(fWet[idx] + rate * 0.95);
+            fWet[idx] = clamp01(fWet[idx] + rate * 0.98);
 
             // REAL PHYSICS LINKAGE: spraying water onto un-vacuumed dry dust turns it into muddy brown slurry!
             const oldDust = fDust[idx];
@@ -548,7 +560,6 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
             if (moisture < 0.08) {
               // REALISM: Scrubbing a completely DRY carpet does NOT spawn shaving-cream foam out of thin air!
-              // It only gently agitates surface dry crust/dust and signals the user to spray foam first.
               dryScrubHits++;
               if (mud > 0.01) {
                 fMud[idx] = clamp01(mud - mud * rate * 0.14);
@@ -580,30 +591,34 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                 touchedDirt = true;
               }
 
-              // Whip sleek glossy soapy suds (capped around 0.74 so squeegee bow-waves stand out!)
-              const latherTarget = Math.min(0.74, 0.36 + moisture * 0.38);
-              const latherStep = rate * 0.65 * moisture;
+              // Whip creamy glossy rotary suds with subtle concentric brush-bristle swirl tracks!
+              const swirlRing = 0.92 + 0.08 * Math.sin(Math.sqrt(r2) * 18.0);
+              const latherTarget = Math.min(0.76, (0.40 + moisture * 0.36) * swirlRing);
+              const latherStep = rate * 0.68 * moisture;
               if (foam < latherTarget) {
-                fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.32);
+                fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.30);
+              } else {
+                // Subtle concentric ripple carving even when already foamy!
+                fFoam[idx] = clamp01(foam * (1.0 - rate * 0.14) + latherTarget * (rate * 0.14));
               }
               // Smooth rotary agitation mixes dissolved dirt evenly across the spinning brush instead of raw spots!
               let slurryVal = clamp01(fSlurry[idx] + loosenMud * 1.65 + loosenChem * 1.55);
               if (px > 0 && px < S - 1 && py > 0 && py < S - 1) {
                 const nAvg = (fSlurry[idx - 1] + fSlurry[idx + 1] + fSlurry[idx - S] + fSlurry[idx + S]) * 0.25;
-                slurryVal = slurryVal * 0.62 + nAvg * 0.38;
+                slurryVal = slurryVal * 0.60 + nAvg * 0.40;
               }
               fSlurry[idx] = clamp01(slurryVal);
-              fWet[idx] = clamp01(Math.max(wet, 0.42 * moisture) + rate * 0.16 * moisture);
+              fWet[idx] = clamp01(Math.max(wet, 0.52 * moisture) + rate * 0.22 * moisture);
               dirtyAccum += mud + loosenChem + fSlurry[idx] * 0.50;
             }
           } else if (toolKey === 'squeegee') {
             touchedWash = true;
             // Crisp real-world squeegee extraction: strips soapy lather AND squeezes out excess water cleanly
-            // down to semi-dry (~0.18), so after squeegeeing NO extra rinse is needed!
+            // down to semi-dry (~0.12), producing a dramatic wet-to-clean reveal line & live 3D water bow-wave!
             const scrape = falloff * 0.94;
             const takeFoam = fFoam[idx] * scrape;
             const takeSlurry = fSlurry[idx];
-            const excessWet = Math.max(0, fWet[idx] - 0.18) * falloff * 0.80;
+            const excessWet = Math.max(0, fWet[idx] - 0.12) * falloff * 0.88;
             const takeMud = fMud[idx] * (0.06 + fWet[idx] * 0.22 + fFoam[idx] * 0.16) * falloff * 0.32;
 
             fFoam[idx] = clamp01(fFoam[idx] - takeFoam);
@@ -618,12 +633,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               touchedDirt = true;
             }
 
-            // Keep soapy foam wave separate from pure clear rinse-water push (squeegeeing clear water never spawns fake foam!)
+            // Keep soapy foam wave separate from clear rinse-water push, while BOTH drive strong visible water surge!
             const foamWave = takeFoam + takeMud * 0.85;
-            const waveMass = foamWave + excessWet * 0.35;
+            const waveMass = foamWave + excessWet * 0.85;
             if (waveMass > 0.002) {
               pushedAccum += waveMass;
-              dirtyAccum += takeSlurry * takeFoam + takeMud;
+              dirtyAccum += takeSlurry * (takeFoam + excessWet * 0.45) + takeMud;
               const destX = Math.round(px + pushTexX);
               const destY = Math.round(py + pushTexY);
 
@@ -638,14 +653,14 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                   );
                   fFoam[dIdx] = newF;
                 }
-                fWet[dIdx] = clamp01(fWet[dIdx] + excessWet * 0.65);
+                fWet[dIdx] = clamp01(fWet[dIdx] + excessWet * 0.72);
                 if (destX < minX) minX = destX;
                 if (destX > maxX) maxX = destX;
                 if (destY < minY) minY = destY;
                 if (destY > maxY) maxY = destY;
               } else {
-                state.runoffEnergy = Math.min(1.0, state.runoffEnergy + waveMass * 0.012);
-                state.runoffSlurry = clamp01(state.runoffSlurry * 0.92 + Math.max(takeSlurry, takeMud) * 0.08);
+                state.runoffEnergy = Math.min(1.0, state.runoffEnergy + waveMass * 0.018);
+                state.runoffSlurry = clamp01(state.runoffSlurry * 0.90 + Math.max(takeSlurry * (takeFoam > 0.02 ? 1.0 : 0.35), takeMud) * 0.10);
               }
             }
           } else if (toolKey === 'rinse') {

@@ -330,54 +330,273 @@ export function createWashTools3D(THREE, scene) {
   scrubGroup.add(sGrip);
   root.add(scrubGroup);
 
-  // 3. 🪒 Wide Brushed-Steel Carpet Squeegee Blade (perpendicular to stroke Z!)
+  // 3. 🪒 Sculpted Aluminum Carpet Squeegee + Live 3D Translucent Water Bow-Wave Surge!
   const squeegeeGroup = new THREE.Group();
-  const bladeRubber = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.075), darkRubberMat);
-  bladeRubber.position.set(0, 0.08, 0);
+  const bladeRubber = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.15, 0.065), darkRubberMat);
+  bladeRubber.position.set(0, 0.075, 0);
   bladeRubber.castShadow = true;
   squeegeeGroup.add(bladeRubber);
 
-  const bladeClamp = new THREE.Mesh(new THREE.BoxGeometry(2.60, 0.14, 0.13), steelMat);
-  bladeClamp.position.set(0, 0.21, 0);
+  // Sleek rounded brushed-aluminum clamp bar with metallic end-caps
+  const bladeClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 2.58, 18), steelMat);
+  bladeClamp.rotation.z = Math.PI / 2;
+  bladeClamp.position.set(0, 0.19, 0);
   bladeClamp.castShadow = true;
   squeegeeGroup.add(bladeClamp);
 
-  const sqCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.24, 16), brassMat);
-  sqCollar.position.set(0, 0.34, -0.05);
-  sqCollar.rotation.x = -0.52;
+  for (const side of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.074, 14, 12), charcoalTrimMat);
+    cap.position.set(side * 1.29, 0.19, 0);
+    squeegeeGroup.add(cap);
+  }
+  for (let i = -2; i <= 2; i++) {
+    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 10), brassMat);
+    rivet.rotation.x = Math.PI / 2;
+    rivet.position.set(i * 0.52, 0.19, 0);
+    squeegeeGroup.add(rivet);
+  }
+
+  const sqCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.105, 0.24, 18), brassMat);
+  sqCollar.position.set(0, 0.32, -0.06);
+  sqCollar.rotation.x = -0.54;
   squeegeeGroup.add(sqCollar);
 
-  const sqPole = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 1.25, 16), woodMat);
-  sqPole.position.set(0, 0.88, -0.40);
+  const sqPole = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.074, 1.28, 18), woodMat);
+  sqPole.position.set(0, 0.88, -0.42);
   sqPole.rotation.x = -0.56;
   sqPole.castShadow = true;
   squeegeeGroup.add(sqPole);
+
+  // Live 3D Water Bow-Wave riding right in front (+Z) of the rubber blade when squeezing water or foam!
+  const sqWaveGroup = new THREE.Group();
+  sqWaveGroup.visible = false;
+
+  const waveCrestGeo = new THREE.CylinderGeometry(0.085, 0.115, 2.48, 20, 22);
+  waveCrestGeo.rotateZ(Math.PI / 2);
+  {
+    const pos = waveCrestGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const ripple = 1.0 + 0.14 * Math.sin(x * 7.5) + 0.08 * Math.cos(x * 16.0);
+      const taper = 1.0 - Math.pow(Math.abs(x) / 1.28, 4) * 0.45;
+      pos.setY(i, y * ripple * taper);
+      pos.setZ(i, z * (0.9 + 0.18 * Math.cos(x * 9.0)));
+    }
+    waveCrestGeo.computeVertexNormals();
+  }
+  const sqWaveMat = new THREE.MeshStandardMaterial({
+    color: 0xdff5ff,
+    roughness: 0.06,
+    metalness: 0.10,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const sqWaveCrest = new THREE.Mesh(waveCrestGeo, sqWaveMat);
+  sqWaveCrest.position.set(0, 0.055, 0.14);
+  sqWaveGroup.add(sqWaveCrest);
+
+  // Sparkling white-aqua frothy leading crest highlight along top of the pushed water roll
+  const sqFoamHighlightMat = new THREE.MeshBasicMaterial({
+    color: 0xf4fbff,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const sqFoamHighlight = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, 2.38, 14, 1), sqFoamHighlightMat);
+  sqFoamHighlight.rotation.z = Math.PI / 2;
+  sqFoamHighlight.position.set(0, 0.098, 0.17);
+  sqWaveGroup.add(sqFoamHighlight);
+
+  // Procedural rushing wet sheen apron sliding ahead of the squeegee blade
+  const sqApronCanvas = document.createElement('canvas');
+  sqApronCanvas.width = 128;
+  sqApronCanvas.height = 128;
+  const ag = sqApronCanvas.getContext('2d');
+  ag.clearRect(0, 0, 128, 128);
+  const aGrad = ag.createLinearGradient(0, 4, 0, 124);
+  aGrad.addColorStop(0.0, 'rgba(225, 246, 255, 0.88)');
+  aGrad.addColorStop(0.28, 'rgba(200, 236, 255, 0.48)');
+  aGrad.addColorStop(0.68, 'rgba(185, 228, 255, 0.14)');
+  aGrad.addColorStop(1.0, 'rgba(185, 228, 255, 0.0)');
+  ag.fillStyle = aGrad;
+  ag.fillRect(6, 4, 116, 120);
+  // Subtle shimmering water streaks surging forward
+  for (let i = 0; i < 24; i++) {
+    const sx = 10 + (i / 23) * 108;
+    const len = 34 + ((i * 37) % 58);
+    ag.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ag.lineWidth = 2.0;
+    ag.beginPath();
+    ag.moveTo(sx, 6);
+    ag.lineTo(sx + ((i % 2 === 0 ? 1 : -1) * 4), 6 + len);
+    ag.stroke();
+  }
+  // Soft horizontal edge fade so ends never clip sharply
+  ag.globalCompositeOperation = 'destination-in';
+  const hMask = ag.createLinearGradient(0, 0, 128, 0);
+  hMask.addColorStop(0.0, 'rgba(0,0,0,0)');
+  hMask.addColorStop(0.12, 'rgba(0,0,0,1)');
+  hMask.addColorStop(0.88, 'rgba(0,0,0,1)');
+  hMask.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ag.fillStyle = hMask;
+  ag.fillRect(0, 0, 128, 128);
+  ag.globalCompositeOperation = 'source-over';
+  const sqApronTex = new THREE.CanvasTexture(sqApronCanvas);
+  sqApronTex.colorSpace = THREE.SRGBColorSpace;
+
+  const sqApronMat = new THREE.MeshBasicMaterial({
+    map: sqApronTex,
+    color: 0xe6f7ff,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const sqApronGeo = new THREE.PlaneGeometry(2.58, 0.78);
+  sqApronGeo.rotateX(-Math.PI / 2);
+  const sqApron = new THREE.Mesh(sqApronGeo, sqApronMat);
+  sqApron.position.set(0, 0.015, 0.45);
+  sqWaveGroup.add(sqApron);
+  squeegeeGroup.add(sqWaveGroup);
   root.add(squeegeeGroup);
 
-  // 4. 🚿 Chrome High-Pressure Fan-Jet Washer Wand
+  // 4. 🚿 Sleek High-Pressure Washer Spray Gun + Feathered Triangular Water-Jet Sheet!
   const rinseGroup = new THREE.Group();
-  const rLance = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 1.35, 14), steelMat);
-  rLance.position.set(0, 0.94, -0.44);
-  rLance.rotation.x = -0.68;
-  rLance.castShadow = true;
-  rinseGroup.add(rLance);
+  // Gun + stainless lance rig aligned along natural spray angle pointing cleanly at (0, 0, 0)
+  const gunRig = new THREE.Group();
+  gunRig.position.set(0, 0.48, -0.10);
+  gunRig.rotation.x = -0.68;
 
-  const rTip = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.14, 16), brassMat);
-  rTip.position.set(0, 0.45, -0.08);
-  rTip.rotation.x = -0.68;
-  rinseGroup.add(rTip);
+  // Machined brass flat-fan nozzle tip at local y = 0
+  const rNozzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.11, 16), brassMat);
+  rNozzleCollar.position.set(0, 0.04, 0);
+  gunRig.add(rNozzleCollar);
+
+  const rFanHead = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.072, 0.07, 6), brassMat);
+  rFanHead.scale.set(1.35, 1.0, 0.75);
+  rFanHead.position.set(0, -0.02, 0);
+  gunRig.add(rFanHead);
+
+  // Brushed stainless-steel high-pressure lance barrel
+  const rLance = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.78, 16), steelMat);
+  rLance.position.set(0, 0.46, 0);
+  rLance.castShadow = true;
+  gunRig.add(rLance);
+
+  // Teal quick-disconnect lock collar
+  const rQuickCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.066, 0.11, 18), tealAccentMat);
+  rQuickCollar.position.set(0, 0.86, 0);
+  gunRig.add(rQuickCollar);
+
+  // Compact satin-pearl pressure washer gun body + charcoal grip handle + trigger guard!
+  const rGunBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.42, 20), satinPearlMat);
+  rGunBody.position.set(0, 1.09, 0);
+  rGunBody.castShadow = true;
+  gunRig.add(rGunBody);
+
+  const rGunTopTrim = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.08), charcoalTrimMat);
+  rGunTopTrim.position.set(0, 1.09, -0.06);
+  gunRig.add(rGunTopTrim);
+
+  // Ergonomic matte-charcoal pistol grip extending down-back from receiver
+  const rGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.36, 16), charcoalTrimMat);
+  rGrip.position.set(0, 1.15, 0.17);
+  rGrip.rotation.x = 1.25;
+  rGrip.castShadow = true;
+  gunRig.add(rGrip);
+
+  // Trigger lever + brass hose inlet swivel
+  const rTrigger = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.14, 0.036), tealAccentMat);
+  rTrigger.position.set(0, 1.00, 0.11);
+  rTrigger.rotation.x = 0.35;
+  gunRig.add(rTrigger);
+
+  const rHoseCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 0.11, 16), brassMat);
+  rHoseCoupler.position.set(0, 1.22, 0.34);
+  rHoseCoupler.rotation.x = 1.25;
+  gunRig.add(rHoseCoupler);
+  rinseGroup.add(gunRig);
+
+  // Procedural Feathered Triangular High-Pressure Water-Jet Fan Sheet (zero hard box edges!)
+  const jetCanvas = document.createElement('canvas');
+  jetCanvas.width = 128;
+  jetCanvas.height = 128;
+  const jg = jetCanvas.getContext('2d');
+  jg.clearRect(0, 0, 128, 128);
+  jg.save();
+  jg.beginPath();
+  jg.moveTo(60, 0);
+  jg.lineTo(68, 0);
+  jg.lineTo(126, 128);
+  jg.lineTo(2, 128);
+  jg.closePath();
+  jg.clip();
+
+  const jetGrad = jg.createLinearGradient(0, 0, 0, 128);
+  jetGrad.addColorStop(0.0, 'rgba(245, 252, 255, 0.96)');
+  jetGrad.addColorStop(0.28, 'rgba(220, 245, 255, 0.72)');
+  jetGrad.addColorStop(0.75, 'rgba(205, 240, 255, 0.42)');
+  jetGrad.addColorStop(1.0, 'rgba(235, 250, 255, 0.18)');
+  jg.fillStyle = jetGrad;
+  jg.fillRect(0, 0, 128, 128);
+
+  // Pressurized radial water streaks fanning cleanly out of the nozzle orifice!
+  for (let i = 0; i < 28; i++) {
+    const frac = i / 27;
+    const xEnd = 6 + frac * 116;
+    jg.strokeStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.62)' : 'rgba(200, 238, 255, 0.34)';
+    jg.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
+    jg.beginPath();
+    jg.moveTo(64, 0);
+    jg.lineTo(xEnd, 128);
+    jg.stroke();
+  }
+  jg.restore();
+  const jetTex = new THREE.CanvasTexture(jetCanvas);
+  jetTex.colorSpace = THREE.SRGBColorSpace;
 
   const jetFanMat = new THREE.MeshBasicMaterial({
-    color: 0xdff4ff,
+    map: jetTex,
+    color: 0xeaf8ff,
     transparent: true,
     opacity: 0.0,
     depthWrite: false,
     side: THREE.DoubleSide
   });
-  const jetFanGeo = new THREE.PlaneGeometry(1.75, 0.56);
+  const jetFanGeo = new THREE.PlaneGeometry(1.78, 0.56);
   const jetFan = new THREE.Mesh(jetFanGeo, jetFanMat);
-  jetFan.position.set(0, 0.22, 0.0);
+  jetFan.position.set(0, 0.24, -0.02);
+  jetFan.rotation.x = -0.28;
   rinseGroup.add(jetFan);
+
+  // Frothy horizontal water-impact splash mist strip right along the rug contact line
+  const mistCanvas = document.createElement('canvas');
+  mistCanvas.width = 128;
+  mistCanvas.height = 64;
+  const mg = mistCanvas.getContext('2d');
+  const mGrad = mg.createRadialGradient(64, 32, 4, 64, 32, 60);
+  mGrad.addColorStop(0.0, 'rgba(245, 252, 255, 0.82)');
+  mGrad.addColorStop(0.55, 'rgba(210, 242, 255, 0.35)');
+  mGrad.addColorStop(1.0, 'rgba(210, 242, 255, 0.0)');
+  mg.fillStyle = mGrad;
+  mg.fillRect(0, 0, 128, 64);
+  const mistTex = new THREE.CanvasTexture(mistCanvas);
+  mistTex.colorSpace = THREE.SRGBColorSpace;
+
+  const impactMistMat = new THREE.MeshBasicMaterial({
+    map: mistTex,
+    color: 0xeaf8ff,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const impactMistGeo = new THREE.PlaneGeometry(1.88, 0.34);
+  impactMistGeo.rotateX(-Math.PI / 2);
+  const impactMist = new THREE.Mesh(impactMistGeo, impactMistMat);
+  impactMist.position.set(0, 0.016, 0.06);
+  rinseGroup.add(impactMist);
   root.add(rinseGroup);
 
   // 5. 💨 Cozy Warm Spa Air Dryer Nozzle
@@ -454,6 +673,18 @@ export function createWashTools3D(THREE, scene) {
   scene.add(particles);
 
   let pCursor = 0;
+  let sqWaveEnergy = 0;
+  let sqWaveTarget = 0;
+  let sqWaveDirty = 0;
+  let sqWavePhase = 0;
+  const sqCleanCol = new THREE.Color(0xdcf5ff);
+  const sqDirtyCol = new THREE.Color(0x8a7257);
+
+  function setSqueegeeWave(energy, dirtyRatio = 0) {
+    sqWaveTarget = Math.max(sqWaveTarget, Math.min(1.0, energy));
+    sqWaveDirty += (Math.min(1.0, Math.max(0, dirtyRatio)) - sqWaveDirty) * 0.35;
+  }
+
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
     if (toolKey === 'vacuum') {
       pMat.color.setHex(0xe5ddd0);
@@ -463,54 +694,73 @@ export function createWashTools3D(THREE, scene) {
       pMat.size = 0.16;
     } else if (toolKey === 'rinse') {
       pMat.color.setHex(0xdcf4ff);
-      pMat.size = 0.11;
+      pMat.size = 0.12;
     } else if (toolKey === 'scrub') {
       pMat.color.setHex(0xeadfd2);
       pMat.size = 0.13;
     } else if (toolKey === 'dryer') {
       pMat.color.setHex(0xffe6bd);
       pMat.size = 0.12;
+    } else if (toolKey === 'squeegee') {
+      // Crystal-clear sparkling aqua water droplets when pushing clean water, or warm beige when pushing dirty suds!
+      pMat.color.copy(sqCleanCol).lerp(sqDirtyCol, Math.min(1.0, sqWaveDirty * 1.1));
+      pMat.size = 0.125;
     } else {
       pMat.color.setHex(0xc8b59e);
       pMat.size = 0.12;
     }
 
+    const perpX = -dirZ;
+    const perpZ = dirX;
+
     for (let k = 0; k < count; k++) {
       const i = pCursor;
       pCursor = (pCursor + 1) % MAX_P;
       const a = Math.random() * Math.PI * 2;
-      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'rinse' ? 0.22 : 0.30);
-      const ox = Math.cos(a) * Math.random() * spread;
-      const oz = Math.sin(a) * Math.random() * spread;
-      pPos[i * 3]     = wx + ox;
-      pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.03);
-      pPos[i * 3 + 2] = wz + oz;
+      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'rinse' ? 0.24 : 0.30);
 
-      if (toolKey === 'vacuum') {
-        // Fine sunlit dust motes pulled INWARD and UPWARD into the vacuum intake!
-        pVel[i * 3]     = -ox * 3.6;
-        pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
-        pVel[i * 3 + 2] = -oz * 3.6;
-        pGravity[i] = 0.0;
-      } else if (toolKey === 'foam' || toolKey === 'rinse') {
-        const spd = toolKey === 'rinse' ? 1.5 : 0.9;
-        pVel[i * 3]     = Math.cos(a) * (0.25 + Math.random() * 0.55);
-        pVel[i * 3 + 1] = -spd * (0.5 + Math.random() * 0.5);
-        pVel[i * 3 + 2] = Math.sin(a) * (0.25 + Math.random() * 0.55);
-        pGravity[i] = 2.8;
-      } else if (toolKey === 'dryer') {
-        pVel[i * 3]     = Math.cos(a) * (0.45 + Math.random() * 0.6);
-        pVel[i * 3 + 1] = 0.32 + Math.random() * 0.35;
-        pVel[i * 3 + 2] = Math.sin(a) * (0.45 + Math.random() * 0.6);
-        pGravity[i] = 0.6;
+      if (toolKey === 'squeegee') {
+        // Spawn sparkling water droplets right along the wide leading edge of the squeegee blade!
+        const alongBlade = (Math.random() - 0.5) * 1.15;
+        pPos[i * 3]     = wx + perpX * alongBlade + dirX * 0.08;
+        pPos[i * 3 + 1] = wy + 0.03 + Math.random() * 0.05;
+        pPos[i * 3 + 2] = wz + perpZ * alongBlade + dirZ * 0.08;
+        pVel[i * 3]     = dirX * (0.95 + Math.random() * 0.85) + perpX * (alongBlade * 0.65);
+        pVel[i * 3 + 1] = 0.42 + Math.random() * 0.52;
+        pVel[i * 3 + 2] = dirZ * (0.95 + Math.random() * 0.85) + perpZ * (alongBlade * 0.65);
+        pGravity[i] = 3.2;
       } else {
-        pVel[i * 3]     = dirX * 0.8 + Math.cos(a) * 0.55;
-        pVel[i * 3 + 1] = 0.55 + Math.random() * 0.55;
-        pVel[i * 3 + 2] = dirZ * 0.8 + Math.sin(a) * 0.55;
-        pGravity[i] = 2.8;
+        const ox = Math.cos(a) * Math.random() * spread;
+        const oz = Math.sin(a) * Math.random() * spread;
+        pPos[i * 3]     = wx + ox;
+        pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.03);
+        pPos[i * 3 + 2] = wz + oz;
+
+        if (toolKey === 'vacuum') {
+          pVel[i * 3]     = -ox * 3.6;
+          pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
+          pVel[i * 3 + 2] = -oz * 3.6;
+          pGravity[i] = 0.0;
+        } else if (toolKey === 'foam' || toolKey === 'rinse') {
+          const spd = toolKey === 'rinse' ? 1.55 : 0.9;
+          pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.60);
+          pVel[i * 3 + 1] = -spd * (0.5 + Math.random() * 0.5);
+          pVel[i * 3 + 2] = Math.sin(a) * (0.28 + Math.random() * 0.60);
+          pGravity[i] = 2.8;
+        } else if (toolKey === 'dryer') {
+          pVel[i * 3]     = Math.cos(a) * (0.45 + Math.random() * 0.6);
+          pVel[i * 3 + 1] = 0.32 + Math.random() * 0.35;
+          pVel[i * 3 + 2] = Math.sin(a) * (0.45 + Math.random() * 0.6);
+          pGravity[i] = 0.6;
+        } else {
+          pVel[i * 3]     = dirX * 0.8 + Math.cos(a) * 0.55;
+          pVel[i * 3 + 1] = 0.55 + Math.random() * 0.55;
+          pVel[i * 3 + 2] = dirZ * 0.8 + Math.sin(a) * 0.55;
+          pGravity[i] = 2.8;
+        }
       }
       pLife[i] = 0;
-      pMaxLife[i] = toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.22);
+      pMaxLife[i] = toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.24);
     }
   }
 
@@ -592,6 +842,7 @@ export function createWashTools3D(THREE, scene) {
   }
 
   function updateToolAnim(toolKey, pressing, dt) {
+    sqWavePhase += dt * 16.0;
     if (toolKey === 'vacuum') {
       vacRoller.rotation.x += dt * (pressing ? 26.0 : 4.5);
       ledFloorMat.opacity += ((pressing ? 0.68 : 0.36) - ledFloorMat.opacity) * Math.min(1, dt * 10);
@@ -599,15 +850,42 @@ export function createWashTools3D(THREE, scene) {
     if (toolKey === 'scrub') {
       spinDisc.rotation.y += dt * (pressing ? 18.0 : 2.5);
     }
+    // Live 3D Squeegee Water Bow-Wave Surge!
+    const targetE = toolKey === 'squeegee' && pressing ? sqWaveTarget : 0;
+    sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 7.5));
+    sqWaveTarget = Math.max(0, sqWaveTarget - dt * 2.8);
+    if (sqWaveEnergy > 0.015 && toolKey === 'squeegee') {
+      sqWaveGroup.visible = true;
+      const pulse = 1.0 + 0.08 * Math.sin(sqWavePhase);
+      sqWaveCrest.scale.set(1.0, (0.42 + sqWaveEnergy * 0.95) * pulse, 0.65 + sqWaveEnergy * 0.65);
+      sqWaveCrest.position.y = 0.035 + sqWaveEnergy * 0.045;
+      sqFoamHighlight.position.y = 0.065 + sqWaveEnergy * 0.065;
+      sqApron.scale.set(1.0, 1.0, 0.55 + sqWaveEnergy * 0.85);
+      sqWaveMat.color.copy(sqCleanCol).lerp(sqDirtyCol, sqWaveDirty * 0.85);
+      sqApronMat.color.copy(sqCleanCol).lerp(sqDirtyCol, sqWaveDirty * 0.65);
+      sqWaveMat.opacity = Math.min(0.84, sqWaveEnergy * 0.92);
+      sqFoamHighlightMat.opacity = Math.min(0.86, sqWaveEnergy * 0.88);
+      sqApronMat.opacity = Math.min(0.72, sqWaveEnergy * 0.78);
+    } else {
+      sqWaveGroup.visible = false;
+    }
+
     const coneTarget = pressing ? 0.34 : 0.0;
     foamConeMat.opacity += ((toolKey === 'foam' ? coneTarget : 0) - foamConeMat.opacity) * Math.min(1, dt * 14);
-    jetFanMat.opacity += ((toolKey === 'rinse' ? (pressing ? 0.44 : 0) : 0) - jetFanMat.opacity) * Math.min(1, dt * 16);
+    const rinseActive = toolKey === 'rinse' && pressing;
+    const jetShimmer = rinseActive ? (0.82 + 0.14 * Math.sin(sqWavePhase * 2.4)) : 0;
+    jetFanMat.opacity += (jetShimmer - jetFanMat.opacity) * Math.min(1, dt * 20);
+    impactMistMat.opacity += ((rinseActive ? 0.72 : 0) - impactMistMat.opacity) * Math.min(1, dt * 18);
+    if (rinseActive) {
+      impactMist.scale.set(0.96 + 0.08 * Math.sin(sqWavePhase * 1.9), 1.0, 0.9 + 0.2 * Math.cos(sqWavePhase * 2.7));
+    }
     dHeatMat.opacity += ((toolKey === 'dryer' ? (pressing ? 0.24 : 0) : 0) - dHeatMat.opacity) * Math.min(1, dt * 12);
   }
 
   return {
     root,
     setActiveWashTool,
+    setSqueegeeWave,
     updateToolAnim,
     spawnParticles,
     updateParticles,
