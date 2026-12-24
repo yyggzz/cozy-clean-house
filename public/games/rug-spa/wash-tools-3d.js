@@ -253,41 +253,81 @@ export function createWashTools3D(THREE, scene) {
   foamGroup.add(foamCone);
   root.add(foamGroup);
 
-  // 2. 🌀 Spinning Electric Rotary Scrubber
+  // 2. 🌀 Sculpted Industrial-Boutique Electric Rotary Carpet Scrubber
   const scrubGroup = new THREE.Group();
   const sGuide = new THREE.Mesh(guideRingGeo, guideMat);
   sGuide.position.y = 0.008;
   scrubGroup.add(sGuide);
 
   const spinDisc = new THREE.Group();
-  const bristlePad = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, 0.20, 32), bristleMat);
-  bristlePad.position.y = 0.10;
+  const bristlePad = new THREE.Mesh(new THREE.CylinderGeometry(0.83, 0.89, 0.15, 32), bristleMat);
+  bristlePad.position.y = 0.075;
   bristlePad.castShadow = true;
   spinDisc.add(bristlePad);
-  const markMat = new THREE.MeshStandardMaterial({ color: 0xc2b299, roughness: 0.9 });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.21, 10), markMat);
-    tuft.position.set(Math.cos(a) * 0.56, 0.10, Math.sin(a) * 0.56);
+  // Visible outer ring of dual-tone bristle clusters so high-speed orbital rotation reads unmistakably!
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const tuftMat = i % 3 === 0 ? tealAccentMat : charcoalTrimMat;
+    const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 0.16, 10), tuftMat);
+    tuft.position.set(Math.cos(a) * 0.78, 0.08, Math.sin(a) * 0.78);
     spinDisc.add(tuft);
   }
   scrubGroup.add(spinDisc);
 
-  const sHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.88, 0.22, 32), steelMat);
-  sHousing.position.y = 0.28;
-  sHousing.castShadow = true;
-  scrubGroup.add(sHousing);
+  // Soft rounded charcoal rubber splash-guard bumper ring around deck rim
+  const sBumper = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.052, 12, 36), darkRubberMat);
+  sBumper.rotation.x = Math.PI / 2;
+  sBumper.position.y = 0.17;
+  sBumper.castShadow = true;
+  scrubGroup.add(sBumper);
 
-  const sCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 0.24, 24), creamBodyMat);
-  sCap.position.y = 0.48;
-  sCap.castShadow = true;
-  scrubGroup.add(sCap);
+  // Tapered brushed-aluminum splash deck shroud
+  const sDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.86, 0.13, 32), steelMat);
+  sDeck.position.y = 0.22;
+  sDeck.castShadow = true;
+  scrubGroup.add(sDeck);
 
-  const sHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.05, 16), woodMat);
-  sHandle.position.set(0, 0.95, -0.34);
-  sHandle.rotation.x = -0.58;
-  sHandle.castShadow = true;
-  scrubGroup.add(sHandle);
+  // Sculpted satin-pearl domed motor housing + champagne-brass cooling trim ring + dark vent crown
+  const sMotorCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.50, 0.16, 28), charcoalTrimMat);
+  sMotorCollar.position.y = 0.34;
+  sMotorCollar.castShadow = true;
+  scrubGroup.add(sMotorCollar);
+
+  const sBrassRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.024, 10, 32), brassMat);
+  sBrassRing.rotation.x = Math.PI / 2;
+  sBrassRing.position.y = 0.42;
+  scrubGroup.add(sBrassRing);
+
+  const sDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.44, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    satinPearlMat
+  );
+  sDome.scale.set(1.0, 0.56, 1.0);
+  sDome.position.y = 0.41;
+  sDome.castShadow = true;
+  scrubGroup.add(sDome);
+
+  const sVentCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.04, 20), charcoalTrimMat);
+  sVentCap.position.y = 0.65;
+  scrubGroup.add(sVentCap);
+
+  // Articulated rear hinge bracket + brushed steel shaft + warm wood/rubber grip sleeve
+  const sHinge = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.36, 16), charcoalTrimMat);
+  sHinge.rotation.z = Math.PI / 2;
+  sHinge.position.set(0, 0.34, -0.52);
+  sHinge.castShadow = true;
+  scrubGroup.add(sHinge);
+
+  const sShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 1.24, 18), steelMat);
+  sShaft.position.set(0, 0.86, -0.84);
+  sShaft.rotation.x = -0.58;
+  sShaft.castShadow = true;
+  scrubGroup.add(sShaft);
+
+  const sGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.34, 18), woodMat);
+  sGrip.position.set(0, 1.28, -1.10);
+  sGrip.rotation.x = -0.58;
+  scrubGroup.add(sGrip);
   root.add(scrubGroup);
 
   // 3. 🪒 Wide Brushed-Steel Carpet Squeegee Blade (perpendicular to stroke Z!)

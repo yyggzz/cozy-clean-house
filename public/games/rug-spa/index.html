@@ -1177,9 +1177,9 @@
         <div class="tool-subgroup" id="washToolGroup">
           <button class="tool-btn active" data-tool="vacuum" type="button" title="强力 LED 吸尘器：吸飞 3D 落叶/干泥块/毛絮，瞬间吸净发灰干尘">🧹 吸尘</button>
           <button class="tool-btn" data-tool="foam" type="button" title="喷淋泡沫：软化干裂泥壳并乳化咖啡渍与油垢">🫧 泡沫</button>
-          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷（必用核心）：唯一能彻底搓散干裂泥壳、咖啡晕染环与顽固油垢并揉出棕褐脏泡">🌀 圆刷</button>
-          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：推起圆刷搓出的棕褐脏泡浪涌并排向地漏">🪒 刮水</button>
-          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲净残余脏泡与泥水（顽固泥渍需先用圆刷搓散）">🚿 水枪</button>
+          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷：喷泡沫后高速旋转揉搓，瓦解干裂泥壳、咖啡渍与油垢">🌀 圆刷</button>
+          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲走满毯脏泡与泥水，露出清澈绒面">🚿 冲水</button>
+          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：一刀挤净积水与残泡推向地漏，刮完即洁净半干（无需再冲水）">🪒 刮水</button>
           <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
           <div class="tool-divider" aria-hidden="true"></div>
           <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新撒上落叶、泥块、干灰、咖啡渍与油垢">💩 撒泥重洗</button>
@@ -1845,8 +1845,8 @@
         vec4 washV = texture2D(uWashMap, uv);
         float washEdge = smoothstep(0.06, 0.38, edgeT);
         float mudBump = washV.r * 0.009 * washEdge;
-        float foamPuff = washV.g * 0.028 * washEdge;
-        float wetWeight = washV.a * (1.0 - washV.g * 0.7) * min(0.015, disp * 0.24) * washEdge;
+        float foamPuff = (washV.g * 0.007 + smoothstep(0.62, 1.0, washV.g) * 0.018) * washEdge;
+        float wetWeight = washV.a * (1.0 - washV.g * 0.45) * min(0.015, disp * 0.24) * washEdge;
 
         vec3 pos = position;
         pos.y += h * disp + mudBump + foamPuff - wetWeight;
@@ -1927,19 +1927,27 @@
         return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
       }
 
-      float foamBubbleField(vec2 p) {
+      // Voronoi cellular soap bubble dome (x) + crisp translucent bubble-wall lace rim (y)!
+      vec2 foamBubbleLace(vec2 p) {
         vec2 g = floor(p);
         vec2 f = fract(p);
-        float md = 1.0;
+        float d1 = 8.0;
+        float d2 = 8.0;
         for (int y = -1; y <= 1; y++) {
           for (int x = -1; x <= 1; x++) {
             vec2 o = vec2(float(x), float(y));
             vec2 jitter = vec2(hash21(g + o), hash21(g + o + vec2(17.3, 31.7)));
-            vec2 diff = o + jitter * 0.85 - f;
-            md = min(md, dot(diff, diff));
+            vec2 diff = o + jitter * 0.84 - f;
+            float d = dot(diff, diff);
+            if (d < d1) { d2 = d1; d1 = d; }
+            else if (d < d2) { d2 = d; }
           }
         }
-        return clamp(1.0 - sqrt(md) * 1.28, 0.0, 1.0);
+        float r1 = sqrt(d1);
+        float edge = sqrt(d2) - r1;
+        float dome = clamp(1.0 - r1 * 1.42, 0.0, 1.0);
+        float rim = 1.0 - smoothstep(0.025, 0.19, edge);
+        return vec2(dome, rim);
       }
 
       // Voronoi F2-F1 edge detector -> crisp realistic dried-clay desiccation mud cracks!
@@ -2314,50 +2322,62 @@
             col = mix(col, mudLit, clamp(mudCover * 0.95, 0.0, 0.97));
           }
 
-          // 3C. Volumetric Bubbly Soap Foam & Pushed Dirty-Foam Squeegee Bow-Wave!
+          // 3C. Realistic Glossy Wet Cellular Soap Suds, Swirled Latte Lather & Piled Squeegee Bow-Wave!
           if (foamAmt > 0.008) {
             float fL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).g;
             float fR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).g;
             float fD = texture2D(uWashMap, vUv - vec2(0.0, wt)).g;
             float fU = texture2D(uWashMap, vUv + vec2(0.0, wt)).g;
 
-            // Multi-scale soap micro-bubbles (crisp sparkling cells up close + frothy cream from afar!)
-            float bMacro = foamBubbleField(worldGrid * 20.0);
-            float bMicro = foamBubbleField(worldGrid * 46.0 + vec2(3.7, 7.2));
-            float bubbles = mix(bMacro * 0.55 + bMicro * 0.45, bMacro * 0.72 + 0.28, farWeight);
+            // Organic swirled flow noise so dirty foam reads as marbled creamy soap suds, not flat airbrush paint!
+            float sw1 = vNoise(worldGrid * 6.5 + vec2(foamAmt * 1.4, -slurryAmt * 1.2));
+            float sw2 = vNoise(worldGrid * 15.0 + vec2(sw1 * 2.1, -sw1 * 1.8));
+            float swirlMod = clamp(slurryAmt * (0.72 + sw2 * 0.44) + (sw1 - 0.5) * 0.14 * slurryAmt, 0.0, 1.0);
+
+            // Multi-scale real glossy Voronoi soap bubbles (domes + crisp lacy bubble walls!)
+            vec2 bMacro = foamBubbleLace(worldGrid * 22.0 + vec2(sw1 * 0.35, sw2 * 0.35));
+            vec2 bMicro = foamBubbleLace(worldGrid * 58.0 + vec2(3.7, 7.2));
+            float bDome = mix(bMacro.x * 0.58 + bMicro.x * 0.42, bMacro.x * 0.78 + 0.22, farWeight);
+            float bRim  = clamp(bMacro.y * 0.72 + bMicro.y * 0.48 * (1.0 - farWeight * 0.5), 0.0, 1.0);
 
             vec3 foamN = normalize(vec3(
-              (fL - fR) * 3.8 + (bMicro - 0.5) * 0.35,
+              (fL - fR) * 4.2 + (bMacro.x - 0.5) * 0.58 + (bMicro.x - 0.5) * 0.34,
               1.0,
-              (fU - fD) * 3.8 + (bMacro - 0.5) * 0.35
+              (fU - fD) * 4.2 + (bMicro.x - 0.5) * 0.58 - (bMacro.x - 0.5) * 0.34
             ));
 
-            // Subsurface-scattered creamy foam lighting + sparkling pinpoint bubble glints!
-            float foamDiff = clamp((dot(foamN, L) + 0.52) / 1.52, 0.0, 1.0);
-            float foamSpec = pow(max(dot(foamN, H), 0.0), 48.0) * (0.35 + 0.95 * bMicro);
-            float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.4);
+            // Wet liquid soap lighting: glossy translucent sheen + sharp pinpoint bubble glints!
+            float foamDiff = clamp((dot(foamN, L) + 0.45) / 1.45, 0.0, 1.0);
+            float broadSheen = pow(max(dot(foamN, H), 0.0), 26.0) * 0.28;
+            float bubbleGlint = pow(max(dot(foamN, H), 0.0), 92.0) * (0.55 + 1.25 * bDome);
+            float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.8);
 
-            // Clean snow-white suds -> creamy latte -> rich chocolate-brown dirty lather!
-            vec3 whiteSuds = vec3(0.93, 0.96, 1.0);
-            vec3 latteSuds = vec3(0.46, 0.36, 0.27);
-            vec3 dirtySuds = vec3(0.19, 0.13, 0.082);
-            vec3 foamBase = slurryAmt < 0.5
-              ? mix(whiteSuds, latteSuds, slurryAmt * 2.0)
-              : mix(latteSuds, dirtySuds, (slurryAmt - 0.5) * 2.0);
-            foamBase *= (0.86 + 0.22 * bubbles);
+            // Clean pearl suds -> warm frothy oat-latte -> rich creamy espresso lather (with bright frothy rims!)
+            vec3 whiteSuds = vec3(0.95, 0.98, 1.0);
+            vec3 latteSuds = vec3(0.68, 0.60, 0.51);
+            vec3 dirtySuds = vec3(0.39, 0.31, 0.23);
+            vec3 foamBase = swirlMod < 0.5
+              ? mix(whiteSuds, latteSuds, swirlMod * 2.0)
+              : mix(latteSuds, dirtySuds, (swirlMod - 0.5) * 2.0);
+            // Bright translucent soapy bubble cell membranes keep even dirty foam unmistakably bubbly & wet!
+            foamBase = mix(foamBase * (0.86 + 0.18 * bDome), vec3(0.92, 0.95, 0.97), bRim * (0.38 - swirlMod * 0.14));
 
-            // Soft contact shadow directly beneath tall piled foam wave ridges!
+            // Subtle wet contact shadow beneath piled squeegee foam ridges
             float ridgeSlope = length(vec2(fR - fL, fU - fD));
-            float baseShadow = clamp(1.0 - ridgeSlope * 1.4, 0.72, 1.0);
-            col *= mix(1.0, baseShadow, smoothstep(0.02, 0.22, foamAmt));
+            float baseShadow = clamp(1.0 - ridgeSlope * 1.25, 0.78, 1.0);
+            col *= mix(1.0, baseShadow, smoothstep(0.05, 0.38, foamAmt));
 
-            vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.08 + uLightColor * uLightIntensity * foamDiff * 0.96);
-            foamLit += uLightColor * uLightIntensity * foamSpec * (0.45 - slurryAmt * 0.18);
-            foamLit += foamBase * foamRim * 0.16;
+            vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.04 + uLightColor * uLightIntensity * foamDiff * 0.96);
+            foamLit += uLightColor * uLightIntensity * (broadSheen + bubbleGlint * 0.85);
+            foamLit += vec3(0.94, 0.98, 1.0) * foamRim * 0.22;
 
-            // Frothy bubbly edge cutout (thin suds show translucent lace bubbles; thick wave is opaque creamy foam!)
-            float foamCover = smoothstep(0.03, 0.56, foamAmt + (bubbles - 0.42) * 0.20 * (1.0 - foamAmt));
-            col = mix(col, foamLit, clamp(foamCover * 0.96, 0.0, 0.97));
+            // Realistic translucent wet soap coverage:
+            // - Thin/medium soap (0.04..0.55) shows glistening lacy bubbles OVER the wet carpet pattern!
+            // - Thick whipped/piled squeegee waves (0.62..1.0) build up into rich creamy opaque lather!
+            float thinLace = smoothstep(0.03, 0.42, foamAmt) * (0.30 + 0.44 * bRim + 0.18 * bDome);
+            float thickBody = smoothstep(0.34, 0.88, foamAmt + (bDome - 0.45) * 0.12);
+            float foamCover = clamp(max(thinLace, thickBody * 0.88), 0.0, 0.92);
+            col = mix(col, foamLit, foamCover);
           }
         }
 
@@ -3143,17 +3163,21 @@
           asmrAudio.playCleanChime();
         }
       } else if (st.cleanPct >= 98 && remDebris === 0 && st.dryPct < 90) {
-        pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+        if (st.wetAvg > 0.30) {
+          pill.textContent = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
+        } else {
+          pill.textContent = `✨ 已刮净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+        }
       } else if (remDebris > 18 || st.dustAvg > 0.22) {
         pill.textContent = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
       } else if (stubbornDirt > 0.045) {
-        if (st.foamAvg < 0.14 && st.wetAvg < 0.22) {
-          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议喷 🫧 泡沫 软化泥壳与咖啡渍`;
+        if (st.foamAvg < 0.10 && st.wetAvg < 0.18) {
+          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
         } else {
           pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
         }
       } else if (st.foamAvg > 0.04) {
-        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🪒 刮水 推走脏泡或 🚿 水枪 冲净`;
+        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🚿 冲水 冲净脏泡（或直接 🪒 刮水 刮净）`;
       } else if (remDebris > 0) {
         pill.textContent = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
       } else {
@@ -4013,7 +4037,10 @@
                     );
                   }
                   const pileY = 0.004 + activeRugThickness * reliefMult;
-                  if (activeTool !== 'squeegee' || res.pushedAmount > 0.003) {
+                  if (res.needsFoam) {
+                    const hintEl = document.getElementById('brushHintPill');
+                    if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
+                  } else if (activeTool !== 'squeegee' || res.pushedAmount > 0.003) {
                     washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
                   }
                   asmrAudio.updateWashTool({
