@@ -2373,15 +2373,19 @@
             foamLit += uLightColor * uLightIntensity * (wetGloss + bubbleSpark * 0.72);
             foamLit += vec3(0.95, 0.98, 1.0) * foamRim * 0.20;
 
-            // Soft organic frothy feathering into the dark wet-wicked halo around the foam!
-            // Thin film (0.04..0.28): translucent glistening soapy mist letting wet carpet pattern shine through.
-            // Whipped lather (0.35..0.85): silky creamy shampoo suds.
-            float organicFoam = foamAmt + (edgeWobble - 0.48) * 0.14 * smoothstep(0.0, 0.35, foamAmt) * (1.0 - foamAmt);
-            float foamCover = smoothstep(0.05, 0.68, organicFoam) * 0.88;
+            // Organic streaky frothy density (never a flat uniform white pancake!):
+            // - Sprayed detergent (~0.10..0.32): glistening translucent soapy film showing darkened wet rug & stains underneath!
+            // - Rotary-whipped lather (~0.38..0.72): streaky creamy frothy shampoo suds with subtle wet breathing pores!
+            // - Squeegee piled crest (>0.75): dense opaque creamy foam ridge!
+            float frothStreaks = smoothstep(0.24, 0.80, sw2 * 0.56 + edgeWobble * 0.44);
+            float organicFoam = foamAmt + (frothStreaks - 0.52) * 0.26 * (1.0 - foamAmt * 0.65);
+            float translucentGlaze = smoothstep(0.03, 0.36, organicFoam) * (0.28 + 0.24 * frothStreaks);
+            float whippedLather = smoothstep(0.32, 0.92, organicFoam) * 0.90;
+            float foamCover = clamp(max(translucentGlaze, whippedLather), 0.0, 0.92);
             // Extra glossy wet sheen on the thin soapy meniscus right along the outer boundary!
-            float meniscus = smoothstep(0.02, 0.16, foamAmt) * (1.0 - smoothstep(0.18, 0.42, foamAmt));
-            col += uLightColor * uLightIntensity * wetGloss * meniscus * 0.65;
-            col = mix(col, foamLit, clamp(foamCover, 0.0, 0.91));
+            float meniscus = smoothstep(0.02, 0.22, foamAmt) * (1.0 - smoothstep(0.25, 0.55, foamAmt));
+            col += uLightColor * uLightIntensity * wetGloss * meniscus * 0.75;
+            col = mix(col, foamLit, foamCover);
           }
         }
 

@@ -170,6 +170,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     simAccum: 0
   };
 
+  // Live bristle reservoir for the rotary scrubber (picks up soap/water from wet spots and spreads organically!)
+  let scrubSoapCarry = 0;
+  let scrubWetCarry = 0;
+  let scrubSlurryCarry = 0;
+
   function syncAll() {
     for (let i = 0, o = 0; i < count; i++, o += 4) {
       rgba[o]     = Math.round(clamp01(fMud[i]) * 255);
@@ -278,6 +283,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = true;
+    scrubSoapCarry = 0;
+    scrubWetCarry = 0;
+    scrubSlurryCarry = 0;
     syncAll();
     recomputeStats(0, 0);
   }
@@ -296,6 +304,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = false;
+    scrubSoapCarry = 0;
+    scrubWetCarry = 0;
+    scrubSlurryCarry = 0;
 
     const aspect = widthWorld / Math.max(0.1, depthWorld);
 
@@ -473,6 +484,38 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       if (y0 < minY) minY = y0;
       if (y1 > maxY) maxY = y1;
 
+      // For rotary scrubber: sample soap/water currently under the spinning bristles so the brush
+      // physically picks up detergent & spreads it freely outward as you drag (zero rigid fixed edge!)
+      if (toolKey === 'scrub') {
+        let sumW = 0, sumF = 0, sumS = 0, nSamp = 0;
+        for (let py = y0; py <= y1; py += 2) {
+          const pv = py / (S - 1);
+          const dzW = -(pv - cv) * depthWorld;
+          const rowBase = py * S;
+          for (let px = x0; px <= x1; px += 2) {
+            const pu = px / (S - 1);
+            const dxW = (pu - cu) * widthWorld;
+            const nr2 = (dxW * dxW + dzW * dzW) / Math.max(0.001, rAcross * rAcross);
+            if (nr2 < 1.0) {
+              const ii = rowBase + px;
+              sumW += fWet[ii];
+              sumF += fFoam[ii];
+              sumS += fSlurry[ii];
+              nSamp++;
+            }
+          }
+        }
+        if (nSamp > 0) {
+          const avgW = sumW / nSamp;
+          const avgF = sumF / nSamp;
+          const avgS = sumS / nSamp;
+          // Bristles soak up water/soap quickly when touching a wet area, and gradually deplete as you spread onto dry rug!
+          scrubWetCarry = Math.min(1.0, Math.max(scrubWetCarry * 0.982, avgW * 1.28));
+          scrubSoapCarry = Math.min(1.0, Math.max(scrubSoapCarry * 0.962, avgF * 1.35 + avgW * 0.32));
+          scrubSlurryCarry = clamp01(scrubSlurryCarry * 0.86 + avgS * 0.14);
+        }
+      }
+
       for (let py = y0; py <= y1; py++) {
         const pv = py / (S - 1);
         const dzW = -(pv - cv) * depthWorld;
@@ -489,13 +532,18 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           const r2 = nxA * nxA + nzA * nzA;
           const idx = rowBase + px;
 
-          // Physical water-wicking halo: water soaks slightly wider into fibers than soap foam,
-          // creating an authentic darkened glossy wet ring framing every soapy area!
+          // Physical water-wicking halo: water soaks wider into carpet fibers than soap foam,
+          // creating an unmistakable darkened glossy wet border around soapy areas!
           if (r2 >= 1.0) {
-            if (toolKey === 'foam' && r2 < 1.68) {
-              const haloF = 1.0 - (r2 - 1.0) / 0.68;
-              const haloRate = haloF * haloF * Math.min(1.0, subDt * 6.8 + 0.08);
-              fWet[idx] = clamp01(fWet[idx] + haloRate * 0.72);
+            if (toolKey === 'foam' && r2 < 1.85) {
+              const haloF = 1.0 - (r2 - 1.0) / 0.85;
+              const haloRate = haloF * haloF * Math.min(1.0, subDt * 8.5 + 0.14);
+              fWet[idx] = clamp01(fWet[idx] + haloRate * 0.88);
+              touchedWash = true;
+            } else if (toolKey === 'scrub' && r2 < 1.55 && scrubWetCarry > 0.08) {
+              const haloF = 1.0 - (r2 - 1.0) / 0.55;
+              const haloRate = haloF * haloF * Math.min(1.0, subDt * 6.0 + 0.08);
+              fWet[idx] = clamp01(fWet[idx] + haloRate * scrubWetCarry * 0.55);
               touchedWash = true;
             }
             continue;
@@ -509,14 +557,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             const vacRate = falloff * Math.min(1.0, subDt * 18.0 + 0.32);
             const oldDust = fDust[idx];
             if (oldDust > 0.002) {
-              // Dry dust vacuums cleanly; wet dust clings!
               const dryFactor = 1.0 - fWet[idx] * 0.75;
               const removed = oldDust * vacRate * 1.45 * dryFactor;
               fDust[idx] = clamp01(oldDust - removed);
               dirtyAccum += removed;
               touchedDirt = true;
             }
-            // Mildly removes tiny loose crust dust on dry mud without erasing thick mud cake or soaked coffee stains
             if (fMud[idx] > 0.05 && fWet[idx] < 0.25) {
               fMud[idx] = clamp01(fMud[idx] - vacRate * 0.04);
               touchedWash = true;
@@ -525,8 +571,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             touchedWash = true;
             const rate = falloff * Math.min(1.0, subDt * 6.8 + 0.08);
             const prevFoam = fFoam[idx];
-            // Sleek wet soapy detergent coat (~0.56 max from spray; rotary scrub whips richer creamy lather!)
-            const sprayTarget = 0.56;
+            // Translucent wet soapy detergent glaze (~0.32 max from spray): dark wet rug + mud/stains
+            // remain clearly visible underneath until the rotary scrubber whips it into creamy lather!
+            const sprayTarget = 0.32;
             if (prevFoam < sprayTarget) {
               fFoam[idx] = clamp01(prevFoam + (sprayTarget - prevFoam) * rate * 0.92);
             }
@@ -545,9 +592,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - rate * 0.42) + mudTint * rate * 0.42);
             }
             // Foaming softens dry mud crust and begins loosening coffee/oil stains
-            fMud[idx] = clamp01(fMud[idx] - rate * 0.04);
+            fMud[idx] = clamp01(fMud[idx] - rate * 0.05);
             if (fStain[idx] > 0.01) {
-              fStain[idx] = clamp01(fStain[idx] - rate * 0.06);
+              fStain[idx] = clamp01(fStain[idx] - rate * 0.07);
               touchedDirt = true;
             }
             dirtyAccum += fMud[idx] + fStain[idx] * 0.5 + fGrime[idx] * 0.6;
@@ -556,10 +603,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             const mud = fMud[idx];
             const wet = fWet[idx];
             const foam = fFoam[idx];
-            const moisture = clamp01(wet * 1.15 + foam * 1.35);
+            // Combine local carpet moisture WITH soap/water physically carried on the spinning bristles!
+            const effectiveWet = Math.max(wet, scrubWetCarry * falloff * 0.90);
+            const effectiveSoap = Math.max(foam, scrubSoapCarry * falloff * 0.82);
+            const moisture = clamp01(effectiveWet * 1.10 + effectiveSoap * 1.30);
 
-            if (moisture < 0.08) {
-              // REALISM: Scrubbing a completely DRY carpet does NOT spawn shaving-cream foam out of thin air!
+            if (moisture < 0.06) {
+              // REALISM: Scrubbing a 100% dry carpet with dry bristles does NOT conjure foam out of thin air!
               dryScrubHits++;
               if (mud > 0.01) {
                 fMud[idx] = clamp01(mud - mud * rate * 0.14);
@@ -572,17 +622,16 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               dirtyAccum += mud * 0.3;
             } else {
               touchedWash = true;
-              // Rotary brush is THE deep-cleaning workhorse: on wet/foamed carpet it rapidly dissolves baked mud crust,
-              // embedded coffee/wine rings, and sticky oil grime into smooth, glossy whipped soapy lather!
-              const soapBoost = 0.72 + wet * 0.85 + foam * 0.95;
+              // Rotary brush dissolves baked mud crust, embedded coffee/wine rings, and sticky oil grime!
+              const soapBoost = 0.72 + effectiveWet * 0.85 + effectiveSoap * 0.95;
 
               const loosenMud = mud * rate * soapBoost;
               fMud[idx] = clamp01(mud - loosenMud);
 
               let loosenChem = 0;
               if (fStain[idx] > 0.005 || fGrime[idx] > 0.005 || fDust[idx] > 0.005) {
-                const lStain = fStain[idx] * rate * (0.64 + foam * 1.08 + wet * 0.58);
-                const lGrime = fGrime[idx] * rate * (0.60 + foam * 1.04 + wet * 0.54);
+                const lStain = fStain[idx] * rate * (0.64 + effectiveSoap * 1.08 + effectiveWet * 0.58);
+                const lGrime = fGrime[idx] * rate * (0.60 + effectiveSoap * 1.04 + effectiveWet * 0.54);
                 const lDust  = fDust[idx] * rate * 1.18;
                 fStain[idx] = clamp01(fStain[idx] - lStain);
                 fGrime[idx] = clamp01(fGrime[idx] - lGrime);
@@ -591,24 +640,26 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                 touchedDirt = true;
               }
 
-              // Whip creamy glossy rotary suds with subtle concentric brush-bristle swirl tracks!
-              const swirlRing = 0.92 + 0.08 * Math.sin(Math.sqrt(r2) * 18.0);
-              const latherTarget = Math.min(0.76, (0.40 + moisture * 0.36) * swirlRing);
-              const latherStep = rate * 0.68 * moisture;
+              // Organic streaky frothy lather with soft irregular bristle swirl — ZERO rigid cookie-cutter outline!
+              const streakNoise = 0.76 + 0.24 * fbm2(pu * 14.0 + st * 0.2, pv * 14.0 - st * 0.2, 2.3);
+              const swirlRing = 0.90 + 0.10 * Math.sin(Math.sqrt(r2) * 16.0);
+              const latherTarget = Math.min(0.72, (0.28 + moisture * 0.44) * swirlRing * streakNoise);
+              const latherStep = rate * 0.72 * moisture;
               if (foam < latherTarget) {
-                fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.30);
+                fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.28);
               } else {
-                // Subtle concentric ripple carving even when already foamy!
-                fFoam[idx] = clamp01(foam * (1.0 - rate * 0.14) + latherTarget * (rate * 0.14));
+                fFoam[idx] = clamp01(foam * (1.0 - rate * 0.18) + latherTarget * (rate * 0.18));
               }
-              // Smooth rotary agitation mixes dissolved dirt evenly across the spinning brush instead of raw spots!
+
+              // Blend local slurry with carried bristle slurry + 4-neighbors so dirty foam spreads smoothly!
               let slurryVal = clamp01(fSlurry[idx] + loosenMud * 1.65 + loosenChem * 1.55);
               if (px > 0 && px < S - 1 && py > 0 && py < S - 1) {
                 const nAvg = (fSlurry[idx - 1] + fSlurry[idx + 1] + fSlurry[idx - S] + fSlurry[idx + S]) * 0.25;
-                slurryVal = slurryVal * 0.60 + nAvg * 0.40;
+                slurryVal = slurryVal * 0.56 + nAvg * 0.28 + scrubSlurryCarry * 0.16;
               }
               fSlurry[idx] = clamp01(slurryVal);
-              fWet[idx] = clamp01(Math.max(wet, 0.52 * moisture) + rate * 0.22 * moisture);
+              // Spread water organically outward as the wet bristles glide onto neighboring fibers!
+              fWet[idx] = clamp01(Math.max(wet, effectiveWet * 0.96) + rate * 0.42 * moisture);
               dirtyAccum += mud + loosenChem + fSlurry[idx] * 0.50;
             }
           } else if (toolKey === 'squeegee') {
@@ -668,22 +719,22 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             const rate = falloff * Math.min(1.0, subDt * 12.0 + 0.16);
             const oldFoam = fFoam[idx];
             const oldMud = fMud[idx];
-            // High-pressure rinse blasts away whipped foam, dirty slurry & loose dust effortlessly,
-            // while stubborn un-scrubbed mud crust, coffee rings, and oily grime resist plain water!
-            fFoam[idx] = clamp01(oldFoam - rate * 1.48);
-            fSlurry[idx] = clamp01(fSlurry[idx] - rate * 1.56);
-            fMud[idx] = clamp01(oldMud - rate * 0.16);
+            // High-pressure rinse blasts away whipped foam, dirty slurry, loose dust & surface mud cleanly,
+            // while deep fiber-dyed coffee/wine stains & sticky oil grime still clean best with foam + rotary scrub!
+            fFoam[idx] = clamp01(oldFoam - rate * 1.55);
+            fSlurry[idx] = clamp01(fSlurry[idx] - rate * 1.62);
+            fMud[idx] = clamp01(oldMud - rate * 0.42);
             fWet[idx] = clamp01(fWet[idx] + rate * 0.95);
             if (fDust[idx] > 0.005 || fStain[idx] > 0.005 || fGrime[idx] > 0.005) {
-              fDust[idx]  = clamp01(fDust[idx] - rate * 1.22);
-              fStain[idx] = clamp01(fStain[idx] - rate * 0.06);
-              fGrime[idx] = clamp01(fGrime[idx] - rate * 0.08);
+              fDust[idx]  = clamp01(fDust[idx] - rate * 1.30);
+              fStain[idx] = clamp01(fStain[idx] - rate * 0.12);
+              fGrime[idx] = clamp01(fGrime[idx] - rate * 0.16);
               touchedDirt = true;
             }
-            dirtyAccum += oldFoam + oldMud * 0.35;
-            if (oldFoam + oldMud * 0.35 > 0.06) {
-              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0009);
-              state.runoffSlurry = clamp01(state.runoffSlurry * 0.96 + (fSlurry[idx] * 0.72 + oldMud * 0.35) * 0.04);
+            dirtyAccum += oldFoam + oldMud * 0.55;
+            if (oldFoam + oldMud * 0.55 > 0.06) {
+              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0011);
+              state.runoffSlurry = clamp01(state.runoffSlurry * 0.96 + (fSlurry[idx] * 0.72 + oldMud * 0.45) * 0.04);
             }
           } else if (toolKey === 'dryer') {
             touchedWash = true;
