@@ -23,6 +23,78 @@ export function createWashTools3D(THREE, scene) {
     depthWrite: false
   });
 
+  // 0. 🧹 Cordless Transparent-Head Carpet Vacuum (with spinning roller brush & soft dust-reveal LED!)
+  const vacuumGroup = new THREE.Group();
+  const clearPlasticMat = new THREE.MeshStandardMaterial({
+    color: 0xeaf4fa,
+    roughness: 0.14,
+    metalness: 0.12,
+    transparent: true,
+    opacity: 0.52
+  });
+  const ledStripMat = new THREE.MeshBasicMaterial({
+    color: 0xcfffe8,
+    transparent: true,
+    opacity: 0.92
+  });
+  const ledFloorMat = new THREE.MeshBasicMaterial({
+    color: 0xb8ffe0,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false
+  });
+
+  // Wide low-profile vacuum shoe body (perpendicular to stroke Z!)
+  const vBase = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.22, 0.88), creamBodyMat);
+  vBase.position.set(0, 0.15, 0);
+  vBase.castShadow = true;
+  vacuumGroup.add(vBase);
+
+  // Translucent top roller chamber window so you can see the spinning brush roller!
+  const vWindow = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.14, 0.56), clearPlasticMat);
+  vWindow.position.set(0, 0.29, 0.08);
+  vacuumGroup.add(vWindow);
+
+  // Visibly spinning soft-fluffy roller bar inside the head!
+  const vacRoller = new THREE.Group();
+  vacRoller.position.set(0, 0.13, 0.10);
+  const rollerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.04, 16), tealAccentMat);
+  rollerCore.rotation.z = Math.PI / 2;
+  vacRoller.add(rollerCore);
+  // Spiral contrast bristle stripes so high-speed rotation reads clearly!
+  for (let i = -3; i <= 3; i++) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.04), bristleMat);
+    stripe.position.set(i * 0.28, 0, 0);
+    stripe.rotation.x = i * 0.65;
+    vacRoller.add(stripe);
+  }
+  vacuumGroup.add(vacRoller);
+
+  // Front dust-reveal LED strip + soft mint floor beam right in front of the nozzle!
+  const ledBar = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.035, 0.04), ledStripMat);
+  ledBar.position.set(0, 0.10, 0.44);
+  vacuumGroup.add(ledBar);
+
+  const ledBeamGeo = new THREE.PlaneGeometry(2.25, 0.85);
+  ledBeamGeo.rotateX(-Math.PI / 2);
+  const ledBeam = new THREE.Mesh(ledBeamGeo, ledFloorMat);
+  ledBeam.position.set(0, 0.012, 0.86);
+  vacuumGroup.add(ledBeam);
+
+  // Articulated brass neck joint + sleek metallic wand sweeping back
+  const vJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.30, 18), brassMat);
+  vJoint.position.set(0, 0.34, -0.34);
+  vJoint.rotation.x = -0.58;
+  vJoint.castShadow = true;
+  vacuumGroup.add(vJoint);
+
+  const vWand = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 1.38, 18), steelMat);
+  vWand.position.set(0, 0.94, -0.76);
+  vWand.rotation.x = -0.62;
+  vWand.castShadow = true;
+  vacuumGroup.add(vWand);
+  root.add(vacuumGroup);
+
   // 1. 🫧 Pressurized Foam Cannon Sprayer
   const foamGroup = new THREE.Group();
   const fGuide = new THREE.Mesh(guideRingGeo, guideMat);
@@ -70,7 +142,6 @@ export function createWashTools3D(THREE, scene) {
   bristlePad.position.y = 0.10;
   bristlePad.castShadow = true;
   spinDisc.add(bristlePad);
-  // Subtle darker bristle tuft markers so spin rotation is unmistakably visible!
   const markMat = new THREE.MeshStandardMaterial({ color: 0xc2b299, roughness: 0.9 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
@@ -134,7 +205,6 @@ export function createWashTools3D(THREE, scene) {
   rTip.rotation.x = -0.68;
   rinseGroup.add(rTip);
 
-  // Sparkling translucent fan-jet water sheet!
   const jetFanMat = new THREE.MeshBasicMaterial({
     color: 0xdff4ff,
     transparent: true,
@@ -185,16 +255,16 @@ export function createWashTools3D(THREE, scene) {
   scene.add(root);
 
   // =========================================================
-  // Lightweight GPU Points Pool for Foam Bubbles, Water Splash & Warm Air Motes
+  // Lightweight GPU Points Pool for Dust Motes, Foam Bubbles, Water Splash & Warm Air
   // =========================================================
   const MAX_P = 110;
   const pPos = new Float32Array(MAX_P * 3);
   const pVel = new Float32Array(MAX_P * 3);
   const pLife = new Float32Array(MAX_P);
   const pMaxLife = new Float32Array(MAX_P);
+  const pGravity = new Float32Array(MAX_P);
   for (let i = 0; i < MAX_P; i++) pPos[i * 3 + 1] = -99;
 
-  // Soft circular droplet sprite texture
   const spCanvas = document.createElement('canvas');
   spCanvas.width = 64; spCanvas.height = 64;
   const sg = spCanvas.getContext('2d');
@@ -223,7 +293,10 @@ export function createWashTools3D(THREE, scene) {
 
   let pCursor = 0;
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
-    if (toolKey === 'foam') {
+    if (toolKey === 'vacuum') {
+      pMat.color.setHex(0xe5ddd0);
+      pMat.size = 0.085;
+    } else if (toolKey === 'foam') {
       pMat.color.setHex(0xffffff);
       pMat.size = 0.16;
     } else if (toolKey === 'rinse') {
@@ -244,27 +317,38 @@ export function createWashTools3D(THREE, scene) {
       const i = pCursor;
       pCursor = (pCursor + 1) % MAX_P;
       const a = Math.random() * Math.PI * 2;
-      const spread = toolKey === 'rinse' ? 0.22 : 0.30;
-      pPos[i * 3]     = wx + Math.cos(a) * Math.random() * spread;
-      pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.04);
-      pPos[i * 3 + 2] = wz + Math.sin(a) * Math.random() * spread;
+      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'rinse' ? 0.22 : 0.30);
+      const ox = Math.cos(a) * Math.random() * spread;
+      const oz = Math.sin(a) * Math.random() * spread;
+      pPos[i * 3]     = wx + ox;
+      pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.03);
+      pPos[i * 3 + 2] = wz + oz;
 
-      if (toolKey === 'foam' || toolKey === 'rinse') {
+      if (toolKey === 'vacuum') {
+        // Fine sunlit dust motes pulled INWARD and UPWARD into the vacuum intake!
+        pVel[i * 3]     = -ox * 3.6;
+        pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
+        pVel[i * 3 + 2] = -oz * 3.6;
+        pGravity[i] = 0.0;
+      } else if (toolKey === 'foam' || toolKey === 'rinse') {
         const spd = toolKey === 'rinse' ? 1.5 : 0.9;
         pVel[i * 3]     = Math.cos(a) * (0.25 + Math.random() * 0.55);
         pVel[i * 3 + 1] = -spd * (0.5 + Math.random() * 0.5);
         pVel[i * 3 + 2] = Math.sin(a) * (0.25 + Math.random() * 0.55);
+        pGravity[i] = 2.8;
       } else if (toolKey === 'dryer') {
         pVel[i * 3]     = Math.cos(a) * (0.45 + Math.random() * 0.6);
         pVel[i * 3 + 1] = 0.32 + Math.random() * 0.35;
         pVel[i * 3 + 2] = Math.sin(a) * (0.45 + Math.random() * 0.6);
+        pGravity[i] = 0.6;
       } else {
         pVel[i * 3]     = dirX * 0.8 + Math.cos(a) * 0.55;
         pVel[i * 3 + 1] = 0.55 + Math.random() * 0.55;
         pVel[i * 3 + 2] = dirZ * 0.8 + Math.sin(a) * 0.55;
+        pGravity[i] = 2.8;
       }
       pLife[i] = 0;
-      pMaxLife[i] = 0.22 + Math.random() * 0.22;
+      pMaxLife[i] = toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.22);
     }
   }
 
@@ -277,7 +361,7 @@ export function createWashTools3D(THREE, scene) {
           pPos[i * 3 + 1] = -99;
         } else {
           anyAlive = true;
-          pVel[i * 3 + 1] -= dt * 2.8;
+          pVel[i * 3 + 1] -= dt * pGravity[i];
           pPos[i * 3]     += pVel[i * 3] * dt;
           pPos[i * 3 + 1] = Math.max(0.015, pPos[i * 3 + 1] + pVel[i * 3 + 1] * dt);
           pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
@@ -314,7 +398,6 @@ export function createWashTools3D(THREE, scene) {
   });
   const runoffMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.4), runoffMat);
   runoffMesh.rotation.x = -Math.PI / 2;
-  // Slightly shifted toward the stainless steel drain at (3.25, 0, 2.05)!
   runoffMesh.position.set(0.85, 0.0007, 0.55);
   scene.add(runoffMesh);
 
@@ -326,20 +409,20 @@ export function createWashTools3D(THREE, scene) {
     }
     runoffMesh.visible = true;
     runoffMat.opacity = Math.min(0.46, energy * 0.52);
-    // Color shifts from clear soapy water -> warm muddy brown wash runoff!
     const cleanCol = new THREE.Color(0xcbdbe6);
     const dirtyCol = new THREE.Color(0x5d4734);
     runoffMat.color.copy(cleanCol).lerp(dirtyCol, Math.min(1, slurry * 1.35));
   }
 
   function setActiveWashTool(toolKey, radiusWorld) {
+    vacuumGroup.visible = toolKey === 'vacuum';
     foamGroup.visible = toolKey === 'foam';
     scrubGroup.visible = toolKey === 'scrub';
     squeegeeGroup.visible = toolKey === 'squeegee';
     rinseGroup.visible = toolKey === 'rinse';
     dryerGroup.visible = toolKey === 'dryer';
     const visible = Boolean(
-      foamGroup.visible || scrubGroup.visible || squeegeeGroup.visible || rinseGroup.visible || dryerGroup.visible
+      vacuumGroup.visible || foamGroup.visible || scrubGroup.visible || squeegeeGroup.visible || rinseGroup.visible || dryerGroup.visible
     );
     root.scale.setScalar(radiusWorld);
     if (!visible) root.visible = false;
@@ -347,6 +430,10 @@ export function createWashTools3D(THREE, scene) {
   }
 
   function updateToolAnim(toolKey, pressing, dt) {
+    if (toolKey === 'vacuum') {
+      vacRoller.rotation.x += dt * (pressing ? 26.0 : 4.5);
+      ledFloorMat.opacity += ((pressing ? 0.24 : 0.14) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+    }
     if (toolKey === 'scrub') {
       spinDisc.rotation.y += dt * (pressing ? 18.0 : 2.5);
     }
