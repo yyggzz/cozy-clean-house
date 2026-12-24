@@ -1716,6 +1716,67 @@
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
+    // Afternoon Courtyard Dappled Foliage Shadows gently swaying across the sunlit studio floor!
+    function buildCourtyardDapplePlane() {
+      const S = 512;
+      const c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, S, S);
+      // Soft organic overlapping botanical leaf-branch clusters casting warm afternoon shade
+      const drawCluster = (cx, cy, count, rBase, seed) => {
+        for (let i = 0; i < count; i++) {
+          const s1 = Math.sin(i * 127.1 + seed) * 43758.5453;
+          const s2 = Math.sin(i * 269.5 + seed * 1.7) * 43758.5453;
+          const s3 = Math.sin(i * 419.2 + seed * 2.3) * 43758.5453;
+          const a = (s1 - Math.floor(s1)) * Math.PI * 2;
+          const d = Math.pow(s2 - Math.floor(s2), 0.7) * rBase;
+          const x = cx + Math.cos(a) * d;
+          const y = cy + Math.sin(a) * d * 0.78;
+          const rx = 24 + (s3 - Math.floor(s3)) * 34;
+          const ry = rx * (0.38 + (i % 3) * 0.14);
+          g.save();
+          g.translate(x, y);
+          g.rotate(a + 0.4);
+          g.filter = 'blur(16px)';
+          g.fillStyle = 'rgba(34, 28, 22, 0.16)';
+          g.beginPath();
+          g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+      };
+      drawCluster(115, 95, 22, 130, 1.3);
+      drawCluster(405, 110, 18, 120, 4.7);
+      drawCluster(390, 415, 16, 115, 8.1);
+      drawCluster(95, 395, 14, 105, 11.9);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 11.5), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(0.0, 0.0004, -0.4);
+      return mesh;
+    }
+    const courtyardDappleMesh = buildCourtyardDapplePlane();
+    scene.add(courtyardDappleMesh);
+
+    // Shared photographic macro garden-soil PBR textures for hyper-realistic thick mud crusts on all rugs!
+    const sharedSoilLoader = new THREE.TextureLoader();
+    const sharedSoilAlbedo = sharedSoilLoader.load('../../assets/textures/debris/soil_albedo.webp?v=1');
+    sharedSoilAlbedo.colorSpace = THREE.SRGBColorSpace;
+    sharedSoilAlbedo.wrapS = sharedSoilAlbedo.wrapT = THREE.RepeatWrapping;
+    sharedSoilAlbedo.anisotropy = 8;
+    const sharedSoilNormal = sharedSoilLoader.load('../../assets/textures/debris/soil_normal.webp?v=1');
+    sharedSoilNormal.colorSpace = THREE.NoColorSpace;
+    sharedSoilNormal.wrapS = sharedSoilNormal.wrapT = THREE.RepeatWrapping;
+    sharedSoilNormal.anisotropy = 8;
+
     function buildFloorDrain() {
       const g = new THREE.Group();
       const steelMat = new THREE.MeshStandardMaterial({ color: 0xbec5cc, roughness: 0.34, metalness: 0.84 });
@@ -1863,8 +1924,8 @@
         // Step 3: Real 3D mud crust bump + puffy volumetric foam bow-wave + heavy soaked pile (fluffs up as it dries!)
         vec4 washV = texture2D(uWashMap, uv);
         float washEdge = smoothstep(0.06, 0.38, edgeT);
-        float mudBump = washV.r * 0.009 * washEdge;
-        float foamPuff = (washV.g * 0.007 + smoothstep(0.62, 1.0, washV.g) * 0.018) * washEdge;
+        float mudBump = washV.r * 0.019 * washEdge;
+        float foamPuff = (washV.g * 0.010 + smoothstep(0.55, 1.0, washV.g) * 0.024) * washEdge;
         float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.72) * (1.0 - washV.g * 0.45) * min(0.022, disp * 0.36) * washEdge;
 
         vec3 pos = position;
@@ -1900,6 +1961,8 @@
       uniform sampler2D uWashMap;
       uniform float uWashTexSize;
       uniform sampler2D uDirtMap;
+      uniform sampler2D uSoilMap;
+      uniform sampler2D uSoilNormalMap;
 
       uniform float uIsShaped;
       uniform float uMatType; // 0 = Tufted Wool, 1 = Silk Velvet, 2 = Persian Weave
@@ -2268,22 +2331,22 @@
           vec2 worldGrid = vWorldPos.xz;
           float wt = 1.0 / max(uWashTexSize, 64.0);
 
-          // 3A-0. Dry Airborne Dust & Fine Sand Veil (dull chalky matte coat -> instant vivid color pop when vacuumed!)
+          // 3A-0. Dry Airborne Dust & Fine Sand Veil (chalky matte dust coat -> instant dramatic vivid color pop when vacuumed!)
           if (dustAmt > 0.004) {
-            float sand1 = vNoise(worldGrid * 44.0);
-            float sand2 = vNoise(worldGrid * 92.0 + vec2(7.1, 2.3));
+            float sand1 = vNoise(worldGrid * 42.0);
+            float sand2 = vNoise(worldGrid * 96.0 + vec2(7.1, 2.3));
             float sandGrit = sand1 * 0.55 + sand2 * 0.45;
-            // Dusty pale taupe-sand settles deepest in fiber valleys and washes out vibrant carpet color
+            // Dusty pale taupe-sand settles across fiber tips and valleys, muting carpet color until mowed by vacuum!
             float colLum = dot(col, vec3(0.299, 0.587, 0.114));
-            vec3 dullDesat = mix(col, vec3(colLum), 0.56);
-            vec3 dustColor = mix(vec3(0.46, 0.43, 0.37), vec3(0.58, 0.54, 0.47), sandGrit)
-              * (uAmbientColor * uAmbientIntensity * 1.05 + uLightColor * uLightIntensity * 0.72);
-            float dustValley = mix(1.08, 0.82, detailH);
-            float dustMix = clamp(dustAmt * 0.62 * dustValley * (1.0 - wetAmt * 0.75), 0.0, 0.72);
-            col = mix(col, mix(dullDesat, dustColor, 0.58), dustMix);
-            // Tiny dry quartz sand grains nestled in the dusty wool
-            float sandSpark = smoothstep(0.78, 0.96, sand2) * dustAmt * (1.0 - wetAmt);
-            col += vec3(0.52, 0.48, 0.40) * sandSpark * 0.16;
+            vec3 dullDesat = mix(col, vec3(colLum), 0.64);
+            vec3 dustColor = mix(vec3(0.49, 0.45, 0.38), vec3(0.62, 0.58, 0.50), sandGrit)
+              * (uAmbientColor * uAmbientIntensity * 1.06 + uLightColor * uLightIntensity * 0.76);
+            float dustValley = mix(1.12, 0.85, detailH);
+            float dustMix = clamp(dustAmt * 0.72 * dustValley * (1.0 - wetAmt * 0.78), 0.0, 0.78);
+            col = mix(col, mix(dullDesat, dustColor, 0.62), dustMix);
+            // Tiny dry quartz dust grains catching the morning sunlight in the dusty wool
+            float sandSpark = smoothstep(0.76, 0.95, sand2) * dustAmt * (1.0 - wetAmt);
+            col += vec3(0.58, 0.54, 0.45) * sandSpark * 0.22;
           }
 
           // Subtle greasy sticky sheen on oily/mossy grime
@@ -2309,52 +2372,65 @@
             col += mix(uAmbientColor, vec3(0.84, 0.93, 1.0), 0.60) * wetFres * dampVis * 0.24;
           }
 
-          // 3B. Thick Dry-Cracked Clay Mud Crust (Voronoi desiccation cracks when dry -> melts into glossy wet mud when soaked!)
+          // 3B. Photographic Macro Garden-Soil & Cracked Clay Mud Crust (real macro soil PBR + deep cliff-edge AO!)
           if (mudAmt > 0.004) {
+            vec2 soilUv = worldGrid * 1.15;
+            vec3 soilPhoto = texture2D(uSoilMap, soilUv).rgb;
+            vec3 soilNrmSample = texture2D(uSoilNormalMap, soilUv).xyz * 2.0 - 1.0;
             float g1 = vNoise(worldGrid * 22.0);
             float g2 = vNoise(worldGrid * 64.0 + vec2(4.3, 9.1));
-            float mudGrit = g1 * 0.62 + g2 * 0.38;
+            float mudGrit = dot(soilPhoto, vec3(0.35, 0.45, 0.20));
 
-            // Crisp dry-clay desiccation cracks visible when dry, swelling & sealing shut when sprayed with water/foam!
+            // Crisp dry-clay desiccation cracks visible when dry, swelling & sealing shut when soaked!
             float dryFactor = clamp(1.0 - wetAmt * 1.45, 0.0, 1.0);
-            float crack = mudCrackEdge(worldGrid * 7.5 + vec2(g1 * 0.45, g2 * 0.45)) * dryFactor * smoothstep(0.22, 0.65, mudAmt);
+            float crack = mudCrackEdge(worldGrid * 6.8 + vec2(g1 * 0.45, g2 * 0.45)) * dryFactor * smoothstep(0.20, 0.62, mudAmt);
 
             float mL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).r;
             float mR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).r;
             float mD = texture2D(uWashMap, vUv - vec2(0.0, wt)).r;
             float mU = texture2D(uWashMap, vUv + vec2(0.0, wt)).r;
+            float mudSlope = length(vec2(mR - mL, mU - mD));
+
             vec3 mudN = normalize(vec3(
-              vGeomNormal.x + (mL - mR) * 2.4 + (g2 - 0.5) * 0.46 + crack * 0.35,
+              vGeomNormal.x + (mL - mR) * 3.4 + soilNrmSample.x * 0.72 + crack * 0.38,
               1.0,
-              vGeomNormal.z + (mU - mD) * 2.4 + (g1 - 0.5) * 0.46 - crack * 0.35
+              vGeomNormal.z + (mU - mD) * 3.4 - soilNrmSample.y * 0.72 - crack * 0.38
             ));
 
-            float mudDiff = clamp((dot(mudN, L) + 0.26) / 1.26, 0.0, 1.0);
-            vec3 dryMudBase = mix(vec3(0.24, 0.175, 0.115), vec3(0.35, 0.265, 0.175), mudGrit);
-            // Deep dark shadowed crack fissures inside dry clay plates!
-            dryMudBase *= (1.0 - crack * 0.68);
-            vec3 wetMudBase = mix(vec3(0.052, 0.034, 0.019), vec3(0.105, 0.070, 0.042), mudGrit);
+            float mudDiff = clamp((dot(mudN, L) + 0.24) / 1.24, 0.0, 1.0);
+            // Rich photographic earthy garden soil when dry -> deep glistening dark mud when soaked!
+            vec3 dryMudBase = pow(max(soilPhoto, vec3(0.01)), vec3(1.12)) * vec3(0.96, 0.86, 0.74);
+            dryMudBase *= (1.0 - crack * 0.62);
+            vec3 wetMudBase = dryMudBase * vec3(0.34, 0.30, 0.26);
             vec3 mudAlbedo = mix(dryMudBase, wetMudBase, clamp(wetAmt * 1.35, 0.0, 1.0));
-            vec3 mudLit = mudAlbedo * (uAmbientColor * uAmbientIntensity * 0.95 + uLightColor * uLightIntensity * mudDiff * 0.96);
-            // Wet soaked mud glistens slickly; dry cracked clay stays dusty matte!
-            float mudSpec = pow(max(dot(mudN, H), 0.0), 28.0) * wetAmt * (0.4 + 0.6 * mudGrit);
-            mudLit += uLightColor * uLightIntensity * mudSpec * 0.25;
+            vec3 mudLit = mudAlbedo * (uAmbientColor * uAmbientIntensity * 0.96 + uLightColor * uLightIntensity * mudDiff * 1.02);
+            // Wet soaked mud glistens slickly; dry cracked soil stays dusty matte!
+            float mudSpec = pow(max(dot(mudN, H), 0.0), 30.0) * wetAmt * (0.35 + 0.65 * mudGrit);
+            mudLit += uLightColor * uLightIntensity * mudSpec * 0.30;
 
-            float mudCover = smoothstep(0.06, 0.78, mudAmt + (mudGrit - 0.45) * 0.20);
-            col = mix(col, mudLit, clamp(mudCover * 0.95, 0.0, 0.97));
+            // Crisp grounded mud-cliff contact shadow right where thick mud drops down onto clean wool!
+            float cliffAo = clamp(1.0 - mudSlope * 1.85, 0.58, 1.0);
+            col *= mix(1.0, cliffAo, smoothstep(0.02, 0.35, mudAmt));
+
+            float mudCover = smoothstep(0.05, 0.68, mudAmt + (mudGrit - 0.42) * 0.26);
+            col = mix(col, mudLit, clamp(mudCover * 0.97, 0.0, 0.98));
           }
 
-          // 3C. Creamy Glossy Wet Micro-Bubbly Shampoo Suds (Zero Polygonal Honeycomb!) + Piled Squeegee Foam Crest
+          // 3C. Creamy Glossy Wet Micro-Bubbly Shampoo Suds + Silky Swirl Slurry Brush Grooves!
           if (foamAmt > 0.008) {
             float fL = texture2D(uWashMap, vUv - vec2(wt, 0.0)).g;
             float fR = texture2D(uWashMap, vUv + vec2(wt, 0.0)).g;
             float fD = texture2D(uWashMap, vUv - vec2(0.0, wt)).g;
             float fU = texture2D(uWashMap, vUv + vec2(0.0, wt)).g;
 
-            // Smooth organic frothy wobble & marbled lather flow (no straight geometric Voronoi polygon lines!)
+            // Smooth organic frothy wobble & silky curved bristle comb-grooves in creamy slurry!
             float sw1 = vNoise(worldGrid * 5.8 + vec2(foamAmt * 1.2, -slurryAmt * 1.1));
             float sw2 = vNoise(worldGrid * 13.5 + vec2(sw1 * 2.2, -sw1 * 1.9));
             float edgeWobble = vNoise(worldGrid * 18.0 + vec2(sw2 * 0.8, sw1 * 0.8));
+            // Directional silky brush-comb ridges visible in whipped mocha-cream lather!
+            float combPhase = (worldGrid.x * 16.5 + worldGrid.y * 6.5) + sw1 * 5.8 + foamAmt * 4.2;
+            float combGroove = sin(combPhase) * 0.5 + 0.5;
+            float combMask = smoothstep(0.28, 0.72, foamAmt) * (0.35 + 0.65 * slurryAmt);
 
             // Fine creamy micro-bubble foam stipple at three high frequencies (reads as dense wet shampoo froth!)
             float m1 = vNoise(worldGrid * 46.0 + vec2(sw1 * 0.6, sw2 * 0.6));
@@ -2363,52 +2439,58 @@
             float microFroth = m1 * 0.45 + m2 * 0.35 + m3 * 0.20;
             float sparklePin = smoothstep(0.72, 0.94, m2) * smoothstep(0.42, 0.85, m3);
 
-            float swirlMod = clamp(slurryAmt * (0.74 + sw2 * 0.40) + (sw1 - 0.5) * 0.14 * slurryAmt, 0.0, 1.0);
+            float swirlMod = clamp(slurryAmt * (0.72 + sw2 * 0.36 + (combGroove - 0.5) * 0.24) + (sw1 - 0.5) * 0.14 * slurryAmt, 0.0, 1.0);
 
             vec3 foamN = normalize(vec3(
-              (fL - fR) * 4.6 + (m1 - 0.5) * 0.36 + (m2 - 0.5) * 0.22,
+              (fL - fR) * 4.8 + (m1 - 0.5) * 0.36 + (m2 - 0.5) * 0.22 + cos(combPhase) * 0.24 * combMask,
               1.0,
-              (fU - fD) * 4.6 + (m2 - 0.5) * 0.36 - (m1 - 0.5) * 0.22
+              (fU - fD) * 4.8 + (m2 - 0.5) * 0.36 - (m1 - 0.5) * 0.22 + cos(combPhase) * 0.12 * combMask
             ));
 
             // Glossy creamy liquid-suds lighting: bright subsurface-scattered cream + wet specular sheen + micro-glints!
             float foamDiff = clamp((dot(foamN, L) + 0.58) / 1.58, 0.0, 1.0);
-            float wetGloss = pow(max(dot(foamN, H), 0.0), 34.0) * 0.32;
-            float bubbleSpark = pow(max(dot(foamN, H), 0.0), 110.0) * (0.45 + 1.4 * sparklePin) + sparklePin * 0.18;
+            float wetGloss = pow(max(dot(foamN, H), 0.0), 34.0) * 0.34;
+            float bubbleSpark = pow(max(dot(foamN, H), 0.0), 110.0) * (0.48 + 1.45 * sparklePin) + sparklePin * 0.18;
             float foamRim = pow(1.0 - max(dot(foamN, V), 0.0), 2.6);
 
             // Clean bright creamy pearlescent white -> frothy warm cappuccino -> rich glossy latte lather
-            vec3 whiteSuds = vec3(0.97, 0.985, 1.0);
-            vec3 latteSuds = vec3(0.74, 0.66, 0.56);
-            vec3 dirtySuds = vec3(0.48, 0.39, 0.30);
+            vec3 whiteSuds = vec3(0.975, 0.988, 1.0);
+            vec3 latteSuds = vec3(0.75, 0.66, 0.55);
+            vec3 dirtySuds = vec3(0.48, 0.38, 0.29);
             vec3 foamBase = swirlMod < 0.5
               ? mix(whiteSuds, latteSuds, swirlMod * 2.0)
               : mix(latteSuds, dirtySuds, (swirlMod - 0.5) * 2.0);
-            foamBase *= (0.91 + 0.14 * microFroth);
+            foamBase *= (0.90 + 0.14 * microFroth + (combGroove - 0.5) * 0.08 * combMask);
 
             // Soft grounding shadow directly under thicker piled foam ridges
             float ridgeSlope = length(vec2(fR - fL, fU - fD));
-            float baseShadow = clamp(1.0 - ridgeSlope * 1.15, 0.80, 1.0);
+            float baseShadow = clamp(1.0 - ridgeSlope * 1.25, 0.76, 1.0);
             col *= mix(1.0, baseShadow, smoothstep(0.08, 0.42, foamAmt));
 
             vec3 foamLit = foamBase * (uAmbientColor * uAmbientIntensity * 1.08 + uLightColor * uLightIntensity * foamDiff * 0.96);
-            foamLit += uLightColor * uLightIntensity * (wetGloss + bubbleSpark * 0.72);
-            foamLit += vec3(0.95, 0.98, 1.0) * foamRim * 0.20;
+            foamLit += uLightColor * uLightIntensity * (wetGloss + bubbleSpark * 0.74);
+            foamLit += vec3(0.95, 0.98, 1.0) * foamRim * 0.22;
 
-            // Organic streaky frothy density (never a flat uniform white pancake!):
-            // - Sprayed detergent (~0.10..0.32): glistening translucent soapy film showing darkened wet rug & stains underneath!
-            // - Rotary-whipped lather (~0.38..0.72): streaky creamy frothy shampoo suds with subtle wet breathing pores!
-            // - Squeegee piled crest (>0.75): dense opaque creamy foam ridge!
             float frothStreaks = smoothstep(0.24, 0.80, sw2 * 0.56 + edgeWobble * 0.44);
             float organicFoam = foamAmt + (frothStreaks - 0.52) * 0.26 * (1.0 - foamAmt * 0.65);
             float translucentGlaze = smoothstep(0.03, 0.36, organicFoam) * (0.28 + 0.24 * frothStreaks);
-            float whippedLather = smoothstep(0.32, 0.92, organicFoam) * 0.90;
-            float foamCover = clamp(max(translucentGlaze, whippedLather), 0.0, 0.92);
-            // Extra glossy wet sheen on the thin soapy meniscus right along the outer boundary!
+            float whippedLather = smoothstep(0.32, 0.92, organicFoam) * 0.92;
+            float foamCover = clamp(max(translucentGlaze, whippedLather), 0.0, 0.93);
             float meniscus = smoothstep(0.02, 0.22, foamAmt) * (1.0 - smoothstep(0.25, 0.55, foamAmt));
             col += uLightColor * uLightIntensity * wetGloss * meniscus * 0.75;
             col = mix(col, foamLit, foamCover);
           }
+        }
+
+        // Gentle Afternoon Courtyard Dappled Sunlight Breeze (warm sunbeams & soft swaying leaf shade across rug!)
+        if (uInspectMode < 0.5) {
+          vec2 breeze = vec2(sin(uTime * 0.42) * 0.14, cos(uTime * 0.31) * 0.11);
+          float d1 = vNoise(vWorldPos.xz * 0.72 + breeze + vec2(1.4, 2.2));
+          float d2 = vNoise(vWorldPos.xz * 1.45 - breeze * 0.7 + vec2(5.1, 0.8));
+          float dapple = smoothstep(0.28, 0.78, d1 * 0.65 + d2 * 0.35);
+          // Subtle warm sunlit patches (+5%) vs soft courtyard foliage shade (-12%), fades cleanly during UV inspect
+          float dappleStr = 1.0 - uInspectMode * 2.0;
+          col *= mix(1.0, mix(0.88, 1.05, dapple), 0.75 * dappleStr);
         }
 
         // =========================================================
@@ -3221,6 +3303,8 @@
         if (triggerCelebrate && !st.completedNotified) {
           st.completedNotified = true;
           asmrAudio.playCleanChime();
+          const curRug = RUGS[activeRugIndex];
+          if (curRug) washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + activeRugThickness * reliefMult);
         }
       } else if (st.cleanPct >= 98 && remDebris === 0 && st.dryPct < 90) {
         if (st.wetAvg > 0.45) {
@@ -3490,6 +3574,7 @@
       activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, Boolean(inForge));
       activeDebrisField.setInspectMode(uvInspectEnabled);
       debrisRoot.add(activeDebrisField.group);
+      washTools3D.resetVacuumBin();
       recomputeActiveWashStats();
       syncWashProgressUI(false);
 
@@ -3510,6 +3595,8 @@
           uWashMap: { value: washSurface.texture },
           uWashTexSize: { value: WASH_TEX_SIZE },
           uDirtMap: { value: washSurface.dirtTexture },
+          uSoilMap: { value: sharedSoilAlbedo },
+          uSoilNormalMap: { value: sharedSoilNormal },
 
           uIsShaped: { value: rug.isShaped ? 1.0 : 0.0 },
           uMatType: { value: rug.matType },
@@ -4097,8 +4184,8 @@
                       hit.u,
                       hit.v,
                       'palm',
-                      sizeMult * (activeTool === 'dryer' ? 0.96 : 0.88),
-                      activeTool === 'dryer' ? 0.42 : (activeTool === 'vacuum' ? 0.65 : 0.75)
+                      sizeMult * (activeTool === 'vacuum' ? 1.04 : (activeTool === 'dryer' ? 0.96 : 0.88)),
+                      activeTool === 'dryer' ? 0.42 : (activeTool === 'vacuum' ? 0.92 : 0.75)
                     );
                   }
                   const pileY = 0.004 + activeRugThickness * reliefMult;
@@ -5088,22 +5175,26 @@
         });
       }
 
-      // Step 3A: Update 3D physical solid debris (vacuum corkscrew suction + rattle ASMR + squeegee push!)
+      // Step 3A: Update 3D physical solid debris (vacuum airflow flutter + roller-bay suction + cyclone ingest + rattle ASMR!)
       let debrisChanged = false;
       if (activeDebrisField) {
         const rug = RUGS[activeRugIndex];
+        const vacMouthOffset = activeTool === 'vacuum' ? getActiveBrushRadius() * 0.24 : 0;
+        const mouthX = brushRuntime.worldX + Math.sin(brushRuntime.yaw) * vacMouthOffset;
+        const mouthZ = brushRuntime.worldZ + Math.cos(brushRuntime.yaw) * vacMouthOffset;
         debrisChanged = activeDebrisField.updateInteraction(dt, {
           active: isActivelyPressing && isWashTool(activeTool),
           toolKey: activeTool,
-          nozzleX: brushRuntime.worldX,
+          nozzleX: mouthX,
           nozzleY: pileTopY,
-          nozzleZ: brushRuntime.worldZ,
+          nozzleZ: mouthZ,
           radius: getActiveBrushRadius(),
           dirX: brushRuntime.lastDirX,
           dirZ: brushRuntime.lastDirZ,
           onIngest: (kind, wx) => {
             const panX = rug ? wx / Math.max(0.8, rug.width * 0.5) : 0;
             asmrAudio.playDebrisTick(kind, panX);
+            washTools3D.notifyVacuumIngest(kind);
           }
         });
       }
@@ -5115,6 +5206,10 @@
           brushRuntime.statsTimer = 0;
           recomputeActiveWashStats();
           syncWashProgressUI(true);
+        }
+        const rug = RUGS[activeRugIndex];
+        if (rug) {
+          washTools3D.updateFoamPuffs(activeWashSurface.state, rug.width, rug.depth, pileTopY, dt);
         }
         const showRunoff = Boolean(FLOOR_PRESETS[currentFloorPreset]?.showDrain);
         washTools3D.updateRunoff(activeWashSurface.state.runoffEnergy, activeWashSurface.state.runoffSlurry, showRunoff);
@@ -5128,6 +5223,10 @@
       uvInspectSmooth += (targetUv - uvInspectSmooth) * Math.min(1, dt * 10);
       sharedUniforms.uInspectMode.value = uvInspectSmooth < 0.002 ? 0.0 : uvInspectSmooth;
       sharedUniforms.uTime.value += dt;
+      // Gentle afternoon courtyard tree-shadow breeze drift across the studio floor
+      courtyardDappleMesh.position.x = Math.sin(sharedUniforms.uTime.value * 0.38) * 0.18;
+      courtyardDappleMesh.position.z = -0.4 + Math.cos(sharedUniforms.uTime.value * 0.29) * 0.14;
+      courtyardDappleMesh.material.opacity = 0.78 * (1.0 - uvInspectSmooth);
 
       // Shortest-arc smooth yaw rotation aligning brush/comb/vacuum/squeegee with stroke velocity!
       let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;

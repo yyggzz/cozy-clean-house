@@ -400,6 +400,62 @@ export function createWashTools3D(THREE, scene) {
   vWindow.renderOrder = 3;
   vacHeroRig.add(vWindow);
 
+  // Live Swirling Cyclone Dust & Micro-Debris Vortex visibly spinning INSIDE the transparent glass canister!
+  // Exact 1:1 CAD coords matching WandRig (0, 0.24, -0.42, rotX=-0.62) -> MiniCyclone (0, 1.44, 0.29)
+  const cycloneFxRig = new THREE.Group();
+  cycloneFxRig.position.set(0, 0.24, -0.42);
+  cycloneFxRig.rotation.x = -0.62;
+  const cycloneChamber = new THREE.Group();
+  cycloneChamber.position.set(0, 1.44, 0.29);
+  cycloneFxRig.add(cycloneChamber);
+
+  const CYC_COUNT = 56;
+  const cycGeo = new THREE.IcosahedronGeometry(0.015, 0);
+  const cycMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+  const cycMesh = new THREE.InstancedMesh(cycGeo, cycMat, CYC_COUNT);
+  cycMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const cycMotes = [];
+  const cycCol = new THREE.Color();
+  const cycPal = [0xc29356, 0x8b6239, 0x5c442d, 0xdfd3be, 0xa87c4b, 0x6f553c];
+  for (let i = 0; i < CYC_COUNT; i++) {
+    const angle = (i / CYC_COUNT) * Math.PI * 2 + (i % 7) * 0.4;
+    const rad = 0.134 + ((i * 37) % 100) / 100 * 0.036;
+    const restY = -0.225 + ((i * 19) % 100) / 100 * 0.045;
+    const orbitY = -0.20 + ((i * 53) % 100) / 100 * 0.36;
+    cycMotes.push({
+      angle,
+      rad,
+      y: restY,
+      restY,
+      orbitY,
+      spd: 0.78 + ((i * 29) % 100) / 100 * 0.65,
+      sx: 0.55 + ((i * 13) % 100) / 100 * 0.95,
+      sy: 0.35 + ((i * 41) % 100) / 100 * 0.65,
+      sz: 0.55 + ((i * 61) % 100) / 100 * 0.85,
+      activeThreshold: i / CYC_COUNT
+    });
+    cycCol.setHex(cycPal[i % cycPal.length]);
+    cycMesh.setColorAt(i, cycCol);
+  }
+  if (cycMesh.instanceColor) cycMesh.instanceColor.needsUpdate = true;
+  cycloneChamber.add(cycMesh);
+
+  // Accumulating soft dusty fill ring resting cleanly at the bottom of the glass dust chamber
+  const dustPileGeo = new THREE.CylinderGeometry(0.172, 0.174, 0.14, 28, 1, false);
+  const dustPileMat = new THREE.MeshStandardMaterial({
+    color: 0x7b6750,
+    roughness: 0.96,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.72
+  });
+  const cycloneDustPile = new THREE.Mesh(dustPileGeo, dustPileMat);
+  cycloneDustPile.position.set(0, -0.23, 0);
+  cycloneDustPile.scale.set(1, 0.01, 1);
+  cycloneDustPile.visible = false;
+  cycloneChamber.add(cycloneDustPile);
+  vacHeroRig.add(cycloneFxRig);
+
   // Photorealistic physical material upgrade map keyed by Blender material name!
   const upgradedVacMats = {
     PearlIvory: new THREE.MeshPhysicalMaterial({
@@ -1097,28 +1153,30 @@ export function createWashTools3D(THREE, scene) {
 
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
     if (toolKey === 'vacuum') {
-      pMat.color.setHex(0xe5ddd0);
-      pMat.size = 0.085;
+      // Emerald-gold micro dust motes illuminated by the Dyson optical green LED beam zipping into the roller!
+      pMat.color.setHex(0xd8f5dc);
+      pMat.size = 0.072;
     } else if (toolKey === 'foam') {
       pMat.color.setHex(0xffffff);
       pMat.size = 0.16;
     } else if (toolKey === 'rinse') {
       pMat.color.setHex(0xdcf4ff);
-      pMat.size = 0.12;
+      pMat.size = 0.13;
     } else if (toolKey === 'scrub') {
       pMat.color.setHex(0xeadfd2);
       pMat.size = 0.13;
     } else if (toolKey === 'steam') {
-      // Soft, billowy warm-white evaporating steam clouds curling upward off damp wool!
       pMat.color.setHex(0xf8fbff);
       pMat.size = 0.28;
     } else if (toolKey === 'dryer') {
       pMat.color.setHex(0xffe2b0);
       pMat.size = 0.14;
     } else if (toolKey === 'squeegee') {
-      // Crystal-clear sparkling aqua water droplets when pushing clean water, or warm beige when pushing dirty suds!
       pMat.color.copy(sqCleanCol).lerp(sqDirtyCol, Math.min(1.0, sqWaveDirty * 1.1));
       pMat.size = 0.125;
+    } else if (toolKey === 'sparkle') {
+      pMat.color.setHex(0xfff4c2);
+      pMat.size = 0.20;
     } else {
       pMat.color.setHex(0xc8b59e);
       pMat.size = 0.12;
@@ -1131,10 +1189,9 @@ export function createWashTools3D(THREE, scene) {
       const i = pCursor;
       pCursor = (pCursor + 1) % MAX_P;
       const a = Math.random() * Math.PI * 2;
-      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'steam' ? 0.42 : (toolKey === 'rinse' ? 0.24 : 0.30));
+      const spread = toolKey === 'vacuum' ? 0.44 : (toolKey === 'steam' ? 0.42 : (toolKey === 'rinse' ? 0.28 : 0.30));
 
       if (toolKey === 'squeegee') {
-        // Spawn sparkling water droplets right along the wide leading edge of the squeegee blade!
         const alongBlade = (Math.random() - 0.5) * 1.15;
         pPos[i * 3]     = wx + perpX * alongBlade + dirX * 0.08;
         pPos[i * 3 + 1] = wy + 0.03 + Math.random() * 0.05;
@@ -1143,29 +1200,37 @@ export function createWashTools3D(THREE, scene) {
         pVel[i * 3 + 1] = 0.42 + Math.random() * 0.52;
         pVel[i * 3 + 2] = dirZ * (0.95 + Math.random() * 0.85) + perpZ * (alongBlade * 0.65);
         pGravity[i] = 3.2;
+      } else if (toolKey === 'sparkle') {
+        pPos[i * 3]     = wx + (Math.random() - 0.5) * dirX;
+        pPos[i * 3 + 1] = wy + 0.04 + Math.random() * 0.28;
+        pPos[i * 3 + 2] = wz + (Math.random() - 0.5) * dirZ;
+        pVel[i * 3]     = (Math.random() - 0.5) * 0.22;
+        pVel[i * 3 + 1] = 0.38 + Math.random() * 0.45;
+        pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.22;
+        pGravity[i] = -0.15;
       } else {
-        const ox = Math.cos(a) * Math.random() * spread;
-        const oz = Math.sin(a) * Math.random() * spread;
+        const ox = Math.cos(a) * (0.12 + Math.random() * spread);
+        const oz = Math.sin(a) * (0.12 + Math.random() * spread);
         pPos[i * 3]     = wx + ox;
-        pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.03);
+        pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.025);
         pPos[i * 3 + 2] = wz + oz;
 
         if (toolKey === 'vacuum') {
-          pVel[i * 3]     = -ox * 3.6;
-          pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
-          pVel[i * 3 + 2] = -oz * 3.6;
+          // Rapid inward laser-lit suction stream zipping directly into the spinning roller bay!
+          pVel[i * 3]     = -ox * 5.8;
+          pVel[i * 3 + 1] = 0.48 + Math.random() * 0.42;
+          pVel[i * 3 + 2] = -oz * 5.8;
           pGravity[i] = 0.0;
         } else if (toolKey === 'steam') {
-          // Buoyant evaporating steam rising smoothly & curling outward off damp carpet fibers!
           pVel[i * 3]     = Math.cos(a) * (0.35 + Math.random() * 0.45);
           pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
           pVel[i * 3 + 2] = Math.sin(a) * (0.35 + Math.random() * 0.45);
-          pGravity[i] = -0.35; // Negative gravity = gentle warm rising buoyancy!
+          pGravity[i] = -0.35;
         } else if (toolKey === 'foam' || toolKey === 'rinse') {
-          const spd = toolKey === 'rinse' ? 1.55 : 0.9;
-          pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.60);
+          const spd = toolKey === 'rinse' ? 1.65 : 0.9;
+          pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.65);
           pVel[i * 3 + 1] = -spd * (0.5 + Math.random() * 0.5);
-          pVel[i * 3 + 2] = Math.sin(a) * (0.28 + Math.random() * 0.60);
+          pVel[i * 3 + 2] = Math.sin(a) * (0.28 + Math.random() * 0.65);
           pGravity[i] = 2.8;
         } else if (toolKey === 'dryer') {
           pVel[i * 3]     = Math.cos(a) * (0.65 + Math.random() * 0.70);
@@ -1180,7 +1245,11 @@ export function createWashTools3D(THREE, scene) {
         }
       }
       pLife[i] = 0;
-      pMaxLife[i] = toolKey === 'steam' ? (0.48 + Math.random() * 0.34) : (toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.24));
+      pMaxLife[i] =
+        toolKey === 'sparkle' ? (0.85 + Math.random() * 0.75) :
+        toolKey === 'steam'   ? (0.48 + Math.random() * 0.34) :
+        toolKey === 'vacuum'  ? (0.12 + Math.random() * 0.12) :
+                                (0.22 + Math.random() * 0.24);
     }
   }
 
@@ -1202,6 +1271,169 @@ export function createWashTools3D(THREE, scene) {
     }
     if (anyAlive) {
       pGeo.attributes.position.needsUpdate = true;
+    }
+  }
+
+  // =========================================================
+  // Real 3D Volumetric Cloud-Foam Clusters (merged 5-bubble frothy clusters swelling ONLY on thick lather crests!)
+  // =========================================================
+  const PUFF_GRID_X = 24;
+  const PUFF_GRID_Z = 18;
+  const PUFF_CAP = PUFF_GRID_X * PUFF_GRID_Z;
+
+  // Build a single compound 5-bubble fused organic foam cluster (never looks like an isolated stone/pebble!)
+  function buildFoamClusterGeo() {
+    const subs = [
+      { r: 0.075, x: 0.0,    y: 0.024, z: 0.0,    sy: 0.62 },
+      { r: 0.056, x: 0.055,  y: 0.016, z: 0.028,  sy: 0.58 },
+      { r: 0.050, x: -0.052, y: 0.015, z: 0.032,  sy: 0.58 },
+      { r: 0.048, x: 0.016,  y: 0.015, z: -0.054, sy: 0.56 },
+      { r: 0.042, x: -0.036, y: 0.014, z: -0.040, sy: 0.56 }
+    ];
+    const posArr = [], normArr = [], uvArr = [];
+    for (const s of subs) {
+      const g = new THREE.IcosahedronGeometry(s.r, 1).toNonIndexed();
+      const p = g.attributes.position;
+      const n = g.attributes.normal;
+      const u = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const py = p.getY(i);
+        const yScaled = (py < 0 ? py * 0.28 : py * s.sy) + s.y;
+        posArr.push(p.getX(i) + s.x, yScaled, p.getZ(i) + s.z);
+        normArr.push(n.getX(i), n.getY(i), n.getZ(i));
+        uvArr.push(u.getX(i), u.getY(i));
+      }
+      g.dispose();
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+    merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+    merged.computeVertexNormals();
+    return merged;
+  }
+  const puffGeo = buildFoamClusterGeo();
+
+  // Frothy micro-bubble bump texture so every 3D foam cloud shimmers with tiny soap bubbles up close
+  const fbC = document.createElement('canvas');
+  fbC.width = 128; fbC.height = 128;
+  const fbg = fbC.getContext('2d');
+  fbg.fillStyle = '#808080';
+  fbg.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 320; i++) {
+    const s1 = Math.sin(i * 91.7 + 12.3) * 43758.5453;
+    const s2 = Math.sin(i * 213.1 + 47.9) * 43758.5453;
+    const s3 = Math.sin(i * 347.3 + 81.1) * 43758.5453;
+    const x = (s1 - Math.floor(s1)) * 128;
+    const y = (s2 - Math.floor(s2)) * 128;
+    const r = 1.5 + (s3 - Math.floor(s3)) * 4.5;
+    const bg = fbg.createRadialGradient(x, y, 0.2, x, y, r);
+    bg.addColorStop(0.0, 'rgba(255,255,255,0.85)');
+    bg.addColorStop(0.75, 'rgba(180,180,180,0.45)');
+    bg.addColorStop(1.0, 'rgba(55,55,55,0.0)');
+    fbg.fillStyle = bg;
+    fbg.beginPath(); fbg.arc(x, y, r, 0, Math.PI * 2); fbg.fill();
+  }
+  const foamBubbleBump = new THREE.CanvasTexture(fbC);
+  foamBubbleBump.wrapS = foamBubbleBump.wrapT = THREE.RepeatWrapping;
+  foamBubbleBump.repeat.set(2.5, 2.5);
+
+  const puffMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0xdde8f2,
+    emissiveIntensity: 0.14,
+    roughness: 0.16,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    bumpMap: foamBubbleBump,
+    bumpScale: 0.014,
+    transparent: true,
+    opacity: 0.66,
+    depthWrite: false,
+    envMapIntensity: 1.45
+  });
+  const foamPuffsMesh = new THREE.InstancedMesh(puffGeo, puffMat, PUFF_CAP);
+  foamPuffsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  foamPuffsMesh.visible = false;
+  foamPuffsMesh.renderOrder = 2;
+  scene.add(foamPuffsMesh);
+
+  const puffScales = new Float32Array(PUFF_CAP);
+  const puffDummy = new THREE.Object3D();
+  const puffCleanCol = new THREE.Color(0xffffff);
+  const puffLatteCol = new THREE.Color(0xefe6d8);
+  const puffDirtyCol = new THREE.Color(0xd2c0a8);
+  const puffTmpCol = new THREE.Color();
+  let puffTimer = 0;
+
+  function updateFoamPuffs(washState, widthW, depthW, pileY, dt) {
+    if (!washState || !washState.fFoam) {
+      foamPuffsMesh.visible = false;
+      return;
+    }
+    puffTimer += dt;
+    if (puffTimer < 0.045) return;
+    const stepDt = puffTimer;
+    puffTimer = 0;
+
+    const S = washState.size;
+    const fFoam = washState.fFoam;
+    const fSlurry = washState.fSlurry;
+    let anyVis = false;
+    let idx = 0;
+
+    for (let gz = 0; gz < PUFF_GRID_Z; gz++) {
+      for (let gx = 0; gx < PUFF_GRID_X; gx++, idx++) {
+        const j1 = Math.sin(idx * 127.1 + 19.3) * 43758.5453;
+        const j2 = Math.sin(idx * 269.5 + 73.7) * 43758.5453;
+        const jx = (j1 - Math.floor(j1) - 0.5) * 0.78;
+        const jz = (j2 - Math.floor(j2) - 0.5) * 0.78;
+
+        const u = Math.max(0.04, Math.min(0.96, (gx + 0.5 + jx) / PUFF_GRID_X));
+        const v = Math.max(0.04, Math.min(0.96, (gz + 0.5 + jz) / PUFF_GRID_Z));
+        const tx = Math.min(S - 1, Math.max(0, Math.round(u * (S - 1))));
+        const ty = Math.min(S - 1, Math.max(0, Math.round(v * (S - 1))));
+        const cell = ty * S + tx;
+        const foam = fFoam[cell];
+        const slurry = fSlurry[cell];
+
+        // Swell airy compound foam clouds ONLY on genuinely whipped lather crests (>0.44)!
+        const targetS = foam > 0.44 ? Math.min(1.65, (foam - 0.44) * 3.2) : 0.0;
+        const lerpK = Math.min(1.0, stepDt * (targetS > puffScales[idx] ? 9.0 : 12.0));
+        puffScales[idx] += (targetS - puffScales[idx]) * lerpK;
+        const sc = puffScales[idx];
+
+        if (sc < 0.04) {
+          puffDummy.position.set(0, -99, 0);
+          puffDummy.scale.setScalar(0.0001);
+        } else {
+          anyVis = true;
+          const wx = (u - 0.5) * widthW;
+          const wz = (0.5 - v) * depthW;
+          const wobble = 1.0 + 0.04 * Math.sin(sqWavePhase * 0.35 + idx);
+          puffDummy.position.set(wx, pileY + 0.003 + sc * 0.008, wz);
+          puffDummy.rotation.set(0, idx * 1.37, 0);
+          puffDummy.scale.set(
+            sc * (1.15 + (idx % 3) * 0.25) * wobble,
+            sc * (0.68 + (idx % 2) * 0.22),
+            sc * (1.15 + ((idx + 1) % 3) * 0.25) * wobble
+          );
+          if (slurry < 0.5) {
+            puffTmpCol.copy(puffCleanCol).lerp(puffLatteCol, slurry * 2.0);
+          } else {
+            puffTmpCol.copy(puffLatteCol).lerp(puffDirtyCol, (slurry - 0.5) * 2.0);
+          }
+          foamPuffsMesh.setColorAt(idx, puffTmpCol);
+        }
+        puffDummy.updateMatrix();
+        foamPuffsMesh.setMatrixAt(idx, puffDummy.matrix);
+      }
+    }
+    foamPuffsMesh.visible = anyVis;
+    if (anyVis) {
+      foamPuffsMesh.instanceMatrix.needsUpdate = true;
+      if (foamPuffsMesh.instanceColor) foamPuffsMesh.instanceColor.needsUpdate = true;
     }
   }
 
@@ -1263,6 +1495,26 @@ export function createWashTools3D(THREE, scene) {
 
   let vacRollerSpeed = 0;
   let scrubSpinSpeed = 0;
+  let cycloneFill = 0.12; // Starts with light trace dust; rises cleanly as debris & dust are ingested!
+  let cycloneSwirlSpeed = 0;
+  const cycDummy = new THREE.Object3D();
+
+  function notifyVacuumIngest(kind = 'crumb') {
+    const bump = kind === 'clod' ? 0.036 : (kind === 'leaf' ? 0.028 : 0.014);
+    cycloneFill = Math.min(1.0, cycloneFill + bump);
+    cycloneSwirlSpeed = Math.max(cycloneSwirlSpeed, 18.0);
+  }
+
+  function resetVacuumBin() {
+    cycloneFill = 0.06;
+    cycloneSwirlSpeed = 0;
+    puffScales.fill(0);
+    foamPuffsMesh.visible = false;
+  }
+
+  function triggerCleanSparkles(widthW, depthW, pileY) {
+    spawnParticles('sparkle', 0, pileY, 0, widthW * 0.88, depthW * 0.88, 36);
+  }
 
   function updateToolAnim(toolKey, pressing, dt) {
     sqWavePhase += dt * 16.0;
@@ -1272,11 +1524,44 @@ export function createWashTools3D(THREE, scene) {
     if (vacRollerSpeed < 0.06) vacRollerSpeed = 0;
     if (vacRollerSpeed > 0) vacRoller.rotation.x += dt * vacRollerSpeed;
     if (toolKey === 'vacuum') {
-      ledFloorMat.opacity += ((pressing ? 0.62 : 0.28) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+      ledFloorMat.opacity += ((pressing ? 0.65 : 0.28) - ledFloorMat.opacity) * Math.min(1, dt * 10);
       vacShadowMat.opacity += ((pressing ? 0.90 : 0.72) - vacShadowMat.opacity) * Math.min(1, dt * 12);
       const sTarget = pressing ? 0.975 : 1.035;
       const curS = vacShadowPlane.scale.x + (sTarget - vacShadowPlane.scale.x) * Math.min(1, dt * 12);
       vacShadowPlane.scale.set(curS, curS, 1);
+
+      // Animate live swirling vortex & settling dust motes inside the transparent glass mini-cyclone!
+      const swTarget = pressing ? 19.0 : 0.0;
+      cycloneSwirlSpeed += (swTarget - cycloneSwirlSpeed) * Math.min(1, dt * (pressing ? 10.0 : 4.2));
+      if (pressing) cycloneFill = Math.min(1.0, cycloneFill + dt * 0.015);
+      const spinNorm = Math.min(1.0, cycloneSwirlSpeed / 16.0);
+
+      for (let i = 0; i < CYC_COUNT; i++) {
+        const m = cycMotes[i];
+        if (m.activeThreshold > cycloneFill + 0.14) {
+          cycDummy.position.set(0, -99, 0);
+          cycDummy.scale.setScalar(0.0001);
+        } else {
+          m.angle += dt * cycloneSwirlSpeed * m.spd;
+          const targetY = m.restY + (m.orbitY - m.restY) * spinNorm + (spinNorm > 0.1 ? Math.sin(m.angle * 0.6 + i) * 0.05 : 0);
+          m.y += (targetY - m.y) * Math.min(1, dt * (spinNorm > 0.1 ? 8.0 : 4.5));
+          const r = m.rad * (0.94 + 0.06 * spinNorm);
+          cycDummy.position.set(Math.cos(m.angle) * r, m.y, Math.sin(m.angle) * r);
+          cycDummy.rotation.set(m.angle * 1.4, m.angle, m.angle * 0.8);
+          cycDummy.scale.set(m.sx, m.sy, m.sz);
+        }
+        cycDummy.updateMatrix();
+        cycMesh.setMatrixAt(i, cycDummy.matrix);
+      }
+      cycMesh.instanceMatrix.needsUpdate = true;
+
+      // Update accumulating dusty fill cushion resting at the bottom of the glass chamber
+      const pileH = Math.max(0.0, cycloneFill - 0.10) * 1.05;
+      cycloneDustPile.visible = pileH > 0.02;
+      if (cycloneDustPile.visible) {
+        cycloneDustPile.scale.set(1, Math.min(1.0, pileH), 1);
+        cycloneDustPile.position.y = -0.245 + Math.min(1.0, pileH) * 0.065;
+      }
     }
 
     // Rotary scrubber spins ONLY when actively scrubbing (coasts smoothly to 0 when idle!)
@@ -1329,6 +1614,10 @@ export function createWashTools3D(THREE, scene) {
     root,
     setActiveWashTool,
     setSqueegeeWave,
+    notifyVacuumIngest,
+    resetVacuumBin,
+    triggerCleanSparkles,
+    updateFoamPuffs,
     updateToolAnim,
     spawnParticles,
     updateParticles,

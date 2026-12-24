@@ -551,35 +551,40 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
 
     const dirtyTypes = {};
     let shadowDirty = false;
-    const suckR = radius * 1.42;
+    const suckR = radius * 1.48;
     const suckR2 = suckR * suckR;
+    const airWakeR = radius * 1.92;
+    const airWakeR2 = airWakeR * airWakeR;
+    const nowT = performance.now() * 0.028;
 
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.state === 'gone') continue;
 
       if (it.state === 'sucking') {
-        it.suckT += dt * 5.6;
+        it.suckT += dt * 7.2;
         const tx = nozzleX;
-        const ty = nozzleY + 0.14;
+        const ty = nozzleY + 0.045; // Dive straight into the spinning roller intake bay!
         const tz = nozzleZ;
-        const pull = Math.min(1.0, dt * 16.0 + it.suckT * 0.16);
+        const pull = Math.min(1.0, dt * 19.5 + it.suckT * 0.22);
         const dx = it.x - tx;
         const dz = it.z - tz;
-        const swirl = dt * 10.5;
+        const swirl = dt * 8.2;
         const cosS = Math.cos(swirl), sinS = Math.sin(swirl);
         const rx = dx * cosS - dz * sinS;
         const rz = dx * sinS + dz * cosS;
         it.x = tx + rx * (1.0 - pull);
         it.z = tz + rz * (1.0 - pull);
-        it.y += (ty - it.y) * Math.min(1.0, dt * 14.0);
-        it.rx += dt * 15.0;
-        it.ry += dt * 21.0;
-        it.rz += dt * 12.0;
-        it.visScale = Math.max(0.05, 1.0 - it.suckT * 0.74);
+        // Subtle aerodynamic arc into the front lip of the roller bay
+        const hop = Math.sin(Math.min(1.0, it.suckT) * Math.PI) * 0.038;
+        it.y += (ty + hop - it.y) * Math.min(1.0, dt * 18.0);
+        it.rx += dt * 18.0;
+        it.ry += dt * 24.0;
+        it.rz += dt * 14.0;
+        it.visScale = Math.max(0.06, 1.0 - it.suckT * 0.82);
 
         const distNow = Math.hypot(it.x - tx, it.y - ty, it.z - tz);
-        if (it.suckT >= 1.0 || distNow < 0.08) {
+        if (it.suckT >= 1.0 || distNow < 0.075) {
           it.state = 'gone';
           state.remaining = Math.max(0, state.remaining - 1);
           if (onIngest) onIngest(it.kind, it.x);
@@ -595,24 +600,40 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
       const dz = it.z - nozzleZ;
       const d2 = dx * dx + dz * dz;
 
-      if (toolKey === 'vacuum' && d2 < suckR2) {
-        const dist = Math.sqrt(d2);
-        const factor = 1.0 - dist / suckR;
-        if (it.grip > 0) {
-          it.grip -= dt * (1.0 + factor * 1.6);
-          it.ry += dt * 18.0 * factor;
-          it.y = state.pileBaseY + it.baseYOffset + Math.sin(performance.now() * 0.06 + i) * 0.007 * factor;
-          writeInstanceMatrix(it);
-          dirtyTypes[it.type] = true;
-          shadowDirty = true;
-        }
-        if (it.grip <= 0 && (dist < radius * 1.18 || factor > 0.24)) {
-          it.state = 'sucking';
-          it.suckT = 0;
-          it.y += 0.022;
-          writeInstanceMatrix(it);
-          dirtyTypes[it.type] = true;
-          shadowDirty = true;
+      if (toolKey === 'vacuum' && d2 < airWakeR2) {
+        const dist = Math.sqrt(d2) + 0.0001;
+        if (d2 >= suckR2) {
+          // Outer airflow wake: light leaves & wispy pet fur visibly flutter & creep slightly toward the roller!
+          if (it.kind === 'leaf' || it.kind === 'lint') {
+            const wake = 1.0 - (dist - suckR) / Math.max(0.05, airWakeR - suckR);
+            const flut = Math.sin(nowT * 1.4 + i * 2.1) * 0.22 * wake;
+            it.rx += flut * dt * 8.0;
+            it.rz += Math.cos(nowT * 1.2 + i) * 0.18 * wake * dt * 8.0;
+            it.x -= (dx / dist) * dt * 0.22 * wake;
+            it.z -= (dz / dist) * dt * 0.22 * wake;
+            it.y = state.pileBaseY + it.baseYOffset + Math.abs(flut) * 0.032;
+            writeInstanceMatrix(it);
+            dirtyTypes[it.type] = true;
+            shadowDirty = true;
+          }
+        } else {
+          const factor = 1.0 - dist / suckR;
+          if (it.grip > 0) {
+            it.grip -= dt * (1.1 + factor * 1.8);
+            it.ry += dt * 22.0 * factor;
+            it.y = state.pileBaseY + it.baseYOffset + Math.sin(nowT * 2.6 + i) * 0.009 * factor;
+            writeInstanceMatrix(it);
+            dirtyTypes[it.type] = true;
+            shadowDirty = true;
+          }
+          if (it.grip <= 0 && (dist < radius * 1.22 || factor > 0.22)) {
+            it.state = 'sucking';
+            it.suckT = 0;
+            it.y += 0.018;
+            writeInstanceMatrix(it);
+            dirtyTypes[it.type] = true;
+            shadowDirty = true;
+          }
         }
       } else if ((toolKey === 'squeegee' || toolKey === 'rinse' || toolKey === 'scrub') && d2 < radius * radius) {
         const dist = Math.sqrt(d2) + 0.001;
