@@ -2,9 +2,81 @@
 // COZY CLEAN HOUSE — Step 3: 3D Hero Wash Tools, Live Spray Particles & Floor Drain Runoff
 // =========================================================
 
+import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+
+function buildRollerBrushTextures(THREE) {
+  const W = 256, H = 256;
+  const cCol = document.createElement('canvas');
+  cCol.width = W; cCol.height = H;
+  const g = cCol.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = W; cBump.height = H;
+  const gb = cBump.getContext('2d');
+
+  // Warm fluffy cream microfiber base
+  g.fillStyle = '#ddd4c3';
+  g.fillRect(0, 0, W, H);
+  gb.fillStyle = '#808080';
+  gb.fillRect(0, 0, W, H);
+
+  // Plush diagonal spiral ribbons (sage-teal + soft charcoal + pale ivory fleece — matches MUJI x Dyson design!)
+  g.save();
+  for (let k = -4; k <= 10; k++) {
+    const x0 = k * 56;
+    // Deep sage-teal spiral bristle ribbon
+    g.strokeStyle = '#2d7a88';
+    g.lineWidth = 14;
+    g.beginPath();
+    g.moveTo(x0, 0);
+    g.lineTo(x0 + 112, H);
+    g.stroke();
+
+    // Soft charcoal carbon-filament anti-static stripe right beside teal
+    g.strokeStyle = '#3c434d';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(x0 + 18, 0);
+    g.lineTo(x0 + 130, H);
+    g.stroke();
+
+    // Raised spiral bristle bump ridge
+    gb.strokeStyle = '#d8d8d8';
+    gb.lineWidth = 14;
+    gb.beginPath();
+    gb.moveTo(x0, 0);
+    gb.lineTo(x0 + 112, H);
+    gb.stroke();
+  }
+  g.restore();
+
+  // Micro-fiber plush stipple grain for realistic velvet fleece feel
+  for (let i = 0; i < 2400; i++) {
+    const s1 = Math.sin(i * 127.1 + 31.7) * 43758.5453;
+    const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const x = (s1 - Math.floor(s1)) * W;
+    const y = (s2 - Math.floor(s2)) * H;
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.18)' : 'rgba(55,48,40,0.14)';
+    g.fillRect(x, y, 2, 2);
+    gb.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.28)' : 'rgba(60,60,60,0.28)';
+    gb.fillRect(x, y, 2, 2);
+  }
+
+  const map = new THREE.CanvasTexture(cCol);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.colorSpace = THREE.NoColorSpace;
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, bumpMap };
+}
+
 export function createWashTools3D(THREE, scene) {
   const root = new THREE.Group();
   root.visible = false;
+  const gltfLoader = new GLTFLoader();
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.26, metalness: 0.86 });
   const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.65, metalness: 0.08 });
@@ -23,14 +95,15 @@ export function createWashTools3D(THREE, scene) {
     depthWrite: false
   });
 
-  // 0. 🧹 Sleek Dyson/MUJI-Inspired Cordless Carpet Vacuum (curved clear dome, plush spiral roller, soft feathered LED fan)
+  // 0. 🧹 Hybrid AAA Cordless Carpet Vacuum (fal.ai PBR .glb sculpted chassis + real spinning plush spiral roller + clear glass dome + feathered LED fan!)
   const vacuumGroup = new THREE.Group();
   const clearHoodMat = new THREE.MeshStandardMaterial({
-    color: 0xf0f7fc,
-    roughness: 0.08,
-    metalness: 0.06,
+    color: 0xf4faff,
+    roughness: 0.04,
+    metalness: 0.10,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.32,
+    depthWrite: false,
     side: THREE.DoubleSide
   });
   const charcoalTrimMat = new THREE.MeshStandardMaterial({
@@ -42,16 +115,6 @@ export function createWashTools3D(THREE, scene) {
     color: 0xf2ede4,
     roughness: 0.26,
     metalness: 0.14
-  });
-  const coralAccentMat = new THREE.MeshStandardMaterial({
-    color: 0xc96b53,
-    roughness: 0.52,
-    metalness: 0.04
-  });
-  const ledStripMat = new THREE.MeshBasicMaterial({
-    color: 0x9bffcf,
-    transparent: true,
-    opacity: 0.96
   });
 
   // Procedural feathered fan-shaped LED dust-reveal floor beam (zero hard rectangular edges!)
@@ -88,133 +151,89 @@ export function createWashTools3D(THREE, scene) {
     blending: THREE.AdditiveBlending
   });
 
-  // Low-profile rear sculpted motor shroud (smooth oval cylinder instead of flat box!)
-  const rearShroud = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.98, 24), satinPearlMat);
-  rearShroud.rotation.z = Math.PI / 2;
-  rearShroud.scale.set(0.82, 1.0, 1.05);
-  rearShroud.position.set(0, 0.16, -0.15);
-  rearShroud.castShadow = true;
-  vacuumGroup.add(rearShroud);
+  // Shared scaled rig holding both the sculpted .glb body AND the precision-fitted live spinning roller + clear dome!
+  const vacHeroRig = new THREE.Group();
+  vacHeroRig.scale.setScalar(0.92);
+  vacuumGroup.add(vacHeroRig);
 
-  // Sleek dark chassis bridge connecting rear shroud & roller chamber
-  const chassisDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 2.02, 20), charcoalTrimMat);
-  chassisDeck.rotation.z = Math.PI / 2;
-  chassisDeck.scale.set(0.62, 1.0, 1.35);
-  chassisDeck.position.set(0, 0.12, -0.02);
-  vacuumGroup.add(chassisDeck);
+  // Brief lightweight fallback while vacuum_body.glb downloads (<150ms)
+  const vacFallback = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.36, 1.2), satinPearlMat);
+  vacFallback.position.set(0, 0.18, 0);
+  vacHeroRig.add(vacFallback);
 
-  // Sculpted rounded side end-caps + recessed rubber stabilizer wheels with brass hubs
+  // Real independent high-speed spinning plush spiral roller mounted dead-center inside the hollow front roller bay!
+  const rollerTex = buildRollerBrushTextures(THREE);
+  const rollerMat = new THREE.MeshStandardMaterial({
+    map: rollerTex.map,
+    bumpMap: rollerTex.bumpMap,
+    bumpScale: 0.025,
+    roughness: 0.86,
+    metalness: 0.02
+  });
+  const vacRoller = new THREE.Group();
+  vacRoller.position.set(0, 0.31, 0.23);
+  const rollerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 1.54, 28), rollerMat);
+  rollerDrum.rotation.z = Math.PI / 2;
+  rollerDrum.castShadow = true;
+  vacRoller.add(rollerDrum);
+  // Brushed brass drive end-caps anchoring roller cleanly to inner bay walls
   for (const side of [-1, 1]) {
-    const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.13, 24), satinPearlMat);
-    endCap.rotation.z = Math.PI / 2;
-    endCap.scale.set(0.84, 1.0, 1.48);
-    endCap.position.set(side * 1.02, 0.16, 0.04);
-    endCap.castShadow = true;
-    vacuumGroup.add(endCap);
-
-    const endAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.15, 20), brassMat);
-    endAccent.rotation.z = Math.PI / 2;
-    endAccent.position.set(side * 1.03, 0.15, 0.14);
-    vacuumGroup.add(endAccent);
-
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.09, 20), darkRubberMat);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(side * 0.90, 0.115, -0.26);
-    wheel.castShadow = true;
-    vacuumGroup.add(wheel);
-
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.102, 14), steelMat);
-    hub.rotation.z = Math.PI / 2;
-    hub.position.set(side * 0.90, 0.115, -0.26);
-    vacuumGroup.add(hub);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 16), brassMat);
+    cap.rotation.z = Math.PI / 2;
+    cap.position.set(side * 0.77, 0, 0);
+    vacRoller.add(cap);
   }
+  vacHeroRig.add(vacRoller);
 
-  // Soft rounded front bumper lip (capsule silhouette, no sharp box corners!)
-  const bumperBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 1.98, 16), darkRubberMat);
-  bumperBar.rotation.z = Math.PI / 2;
-  bumperBar.position.set(0, 0.068, 0.34);
-  vacuumGroup.add(bumperBar);
-  for (const side of [-1, 1]) {
-    const bumperCorner = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), darkRubberMat);
-    bumperCorner.position.set(side * 0.99, 0.068, 0.34);
-    vacuumGroup.add(bumperCorner);
-  }
-
-  // Curved glossy clear polycarbonate dome arched smoothly over the spinning fluffy roller (+Y dome!)
-  const hoodGeo = new THREE.CylinderGeometry(0.205, 0.205, 1.94, 28, 1, true, 0, Math.PI);
+  // Real glossy crystal-clear polycarbonate curved window arching smoothly over the spinning roller bay!
+  const hoodGeo = new THREE.CylinderGeometry(0.198, 0.198, 1.55, 28, 1, true, 0, Math.PI);
   hoodGeo.rotateZ(Math.PI / 2);
   const vWindow = new THREE.Mesh(hoodGeo, clearHoodMat);
-  vWindow.position.set(0, 0.135, 0.13);
-  vacuumGroup.add(vWindow);
+  vWindow.position.set(0, 0.31, 0.23);
+  vacHeroRig.add(vWindow);
 
-  // Subtle metallic arch rib along top of transparent dome for crisp specular highlight
-  const archTrimGeo = new THREE.CylinderGeometry(0.212, 0.212, 0.055, 24, 1, true, 0, Math.PI);
-  archTrimGeo.rotateZ(Math.PI / 2);
-  const archTrim = new THREE.Mesh(archTrimGeo, steelMat);
-  archTrim.position.set(0, 0.135, 0.13);
-  vacuumGroup.add(archTrim);
+  // Load sculpted fal.ai Trellis 2 PBR GLB chassis (open hollow front roller bay, exact measured alignment!)
+  gltfLoader.load(
+    './models/vacuum_body.glb',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'vacuumGlbModel';
+      // Measured alignment: raw -X=front, +X=wand, Z=width(0.6133), minY=-0.4289 -> rotY(+90deg), scale=3.8157
+      const S = 3.8157;
+      model.rotation.y = Math.PI / 2;
+      model.scale.setScalar(S);
+      model.position.set(0.0015, 0.4289 * S, -0.2338 * S - 0.35);
+      model.traverse(obj => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          if (obj.material) {
+            if (typeof obj.material.metalness === 'number') {
+              obj.material.metalness = Math.min(obj.material.metalness, 0.52);
+            }
+            if (typeof obj.material.roughness === 'number') {
+              obj.material.roughness = Math.max(obj.material.roughness, 0.26);
+            }
+            obj.material.envMapIntensity = 1.15;
+            obj.material.needsUpdate = true;
+          }
+        }
+      });
+      vacHeroRig.add(model);
+      vacFallback.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('vacuum_body.glb load failed, using fallback:', err);
+    }
+  );
 
-  // Visibly spinning soft-fluffy dual-tone spiral roller brush inside the curved dome!
-  const vacRoller = new THREE.Group();
-  vacRoller.position.set(0, 0.135, 0.13);
-  const rollerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 1.90, 22), bristleMat);
-  rollerCore.rotation.z = Math.PI / 2;
-  vacRoller.add(rollerCore);
-  for (let i = -4; i <= 4; i++) {
-    const bandMat = i % 2 === 0 ? tealAccentMat : coralAccentMat;
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.022, 10, 20), bandMat);
-    band.position.set(i * 0.20, 0, 0);
-    band.rotation.y = Math.PI / 2;
-    band.rotation.x = 0.52 * (i % 2 === 0 ? 1 : -1);
-    vacRoller.add(band);
-  }
-  vacuumGroup.add(vacRoller);
-
-  // Recessed front-right optical dust-reveal LED lens + soft feathered green floor fan!
-  const ledBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.12, 14), charcoalTrimMat);
-  ledBezel.rotation.x = Math.PI / 2;
-  ledBezel.position.set(0.74, 0.095, 0.34);
-  vacuumGroup.add(ledBezel);
-
-  const ledLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 14), ledStripMat);
-  ledLens.rotation.x = Math.PI / 2;
-  ledLens.position.set(0.74, 0.095, 0.40);
-  vacuumGroup.add(ledLens);
-
-  const ledBeamGeo = new THREE.PlaneGeometry(2.45, 1.18);
+  // Soft feathered optical green LED dust-reveal floor fan emerging from the front rubber bumper lip!
+  const ledBeamGeo = new THREE.PlaneGeometry(2.55, 1.24);
   ledBeamGeo.rotateX(-Math.PI / 2);
   const ledBeam = new THREE.Mesh(ledBeamGeo, ledFloorMat);
-  ledBeam.position.set(0, 0.012, 0.94);
+  ledBeam.position.set(0, 0.014, 1.24);
   vacuumGroup.add(ledBeam);
-
-  // Articulated brushed-brass swivel ball + tapered collar + anodized aluminum wand + mini cyclone collar!
-  const vBall = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), brassMat);
-  vBall.position.set(0, 0.24, -0.28);
-  vBall.castShadow = true;
-  vacuumGroup.add(vBall);
-
-  const vCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.135, 0.26, 20), charcoalTrimMat);
-  vCollar.position.set(0, 0.42, -0.41);
-  vCollar.rotation.x = -0.60;
-  vCollar.castShadow = true;
-  vacuumGroup.add(vCollar);
-
-  const vWand = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.088, 1.44, 20), steelMat);
-  vWand.position.set(0, 0.98, -0.80);
-  vWand.rotation.x = -0.60;
-  vWand.castShadow = true;
-  vacuumGroup.add(vWand);
-
-  // Iconic translucent mini-cyclone dust collar & brass trim ring higher up the wand
-  const vBin = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.36, 22), clearHoodMat);
-  vBin.position.set(0, 1.36, -1.06);
-  vBin.rotation.x = -0.60;
-  vacuumGroup.add(vBin);
-
-  const vBinRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 24), brassMat);
-  vBinRing.position.set(0, 1.24, -0.98);
-  vBinRing.rotation.x = Math.PI / 2 - 0.60;
-  vacuumGroup.add(vBinRing);
   root.add(vacuumGroup);
 
   // 1. 🫧 Pressurized Foam Cannon Sprayer
