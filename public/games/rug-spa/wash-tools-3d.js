@@ -5,7 +5,7 @@
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
 
 function buildRollerBrushTextures(THREE) {
-  const W = 256, H = 256;
+  const W = 512, H = 512;
   const cCol = document.createElement('canvas');
   cCol.width = W; cCol.height = H;
   const g = cCol.getContext('2d');
@@ -14,69 +14,256 @@ function buildRollerBrushTextures(THREE) {
   cBump.width = W; cBump.height = H;
   const gb = cBump.getContext('2d');
 
-  // Warm fluffy cream microfiber base
-  g.fillStyle = '#ddd4c3';
+  // Rich warm oatmeal-cream plush fleece base matching sunlit wool rugs
+  g.fillStyle = '#d4cab6';
   g.fillRect(0, 0, W, H);
-  gb.fillStyle = '#808080';
+  gb.fillStyle = '#727272';
   gb.fillRect(0, 0, W, H);
 
-  // Plush diagonal spiral ribbons (sage-teal + soft charcoal + pale ivory fleece — matches MUJI x Dyson design!)
+  // Soft feathered spiral microfiber ribbons (sage-teal + warm slate carbon bristles, zero hard candy-cane edges!)
   g.save();
   for (let k = -4; k <= 10; k++) {
-    const x0 = k * 56;
-    // Deep sage-teal spiral bristle ribbon
-    g.strokeStyle = '#2d7a88';
+    const x0 = k * 112;
+    // Soft feathered sage-teal plush weave band
+    g.strokeStyle = 'rgba(44, 114, 128, 0.42)';
+    g.lineWidth = 34;
+    g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 224, H); g.stroke();
+    g.strokeStyle = '#286d7b';
+    g.lineWidth = 22;
+    g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 224, H); g.stroke();
+
+    // Fine anti-static charcoal bristle row nestled beside the teal plush
+    g.strokeStyle = 'rgba(42, 46, 52, 0.55)';
     g.lineWidth = 14;
-    g.beginPath();
-    g.moveTo(x0, 0);
-    g.lineTo(x0 + 112, H);
-    g.stroke();
+    g.beginPath(); g.moveTo(x0 + 36, 0); g.lineTo(x0 + 260, H); g.stroke();
+    g.strokeStyle = '#2d323a';
+    g.lineWidth = 8;
+    g.beginPath(); g.moveTo(x0 + 36, 0); g.lineTo(x0 + 260, H); g.stroke();
 
-    // Soft charcoal carbon-filament anti-static stripe right beside teal
-    g.strokeStyle = '#3c434d';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.moveTo(x0 + 18, 0);
-    g.lineTo(x0 + 130, H);
-    g.stroke();
-
-    // Raised spiral bristle bump ridge
-    gb.strokeStyle = '#d8d8d8';
-    gb.lineWidth = 14;
-    gb.beginPath();
-    gb.moveTo(x0, 0);
-    gb.lineTo(x0 + 112, H);
-    gb.stroke();
+    // Raised spiral tuft ridges in height/bump map
+    gb.strokeStyle = '#d4d4d4';
+    gb.lineWidth = 24;
+    gb.beginPath(); gb.moveTo(x0, 0); gb.lineTo(x0 + 224, H); gb.stroke();
+    gb.strokeStyle = '#484848';
+    gb.lineWidth = 9;
+    gb.beginPath(); gb.moveTo(x0 + 36, 0); gb.lineTo(x0 + 260, H); gb.stroke();
   }
   g.restore();
 
-  // Micro-fiber plush stipple grain for realistic velvet fleece feel
-  for (let i = 0; i < 2400; i++) {
+  // Dense directional plush microfiber yarn tufts (breaks up every sharp stripe edge into fuzzy tactile fabric!)
+  for (let i = 0; i < 14000; i++) {
     const s1 = Math.sin(i * 127.1 + 31.7) * 43758.5453;
     const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const s3 = Math.sin(i * 419.2 + 77.1) * 43758.5453;
     const x = (s1 - Math.floor(s1)) * W;
     const y = (s2 - Math.floor(s2)) * H;
-    g.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.18)' : 'rgba(55,48,40,0.14)';
-    g.fillRect(x, y, 2, 2);
-    gb.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.28)' : 'rgba(60,60,60,0.28)';
-    gb.fillRect(x, y, 2, 2);
+    const f = s3 - Math.floor(s3);
+    const len = 3 + f * 5;
+    g.strokeStyle = i % 3 === 0
+      ? 'rgba(248, 242, 230, 0.24)'
+      : (i % 3 === 1 ? 'rgba(54, 46, 36, 0.22)' : 'rgba(195, 184, 164, 0.20)');
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (f - 0.5) * 4, y + len);
+    g.stroke();
+
+    gb.fillStyle = i % 2 === 0 ? 'rgba(235,235,235,0.34)' : 'rgba(35,35,35,0.34)';
+    gb.fillRect(x, y, 2, 3);
   }
+
+  // Soft dark crevice ambient occlusion along cylinder ends (Y=0 & Y=H map to left/right ends on rotated CylinderGeometry!)
+  const endTop = g.createLinearGradient(0, 0, 0, 62);
+  endTop.addColorStop(0.0, 'rgba(18, 16, 14, 0.65)');
+  endTop.addColorStop(0.5, 'rgba(18, 16, 14, 0.20)');
+  endTop.addColorStop(1.0, 'rgba(18, 16, 14, 0.0)');
+  g.fillStyle = endTop;
+  g.fillRect(0, 0, W, 62);
+
+  const endBot = g.createLinearGradient(0, H, 0, H - 62);
+  endBot.addColorStop(0.0, 'rgba(18, 16, 14, 0.65)');
+  endBot.addColorStop(0.5, 'rgba(18, 16, 14, 0.20)');
+  endBot.addColorStop(1.0, 'rgba(18, 16, 14, 0.0)');
+  g.fillStyle = endBot;
+  g.fillRect(0, H - 62, W, 62);
 
   const map = new THREE.CanvasTexture(cCol);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.anisotropy = 8;
   const bumpMap = new THREE.CanvasTexture(cBump);
   bumpMap.colorSpace = THREE.NoColorSpace;
   bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+  bumpMap.anisotropy = 8;
   return { map, bumpMap };
+}
+
+function buildIndustrialPbrMaps(THREE) {
+  const mkTex = (canvas, isColor, repeat = 1) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = 8;
+    return t;
+  };
+
+  // 1. Satin Molded-ABS Micro-Grain (subtle organic pearl-ivory texture eliminating flat CG plastic look!)
+  const absC = document.createElement('canvas');
+  absC.width = 256; absC.height = 256;
+  const ag = absC.getContext('2d');
+  const absImg = ag.createImageData(256, 256);
+  for (let i = 0; i < absImg.data.length; i += 4) {
+    const px = i >> 2;
+    const h = Math.sin(px * 12.9898 + 78.233) * 43758.5453;
+    const n = h - Math.floor(h);
+    const v = Math.floor(118 + n * 28);
+    absImg.data[i] = v; absImg.data[i + 1] = v; absImg.data[i + 2] = v; absImg.data[i + 3] = 255;
+  }
+  ag.putImageData(absImg, 0, 0);
+  const absBump = mkTex(absC, false, 3.2);
+
+  // 2. Anodized Fine Brushed Metal Streaks (aluminum wand & lathe-turned champagne brass!)
+  const bmC = document.createElement('canvas');
+  bmC.width = 256; bmC.height = 256;
+  const bg = bmC.getContext('2d');
+  bg.fillStyle = '#808080';
+  bg.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    const h1 = Math.sin(y * 91.7 + 13.3) * 43758.5453;
+    const n1 = h1 - Math.floor(h1);
+    const shade = Math.floor(104 + n1 * 48);
+    bg.fillStyle = `rgb(${shade},${shade},${shade})`;
+    bg.fillRect(0, y, 256, 1);
+  }
+  for (let i = 0; i < 600; i++) {
+    const s1 = Math.sin(i * 173.1 + 19.7) * 43758.5453;
+    const s2 = Math.sin(i * 311.7 + 41.3) * 43758.5453;
+    const x = (s1 - Math.floor(s1)) * 256;
+    const y = (s2 - Math.floor(s2)) * 256;
+    bg.fillStyle = i % 2 === 0 ? 'rgba(230,230,230,0.16)' : 'rgba(40,40,40,0.16)';
+    bg.fillRect(x, y, 48, 1);
+  }
+  const brushedBump = mkTex(bmC, false, 2.2);
+
+  // 3. Matte Elastomer Rubber Pebble Grain (bumper, wheels, ergonomic soft-touch grip!)
+  const rbC = document.createElement('canvas');
+  rbC.width = 256; rbC.height = 256;
+  const rg = rbC.getContext('2d');
+  rg.fillStyle = '#787878';
+  rg.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4200; i++) {
+    const s1 = Math.sin(i * 157.3 + 53.1) * 43758.5453;
+    const s2 = Math.sin(i * 283.9 + 97.7) * 43758.5453;
+    const x = (s1 - Math.floor(s1)) * 256;
+    const y = (s2 - Math.floor(s2)) * 256;
+    rg.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.32)' : 'rgba(28,28,28,0.34)';
+    rg.beginPath();
+    rg.arc(x, y, 1.35, 0, Math.PI * 2);
+    rg.fill();
+  }
+  const rubberBump = mkTex(rbC, false, 3.6);
+
+  // 4. Micro-Perforated Stainless Steel Cyclone Filter Mesh (visibly gleaming inside transparent canister!)
+  const pfC = document.createElement('canvas');
+  pfC.width = 256; pfC.height = 256;
+  const pg = pfC.getContext('2d');
+  pg.fillStyle = '#c5ccd4';
+  pg.fillRect(0, 0, 256, 256);
+  const pfB = document.createElement('canvas');
+  pfB.width = 256; pfB.height = 256;
+  const pbg = pfB.getContext('2d');
+  pbg.fillStyle = '#d8d8d8';
+  pbg.fillRect(0, 0, 256, 256);
+  const step = 10;
+  for (let row = 0; row < 28; row++) {
+    const y = row * step;
+    const xOff = (row % 2) * (step * 0.5);
+    for (let col = 0; col < 28; col++) {
+      const x = (col * step + xOff) % 256;
+      pg.fillStyle = '#1d2228';
+      pg.beginPath(); pg.arc(x, y, 2.6, 0, Math.PI * 2); pg.fill();
+      pbg.fillStyle = '#181818';
+      pbg.beginPath(); pbg.arc(x, y, 2.8, 0, Math.PI * 2); pbg.fill();
+    }
+  }
+  const steelPerfMap = mkTex(pfC, true, 2.4);
+  const steelPerfBump = mkTex(pfB, false, 2.4);
+
+  return { absBump, brushedBump, rubberBump, steelPerfMap, steelPerfBump };
+}
+
+function buildVacuumContactShadowTexture(THREE) {
+  // Multi-layered warm-umber grounded contact AO + directional sunlit cast shadow
+  // (Essential because our volumetric tufted-wool rug shader doesn't receive shadowMap!)
+  const W = 512, H = 512;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+
+  // Helper for soft warm-charcoal radial/elliptical AO blobs (never grey/muddy on warm fur rugs!)
+  const drawSoftEllipse = (cx, cy, rx, ry, alpha, blurPx = 18) => {
+    g.save();
+    g.filter = `blur(${blurPx}px)`;
+    g.fillStyle = `rgba(26, 18, 11, ${alpha})`;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  };
+
+  // UV mapping of PlaneGeometry(4.4, 4.4) centered at (0, 0.005, -0.35):
+  //   X in [-2.2 .. +2.2] -> cx = (x / 4.4 + 0.5) * 512
+  //   Z in [-2.55 .. +1.85] -> cy = ((z + 0.35) / 4.4 + 0.5) * 512
+  const toPx = (x, z) => [((x / 4.4) + 0.5) * W, (((z + 0.35) / 4.4) + 0.5) * H];
+
+  // 1. Wide soft sunlit directional cast shadow shifted subtly toward (-X, -Z) away from key light
+  const [sx1, sy1] = toPx(-0.18, -0.05);
+  drawSoftEllipse(sx1, sy1, 148, 78, 0.24, 24);
+
+  // 2. Soft wand & mini-cyclone airborne shadow streak trailing toward rear-left
+  g.save();
+  g.filter = 'blur(22px)';
+  g.strokeStyle = 'rgba(28, 20, 12, 0.22)';
+  g.lineWidth = 42;
+  g.lineCap = 'round';
+  const [wx0, wy0] = toPx(-0.08, -0.35);
+  const [wx1, wy1] = toPx(-0.46, -1.75);
+  g.beginPath(); g.moveTo(wx0, wy0); g.lineTo(wx1, wy1); g.stroke();
+  g.restore();
+
+  // 3. Tight, deep grounded Contact AO directly hugging the nozzle body footprint & rubber bumper!
+  const [hx, hy] = toPx(0.0, 0.08);
+  g.save();
+  g.filter = 'blur(11px)';
+  g.fillStyle = 'rgba(20, 14, 8, 0.58)';
+  g.beginPath();
+  g.roundRect(hx - 130, hy - 58, 260, 118, 28);
+  g.fill();
+  g.restore();
+
+  // 4. Crisp deepest crevice line right under front rubber bumper & rear stabilizer wheels!
+  const [bx, by] = toPx(0.0, 0.50);
+  drawSoftEllipse(bx, by, 124, 14, 0.52, 6);
+  for (const side of [-1, 1]) {
+    const [rwx, rwy] = toPx(side * 0.48, -0.44);
+    drawSoftEllipse(rwx, rwy, 20, 22, 0.62, 6);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export function createWashTools3D(THREE, scene) {
   const root = new THREE.Group();
   root.visible = false;
   const gltfLoader = new GLTFLoader();
+  const pbrMaps = buildIndustrialPbrMaps(THREE);
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.26, metalness: 0.86 });
   const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.65, metalness: 0.08 });
@@ -95,14 +282,34 @@ export function createWashTools3D(THREE, scene) {
     depthWrite: false
   });
 
-  // 0. 🧹 Hybrid AAA Cordless Carpet Vacuum (fal.ai PBR .glb sculpted chassis + real spinning plush spiral roller + clear glass dome + feathered LED fan!)
+  // 0. 🧹 Flagship Hybrid Industrial-CAD Cordless Vacuum (Blender quad-bevel GLB + micro-grain PBR + optical glass + grounded contact AO!)
   const vacuumGroup = new THREE.Group();
-  const clearHoodMat = new THREE.MeshStandardMaterial({
-    color: 0xf4faff,
-    roughness: 0.04,
-    metalness: 0.10,
+
+  // Multi-layered warm-umber grounded Contact AO + directional cast shadow hugging the wool rug right underneath!
+  const vacShadowTex = buildVacuumContactShadowTexture(THREE);
+  const vacShadowMat = new THREE.MeshBasicMaterial({
+    map: vacShadowTex,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.78,
+    depthWrite: false
+  });
+  const vacShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), vacShadowMat);
+  vacShadowPlane.rotation.x = -Math.PI / 2;
+  vacShadowPlane.position.set(0, 0.004, -0.35);
+  vacShadowPlane.renderOrder = 1;
+  vacuumGroup.add(vacShadowPlane);
+
+  // Real molded optical polycarbonate curved window dome with crisp clearcoat studio window reflections!
+  const clearHoodMat = new THREE.MeshPhysicalMaterial({
+    color: 0xeaf4fc,
+    roughness: 0.05,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    reflectivity: 0.95,
+    envMapIntensity: 2.2,
+    transparent: true,
+    opacity: 0.26,
     depthWrite: false,
     side: THREE.DoubleSide
   });
@@ -112,9 +319,9 @@ export function createWashTools3D(THREE, scene) {
     metalness: 0.22
   });
   const satinPearlMat = new THREE.MeshStandardMaterial({
-    color: 0xf2ede4,
-    roughness: 0.26,
-    metalness: 0.14
+    color: 0xe6dfd3,
+    roughness: 0.32,
+    metalness: 0.06
   });
 
   // Procedural feathered fan-shaped LED dust-reveal floor beam (zero hard rectangular edges!)
@@ -124,9 +331,9 @@ export function createWashTools3D(THREE, scene) {
   const lg = ledBeamCanvas.getContext('2d');
   lg.clearRect(0, 0, 128, 128);
   const beamGrad = lg.createRadialGradient(64, 10, 4, 64, 34, 118);
-  beamGrad.addColorStop(0.0, 'rgba(135, 255, 198, 0.72)');
-  beamGrad.addColorStop(0.32, 'rgba(135, 255, 198, 0.34)');
-  beamGrad.addColorStop(0.68, 'rgba(135, 255, 198, 0.09)');
+  beamGrad.addColorStop(0.0, 'rgba(135, 255, 198, 0.65)');
+  beamGrad.addColorStop(0.32, 'rgba(135, 255, 198, 0.30)');
+  beamGrad.addColorStop(0.68, 'rgba(135, 255, 198, 0.08)');
   beamGrad.addColorStop(1.0, 'rgba(135, 255, 198, 0.0)');
   lg.save();
   lg.beginPath();
@@ -146,12 +353,12 @@ export function createWashTools3D(THREE, scene) {
     map: ledBeamTex,
     color: 0xaaffd6,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.45,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
 
-  // Shared scaled rig holding both the sculpted .glb body AND the precision-fitted live spinning roller + clear dome!
+  // Shared scaled rig holding both the sculpted CAD .glb body AND the precision-fitted live spinning plush roller + optical glass dome!
   const vacHeroRig = new THREE.Group();
   vacHeroRig.scale.setScalar(1.0);
   vacuumGroup.add(vacHeroRig);
@@ -161,56 +368,147 @@ export function createWashTools3D(THREE, scene) {
   vacFallback.position.set(0, 0.17, 0);
   vacHeroRig.add(vacFallback);
 
-  // Real independent spinning plush spiral roller mounted dead-center inside the CAD hollow roller bay (0, 0.21, 0.26)!
+  // Hyper-tactile 512px plush microfiber spiral roller mounted dead-center inside the CAD hollow roller bay (0, 0.21, 0.26)!
   const rollerTex = buildRollerBrushTextures(THREE);
   const rollerMat = new THREE.MeshStandardMaterial({
     map: rollerTex.map,
     bumpMap: rollerTex.bumpMap,
-    bumpScale: 0.025,
-    roughness: 0.86,
-    metalness: 0.02
+    bumpScale: 0.048,
+    roughness: 0.94,
+    metalness: 0.0
   });
   const vacRoller = new THREE.Group();
   vacRoller.position.set(0, 0.21, 0.26);
-  const rollerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.140, 1.56, 32), rollerMat);
+  const rollerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.140, 1.56, 40), rollerMat);
   rollerDrum.rotation.z = Math.PI / 2;
   rollerDrum.castShadow = true;
   vacRoller.add(rollerDrum);
   // Brushed brass drive end-caps anchoring roller cleanly into CAD drive sockets
   for (const side of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.04, 18), brassMat);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.04, 20), brassMat);
     cap.rotation.z = Math.PI / 2;
     cap.position.set(side * 0.78, 0, 0);
     vacRoller.add(cap);
   }
   vacHeroRig.add(vacRoller);
 
-  // Real glossy crystal-clear polycarbonate curved window arching smoothly over the spinning roller bay!
-  const hoodGeo = new THREE.CylinderGeometry(0.176, 0.176, 1.62, 32, 1, true, 0, Math.PI);
+  // Real glossy molded polycarbonate curved window arching smoothly over the spinning roller bay!
+  const hoodGeo = new THREE.CylinderGeometry(0.176, 0.176, 1.62, 40, 1, true, 0, Math.PI);
   hoodGeo.rotateZ(Math.PI / 2);
   const vWindow = new THREE.Mesh(hoodGeo, clearHoodMat);
   vWindow.position.set(0, 0.205, 0.255);
+  vWindow.renderOrder = 3;
   vacHeroRig.add(vWindow);
 
-  // Load precision Blender 4.0 hard-surface CAD GLB (exact 1:1 Three.js coords: +Y up, +Z front, Y=0 floor!)
+  // Photorealistic physical material upgrade map keyed by Blender material name!
+  const upgradedVacMats = {
+    PearlIvory: new THREE.MeshPhysicalMaterial({
+      color: 0xe3dbcd,
+      roughness: 0.34,
+      metalness: 0.02,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.22,
+      bumpMap: pbrMaps.absBump,
+      bumpScale: 0.0045,
+      roughnessMap: pbrMaps.absBump,
+      envMapIntensity: 1.15
+    }),
+    PearlIvoryAccent: new THREE.MeshPhysicalMaterial({
+      color: 0xd5cbb9,
+      roughness: 0.38,
+      metalness: 0.04,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.28,
+      bumpMap: pbrMaps.absBump,
+      bumpScale: 0.0055,
+      envMapIntensity: 1.1
+    }),
+    BrushedAluminum: new THREE.MeshPhysicalMaterial({
+      color: 0xcbd1d7,
+      roughness: 0.30,
+      metalness: 0.88,
+      clearcoat: 0.15,
+      clearcoatRoughness: 0.22,
+      bumpMap: pbrMaps.brushedBump,
+      bumpScale: 0.006,
+      roughnessMap: pbrMaps.brushedBump,
+      envMapIntensity: 1.55
+    }),
+    ChampagneBrass: new THREE.MeshPhysicalMaterial({
+      color: 0xd4b277,
+      roughness: 0.26,
+      metalness: 0.86,
+      clearcoat: 0.26,
+      clearcoatRoughness: 0.18,
+      bumpMap: pbrMaps.brushedBump,
+      bumpScale: 0.005,
+      roughnessMap: pbrMaps.brushedBump,
+      envMapIntensity: 1.65
+    }),
+    CharcoalRubber: new THREE.MeshStandardMaterial({
+      color: 0x2a2e34,
+      roughness: 0.74,
+      metalness: 0.04,
+      bumpMap: pbrMaps.rubberBump,
+      bumpScale: 0.009,
+      roughnessMap: pbrMaps.rubberBump,
+      envMapIntensity: 0.9
+    }),
+    DarkCavity: new THREE.MeshStandardMaterial({
+      color: 0x171a1f,
+      roughness: 0.68,
+      metalness: 0.10,
+      envMapIntensity: 0.55
+    }),
+    CycloneSteelMesh: new THREE.MeshStandardMaterial({
+      map: pbrMaps.steelPerfMap,
+      bumpMap: pbrMaps.steelPerfBump,
+      bumpScale: 0.012,
+      roughness: 0.32,
+      metalness: 0.84,
+      envMapIntensity: 1.45
+    }),
+    SmokedClearGlass: new THREE.MeshPhysicalMaterial({
+      color: 0xdce7f0,
+      roughness: 0.05,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      reflectivity: 0.95,
+      envMapIntensity: 2.1,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    }),
+    SageTealAccent: new THREE.MeshPhysicalMaterial({
+      color: 0x2c7e8c,
+      roughness: 0.28,
+      metalness: 0.18,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.25
+    })
+  };
+
+  // Load flagship Blender 4.0 hard-surface CAD GLB (exact 1:1 Three.js coords + world-scale UVs!)
   gltfLoader.load(
-    './models/vacuum_body.glb?v=3',
+    './models/vacuum_body.glb?v=4',
     gltf => {
       const model = gltf.scene;
       model.name = 'vacuumGlbModel';
       model.traverse(obj => {
         if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) {
+            obj.material = upgraded;
+          }
           const isGlass = Boolean(obj.material && obj.material.transparent);
           obj.castShadow = !isGlass;
           obj.receiveShadow = !isGlass;
-          if (obj.material) {
-            if (isGlass) {
-              obj.material.depthWrite = false;
-              obj.material.side = THREE.DoubleSide;
-              obj.renderOrder = 2;
-            }
-            obj.material.envMapIntensity = 1.1;
-            obj.material.needsUpdate = true;
+          if (isGlass) {
+            obj.renderOrder = 3;
           }
         }
       });
@@ -227,7 +525,7 @@ export function createWashTools3D(THREE, scene) {
   const ledBeamGeo = new THREE.PlaneGeometry(2.45, 1.20);
   ledBeamGeo.rotateX(-Math.PI / 2);
   const ledBeam = new THREE.Mesh(ledBeamGeo, ledFloorMat);
-  ledBeam.position.set(0, 0.014, 1.14);
+  ledBeam.position.set(0, 0.012, 1.14);
   vacuumGroup.add(ledBeam);
   root.add(vacuumGroup);
 
@@ -974,7 +1272,11 @@ export function createWashTools3D(THREE, scene) {
     if (vacRollerSpeed < 0.06) vacRollerSpeed = 0;
     if (vacRollerSpeed > 0) vacRoller.rotation.x += dt * vacRollerSpeed;
     if (toolKey === 'vacuum') {
-      ledFloorMat.opacity += ((pressing ? 0.68 : 0.34) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+      ledFloorMat.opacity += ((pressing ? 0.62 : 0.28) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+      vacShadowMat.opacity += ((pressing ? 0.90 : 0.72) - vacShadowMat.opacity) * Math.min(1, dt * 12);
+      const sTarget = pressing ? 0.975 : 1.035;
+      const curS = vacShadowPlane.scale.x + (sTarget - vacShadowPlane.scale.x) * Math.min(1, dt * 12);
+      vacShadowPlane.scale.set(curS, curS, 1);
     }
 
     // Rotary scrubber spins ONLY when actively scrubbing (coasts smoothly to 0 when idle!)

@@ -1439,18 +1439,22 @@
         m.rotation.set(...rot);
         envScene.add(m);
       };
-      // Bright sunlit tall studio window on one side
-      addPanel(0xfff4df, 3.6, [6.5, 4.5, 4.0], [0, -Math.PI / 2.6, 0], [8, 6]);
+      // Bright sunlit tall studio window on one side (plus dark mullion contrast rib for crisp product reflections!)
+      addPanel(0xfff4df, 4.0, [6.5, 4.5, 4.0], [0, -Math.PI / 2.6, 0], [8, 6]);
+      addPanel(0x282b30, 0.5, [6.2, 4.5, 4.1], [0, -Math.PI / 2.6, 0], [0.55, 6.2]);
       // Soft overhead skylight panel
-      addPanel(0xf5f8ff, 1.5, [0, 8.5, 0], [Math.PI / 2, 0, 0], [9, 9]);
-      // Cool shaded opposite wall for natural contrast on glossy stone tiles
-      addPanel(0x525a66, 0.8, [-7, 3.5, -4], [0, Math.PI / 2.5, 0], [10, 6]);
-      const tex = pmrem.fromScene(envScene, 0.045).texture;
+      addPanel(0xf5f8ff, 1.6, [0, 8.5, 0], [Math.PI / 2, 0, 0], [9, 9]);
+      // Warm sunlit cream/oatmeal floor bounce underneath (harmonizes tools with the warm plush rugs!)
+      addPanel(0xd8c3a5, 0.95, [0, -4.2, 0], [-Math.PI / 2, 0, 0], [14, 14]);
+      // Cool shaded opposite wall + dark contrast strip for natural metallic & glass definition
+      addPanel(0x464d58, 0.75, [-7, 3.5, -4], [0, Math.PI / 2.5, 0], [10, 6]);
+      addPanel(0x1f2328, 0.4, [-2.5, 6.8, -4.5], [Math.PI / 3, 0, 0], [8, 2.2]);
+      const tex = pmrem.fromScene(envScene, 0.038).texture;
       pmrem.dispose();
       return tex;
     }
     scene.environment = createStudioEnvironment();
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = 0.72;
 
     // =========================================================
     // 3. STUDIO LIGHTING RIG (SUNBEAM POOL + SOFT WINDOW SHADOWS)
@@ -5146,8 +5150,8 @@
 
       if (washTools3D.root.visible) {
         const isAirTool = activeTool === 'foam' || activeTool === 'rinse' || activeTool === 'dryer';
-        const baseLift = isAirTool ? 0.065 : 0.050;
-        const hoverLift = baseLift * (1.0 - brushRuntime.pressAmt * (isAirTool ? 0.45 : 0.92));
+        const baseLift = isAirTool ? 0.065 : (activeTool === 'vacuum' ? 0.014 : 0.042);
+        const hoverLift = baseLift * (1.0 - brushRuntime.pressAmt * (isAirTool ? 0.45 : 0.94));
         washTools3D.root.position.x += (brushRuntime.worldX - washTools3D.root.position.x) * Math.min(1, dt * 28);
         washTools3D.root.position.z += (brushRuntime.worldZ - washTools3D.root.position.z) * Math.min(1, dt * 28);
         washTools3D.root.position.y = pileTopY + hoverLift;
