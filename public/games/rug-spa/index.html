@@ -1177,9 +1177,9 @@
         <div class="tool-subgroup" id="washToolGroup">
           <button class="tool-btn active" data-tool="vacuum" type="button" title="强力 LED 吸尘器：吸飞 3D 落叶/干泥块/毛絮，瞬间吸净发灰干尘">🧹 吸尘</button>
           <button class="tool-btn" data-tool="foam" type="button" title="喷淋泡沫：软化干裂泥壳并乳化咖啡渍与油垢">🫧 泡沫</button>
-          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷：高速旋转揉搓，瓦解泥壳、咖啡环与油垢">🌀 圆刷</button>
-          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：推起厚重脏泡沫浪涌并排向地漏">🪒 刮水</button>
-          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲净残余泥泡">🚿 水枪</button>
+          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷（必用核心）：唯一能彻底搓散干裂泥壳、咖啡晕染环与顽固油垢并揉出棕褐脏泡">🌀 圆刷</button>
+          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：推起圆刷搓出的棕褐脏泡浪涌并排向地漏">🪒 刮水</button>
+          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲净残余脏泡与泥水（顽固泥渍需先用圆刷搓散）">🚿 水枪</button>
           <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
           <div class="tool-divider" aria-hidden="true"></div>
           <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新撒上落叶、泥块、干灰、咖啡渍与油垢">💩 撒泥重洗</button>
@@ -3133,6 +3133,7 @@
       if (!pill || !activeWashSurface) return;
       const st = activeWashSurface.state;
       const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
+      const stubbornDirt = st.mudAvg + st.stainAvg * 0.85 + (st.grimeAvg || 0) * 0.95;
       const isSparkling = st.cleanPct >= 99 && st.dryPct >= 90 && remDebris === 0;
       pill.classList.toggle('sparkle', isSparkling);
       if (isSparkling) {
@@ -3142,11 +3143,21 @@
           asmrAudio.playCleanChime();
         }
       } else if (st.cleanPct >= 98 && remDebris === 0 && st.dryPct < 90) {
-        pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 💨 干爽 ${st.dryPct}%（可用烘干吹蓬）`;
+        pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+      } else if (remDebris > 18 || st.dustAvg > 0.22) {
+        pill.textContent = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
+      } else if (stubbornDirt > 0.045) {
+        if (st.foamAvg < 0.14 && st.wetAvg < 0.22) {
+          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议喷 🫧 泡沫 软化泥壳与咖啡渍`;
+        } else {
+          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
+        }
+      } else if (st.foamAvg > 0.04) {
+        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🪒 刮水 推走脏泡或 🚿 水枪 冲净`;
       } else if (remDebris > 0) {
-        pill.textContent = `🍂 固体杂物 ${remDebris} · 🫧 洁净度 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+        pill.textContent = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
       } else {
-        pill.textContent = `🫧 洁净度 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
       }
     }
 

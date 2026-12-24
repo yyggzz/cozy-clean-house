@@ -23,76 +23,198 @@ export function createWashTools3D(THREE, scene) {
     depthWrite: false
   });
 
-  // 0. 🧹 Cordless Transparent-Head Carpet Vacuum (with spinning roller brush & soft dust-reveal LED!)
+  // 0. 🧹 Sleek Dyson/MUJI-Inspired Cordless Carpet Vacuum (curved clear dome, plush spiral roller, soft feathered LED fan)
   const vacuumGroup = new THREE.Group();
-  const clearPlasticMat = new THREE.MeshStandardMaterial({
-    color: 0xeaf4fa,
-    roughness: 0.14,
-    metalness: 0.12,
+  const clearHoodMat = new THREE.MeshStandardMaterial({
+    color: 0xf0f7fc,
+    roughness: 0.08,
+    metalness: 0.06,
     transparent: true,
-    opacity: 0.52
+    opacity: 0.36,
+    side: THREE.DoubleSide
+  });
+  const charcoalTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x32373f,
+    roughness: 0.42,
+    metalness: 0.22
+  });
+  const satinPearlMat = new THREE.MeshStandardMaterial({
+    color: 0xf2ede4,
+    roughness: 0.26,
+    metalness: 0.14
+  });
+  const coralAccentMat = new THREE.MeshStandardMaterial({
+    color: 0xc96b53,
+    roughness: 0.52,
+    metalness: 0.04
   });
   const ledStripMat = new THREE.MeshBasicMaterial({
-    color: 0xcfffe8,
+    color: 0x9bffcf,
     transparent: true,
-    opacity: 0.92
+    opacity: 0.96
   });
+
+  // Procedural feathered fan-shaped LED dust-reveal floor beam (zero hard rectangular edges!)
+  const ledBeamCanvas = document.createElement('canvas');
+  ledBeamCanvas.width = 128;
+  ledBeamCanvas.height = 128;
+  const lg = ledBeamCanvas.getContext('2d');
+  lg.clearRect(0, 0, 128, 128);
+  const beamGrad = lg.createRadialGradient(64, 10, 4, 64, 34, 118);
+  beamGrad.addColorStop(0.0, 'rgba(135, 255, 198, 0.72)');
+  beamGrad.addColorStop(0.32, 'rgba(135, 255, 198, 0.34)');
+  beamGrad.addColorStop(0.68, 'rgba(135, 255, 198, 0.09)');
+  beamGrad.addColorStop(1.0, 'rgba(135, 255, 198, 0.0)');
+  lg.save();
+  lg.beginPath();
+  lg.moveTo(26, 2);
+  lg.lineTo(102, 2);
+  lg.lineTo(126, 124);
+  lg.lineTo(2, 124);
+  lg.closePath();
+  lg.clip();
+  lg.fillStyle = beamGrad;
+  lg.fillRect(0, 0, 128, 128);
+  lg.restore();
+  const ledBeamTex = new THREE.CanvasTexture(ledBeamCanvas);
+  ledBeamTex.colorSpace = THREE.SRGBColorSpace;
+
   const ledFloorMat = new THREE.MeshBasicMaterial({
-    color: 0xb8ffe0,
+    map: ledBeamTex,
+    color: 0xaaffd6,
     transparent: true,
-    opacity: 0.18,
-    depthWrite: false
+    opacity: 0.55,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
   });
 
-  // Wide low-profile vacuum shoe body (perpendicular to stroke Z!)
-  const vBase = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.22, 0.88), creamBodyMat);
-  vBase.position.set(0, 0.15, 0);
-  vBase.castShadow = true;
-  vacuumGroup.add(vBase);
+  // Low-profile rear sculpted motor shroud (smooth oval cylinder instead of flat box!)
+  const rearShroud = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.98, 24), satinPearlMat);
+  rearShroud.rotation.z = Math.PI / 2;
+  rearShroud.scale.set(0.82, 1.0, 1.05);
+  rearShroud.position.set(0, 0.16, -0.15);
+  rearShroud.castShadow = true;
+  vacuumGroup.add(rearShroud);
 
-  // Translucent top roller chamber window so you can see the spinning brush roller!
-  const vWindow = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.14, 0.56), clearPlasticMat);
-  vWindow.position.set(0, 0.29, 0.08);
+  // Sleek dark chassis bridge connecting rear shroud & roller chamber
+  const chassisDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 2.02, 20), charcoalTrimMat);
+  chassisDeck.rotation.z = Math.PI / 2;
+  chassisDeck.scale.set(0.62, 1.0, 1.35);
+  chassisDeck.position.set(0, 0.12, -0.02);
+  vacuumGroup.add(chassisDeck);
+
+  // Sculpted rounded side end-caps + recessed rubber stabilizer wheels with brass hubs
+  for (const side of [-1, 1]) {
+    const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.13, 24), satinPearlMat);
+    endCap.rotation.z = Math.PI / 2;
+    endCap.scale.set(0.84, 1.0, 1.48);
+    endCap.position.set(side * 1.02, 0.16, 0.04);
+    endCap.castShadow = true;
+    vacuumGroup.add(endCap);
+
+    const endAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.15, 20), brassMat);
+    endAccent.rotation.z = Math.PI / 2;
+    endAccent.position.set(side * 1.03, 0.15, 0.14);
+    vacuumGroup.add(endAccent);
+
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.09, 20), darkRubberMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(side * 0.90, 0.115, -0.26);
+    wheel.castShadow = true;
+    vacuumGroup.add(wheel);
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.102, 14), steelMat);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(side * 0.90, 0.115, -0.26);
+    vacuumGroup.add(hub);
+  }
+
+  // Soft rounded front bumper lip (capsule silhouette, no sharp box corners!)
+  const bumperBar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 1.98, 16), darkRubberMat);
+  bumperBar.rotation.z = Math.PI / 2;
+  bumperBar.position.set(0, 0.068, 0.34);
+  vacuumGroup.add(bumperBar);
+  for (const side of [-1, 1]) {
+    const bumperCorner = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), darkRubberMat);
+    bumperCorner.position.set(side * 0.99, 0.068, 0.34);
+    vacuumGroup.add(bumperCorner);
+  }
+
+  // Curved glossy clear polycarbonate dome arched smoothly over the spinning fluffy roller (+Y dome!)
+  const hoodGeo = new THREE.CylinderGeometry(0.205, 0.205, 1.94, 28, 1, true, 0, Math.PI);
+  hoodGeo.rotateZ(Math.PI / 2);
+  const vWindow = new THREE.Mesh(hoodGeo, clearHoodMat);
+  vWindow.position.set(0, 0.135, 0.13);
   vacuumGroup.add(vWindow);
 
-  // Visibly spinning soft-fluffy roller bar inside the head!
+  // Subtle metallic arch rib along top of transparent dome for crisp specular highlight
+  const archTrimGeo = new THREE.CylinderGeometry(0.212, 0.212, 0.055, 24, 1, true, 0, Math.PI);
+  archTrimGeo.rotateZ(Math.PI / 2);
+  const archTrim = new THREE.Mesh(archTrimGeo, steelMat);
+  archTrim.position.set(0, 0.135, 0.13);
+  vacuumGroup.add(archTrim);
+
+  // Visibly spinning soft-fluffy dual-tone spiral roller brush inside the curved dome!
   const vacRoller = new THREE.Group();
-  vacRoller.position.set(0, 0.13, 0.10);
-  const rollerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.04, 16), tealAccentMat);
+  vacRoller.position.set(0, 0.135, 0.13);
+  const rollerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 1.90, 22), bristleMat);
   rollerCore.rotation.z = Math.PI / 2;
   vacRoller.add(rollerCore);
-  // Spiral contrast bristle stripes so high-speed rotation reads clearly!
-  for (let i = -3; i <= 3; i++) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.04), bristleMat);
-    stripe.position.set(i * 0.28, 0, 0);
-    stripe.rotation.x = i * 0.65;
-    vacRoller.add(stripe);
+  for (let i = -4; i <= 4; i++) {
+    const bandMat = i % 2 === 0 ? tealAccentMat : coralAccentMat;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.022, 10, 20), bandMat);
+    band.position.set(i * 0.20, 0, 0);
+    band.rotation.y = Math.PI / 2;
+    band.rotation.x = 0.52 * (i % 2 === 0 ? 1 : -1);
+    vacRoller.add(band);
   }
   vacuumGroup.add(vacRoller);
 
-  // Front dust-reveal LED strip + soft mint floor beam right in front of the nozzle!
-  const ledBar = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.035, 0.04), ledStripMat);
-  ledBar.position.set(0, 0.10, 0.44);
-  vacuumGroup.add(ledBar);
+  // Recessed front-right optical dust-reveal LED lens + soft feathered green floor fan!
+  const ledBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.12, 14), charcoalTrimMat);
+  ledBezel.rotation.x = Math.PI / 2;
+  ledBezel.position.set(0.74, 0.095, 0.34);
+  vacuumGroup.add(ledBezel);
 
-  const ledBeamGeo = new THREE.PlaneGeometry(2.25, 0.85);
+  const ledLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 14), ledStripMat);
+  ledLens.rotation.x = Math.PI / 2;
+  ledLens.position.set(0.74, 0.095, 0.40);
+  vacuumGroup.add(ledLens);
+
+  const ledBeamGeo = new THREE.PlaneGeometry(2.45, 1.18);
   ledBeamGeo.rotateX(-Math.PI / 2);
   const ledBeam = new THREE.Mesh(ledBeamGeo, ledFloorMat);
-  ledBeam.position.set(0, 0.012, 0.86);
+  ledBeam.position.set(0, 0.012, 0.94);
   vacuumGroup.add(ledBeam);
 
-  // Articulated brass neck joint + sleek metallic wand sweeping back
-  const vJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.30, 18), brassMat);
-  vJoint.position.set(0, 0.34, -0.34);
-  vJoint.rotation.x = -0.58;
-  vJoint.castShadow = true;
-  vacuumGroup.add(vJoint);
+  // Articulated brushed-brass swivel ball + tapered collar + anodized aluminum wand + mini cyclone collar!
+  const vBall = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), brassMat);
+  vBall.position.set(0, 0.24, -0.28);
+  vBall.castShadow = true;
+  vacuumGroup.add(vBall);
 
-  const vWand = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 1.38, 18), steelMat);
-  vWand.position.set(0, 0.94, -0.76);
-  vWand.rotation.x = -0.62;
+  const vCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.135, 0.26, 20), charcoalTrimMat);
+  vCollar.position.set(0, 0.42, -0.41);
+  vCollar.rotation.x = -0.60;
+  vCollar.castShadow = true;
+  vacuumGroup.add(vCollar);
+
+  const vWand = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.088, 1.44, 20), steelMat);
+  vWand.position.set(0, 0.98, -0.80);
+  vWand.rotation.x = -0.60;
   vWand.castShadow = true;
   vacuumGroup.add(vWand);
+
+  // Iconic translucent mini-cyclone dust collar & brass trim ring higher up the wand
+  const vBin = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.36, 22), clearHoodMat);
+  vBin.position.set(0, 1.36, -1.06);
+  vBin.rotation.x = -0.60;
+  vacuumGroup.add(vBin);
+
+  const vBinRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 24), brassMat);
+  vBinRing.position.set(0, 1.24, -0.98);
+  vBinRing.rotation.x = Math.PI / 2 - 0.60;
+  vacuumGroup.add(vBinRing);
   root.add(vacuumGroup);
 
   // 1. 🫧 Pressurized Foam Cannon Sprayer
@@ -432,7 +554,7 @@ export function createWashTools3D(THREE, scene) {
   function updateToolAnim(toolKey, pressing, dt) {
     if (toolKey === 'vacuum') {
       vacRoller.rotation.x += dt * (pressing ? 26.0 : 4.5);
-      ledFloorMat.opacity += ((pressing ? 0.24 : 0.14) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+      ledFloorMat.opacity += ((pressing ? 0.68 : 0.36) - ledFloorMat.opacity) * Math.min(1, dt * 10);
     }
     if (toolKey === 'scrub') {
       spinDisc.rotation.y += dt * (pressing ? 18.0 : 2.5);

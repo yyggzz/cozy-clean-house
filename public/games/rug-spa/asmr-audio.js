@@ -202,14 +202,14 @@ export function createAsmrAudioEngine() {
     const vNorm = Math.min(1.0, Math.pow(Math.max(0, speed) / 5.0, 0.65));
 
     if (toolKey === 'vacuum') {
-      // Cozy muffled cordless vacuum suction hum + gentle carpet airflow seal
-      mainBandpass.frequency.setTargetAtTime(480 + vNorm * 240 + intensity * 180, now, 0.035);
-      mainBandpass.Q.setTargetAtTime(0.95, now, 0.04);
-      bodyLowpass.frequency.setTargetAtTime(320 + vNorm * 90, now, 0.04);
-      mainGain.gain.setTargetAtTime(0.16 + vNorm * 0.07, now, 0.035);
-      bodyGain.gain.setTargetAtTime(0.24, now, 0.04);
-      motorOsc.frequency.setTargetAtTime(118 + vNorm * 16, now, 0.04);
-      motorGain.gain.setTargetAtTime(0.036, now, 0.04);
+      // Authentic dry cordless vacuum: smooth turbine hum + crisp steady dry airflow (ZERO watery bandpass!)
+      mainBandpass.frequency.setTargetAtTime(1680 + vNorm * 320, now, 0.04);
+      mainBandpass.Q.setTargetAtTime(0.42, now, 0.05);
+      bodyLowpass.frequency.setTargetAtTime(260 + vNorm * 55, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.11 + vNorm * 0.04, now, 0.04);
+      bodyGain.gain.setTargetAtTime(0.18, now, 0.04);
+      motorOsc.frequency.setTargetAtTime(184 + vNorm * 14, now, 0.04);
+      motorGain.gain.setTargetAtTime(0.048, now, 0.04);
       tickDepth.gain.setTargetAtTime(0.0, now, 0.04);
     } else if (toolKey === 'foam') {
       // Pressurized bubbly soap spray hiss + delicate fizzy crackle
@@ -271,41 +271,79 @@ export function createAsmrAudioEngine() {
   }
 
   /**
-   * Ultra-satisfying crisp ASMR "tik / clack / crinkle" rattle when a 3D leaf, mud clod,
-   * or crumb pebble gets sucked up into the vacuum tube!
+   * Authentic DRY solid-debris vacuum tube rattles ("tik-clack-krrk!") using
+   * ultra-short band-passed white-noise percussive impulses (ZERO watery sine bloops!).
    */
   let lastTickMs = 0;
+  let impulseBuf = null;
+  function getDryImpulseBuffer() {
+    if (impulseBuf || !ctx) return impulseBuf;
+    const len = Math.floor(ctx.sampleRate * 0.08);
+    impulseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = impulseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = Math.random() * 2 - 1;
+    }
+    return impulseBuf;
+  }
+
   function playDebrisTick(kind = 'crumb', panX = 0) {
     if (!enabled || !ensureContext()) return;
     const nowMs = performance.now();
-    if (nowMs - lastTickMs < 24) return; // Gentle rate limit when inhaling a big pile
+    if (nowMs - lastTickMs < 20) return;
     lastTickMs = nowMs;
 
+    const buf = getDryImpulseBuffer();
+    if (!buf) return;
     const now = ctx.currentTime;
-    const isHard = kind === 'clod' || kind === 'crumb';
-    const dur = kind === 'leaf' ? 0.058 : (isHard ? 0.032 : 0.042);
 
-    // Double-bounce plastic tube ping for hard mud clods & pebbles!
-    const bounces = kind === 'clod' ? 2 : 1;
-    for (let b = 0; b < bounces; b++) {
-      const t = now + b * 0.026;
-      const osc = ctx.createOscillator();
-      osc.type = isHard ? 'triangle' : 'sine';
-      const baseHz =
-        kind === 'crumb' ? (1650 + Math.random() * 950) :
-        kind === 'clod'  ? (620 + Math.random() * 440) :
-        kind === 'leaf'  ? (1150 + Math.random() * 520) :
-                           (380 + Math.random() * 180);
-      osc.frequency.setValueAtTime(baseHz, t);
-      osc.frequency.exponentialRampToValueAtTime(baseHz * (isHard ? 0.52 : 1.45), t + dur);
+    // Clods tumble & knock 2-3 times up the plastic tube; leaves crinkle dryly; crumbs tick sharply!
+    const hits = kind === 'clod' ? 3 : (kind === 'leaf' ? 2 : 1);
+    for (let h = 0; h < hits; h++) {
+      const delay = h * (kind === 'clod' ? 0.020 : 0.014) + Math.random() * 0.005;
+      const t = now + delay;
+      const dur =
+        kind === 'crumb' ? 0.009 :
+        kind === 'clod'  ? 0.015 :
+        kind === 'leaf'  ? 0.026 :
+                           0.018;
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      if (kind === 'crumb') {
+        // Sharp dry sand/pebble tick on rigid plastic tube!
+        bp.frequency.value = 3600 + Math.random() * 2400;
+        bp.Q.value = 2.6;
+      } else if (kind === 'clod') {
+        // Dry hollow woody clack tumbling up the wand!
+        bp.frequency.value = (1300 + Math.random() * 900) * (1.0 + h * 0.25);
+        bp.Q.value = 3.2;
+      } else if (kind === 'leaf') {
+        // Crisp papery dry autumn leaf crinkle!
+        bp.frequency.value = 2800 + Math.random() * 1800;
+        bp.Q.value = 1.1;
+      } else {
+        // Soft dry air-gulp for wispy lint/straw
+        bp.frequency.value = 1100 + Math.random() * 500;
+        bp.Q.value = 0.8;
+      }
 
       const g = ctx.createGain();
-      const vol = kind === 'clod' ? 0.16 : (kind === 'crumb' ? 0.13 : 0.09);
+      const baseVol =
+        kind === 'clod'  ? 0.42 :
+        kind === 'crumb' ? 0.36 :
+        kind === 'leaf'  ? 0.24 :
+                           0.14;
+      const decayMult = Math.pow(0.68, h);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol * (b === 0 ? 1.0 : 0.58), t + 0.004);
+      g.gain.linearRampToValueAtTime(baseVol * decayMult, t + 0.0012);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
-      osc.connect(g);
+      src.connect(bp);
+      bp.connect(g);
       if (ctx.createStereoPanner) {
         const p = ctx.createStereoPanner();
         p.pan.value = Math.max(-0.68, Math.min(0.68, panX * 0.65));
@@ -314,8 +352,7 @@ export function createAsmrAudioEngine() {
       } else {
         g.connect(masterGain);
       }
-      osc.start(t);
-      osc.stop(t + dur + 0.01);
+      src.start(t, Math.random() * 0.02, dur + 0.004);
     }
   }
 
