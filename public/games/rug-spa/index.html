@@ -900,6 +900,18 @@
       color: var(--accent);
     }
 
+    .tool-btn.uv-active {
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      border-color: #a78bfa;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(139, 92, 246, 0.52);
+    }
+
+    .tool-btn.uv-active:hover {
+      color: #ffffff;
+      border-color: #c4b5fd;
+    }
+
     .tool-divider {
       width: 1px;
       height: 20px;
@@ -1182,6 +1194,7 @@
           <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：一刀挤净积水与残泡推向地漏，刮完即洁净半干（无需再冲水）">🪒 刮水</button>
           <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
           <div class="tool-divider" aria-hidden="true"></div>
+          <button id="uvInspectBtn" class="tool-btn subtle-action" type="button" title="紫外线验污灯（快捷键 Tab）：高亮未洗净的污渍、残留泡沫与未干水汽">🔦 验污灯</button>
           <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新撒上落叶、泥块、干灰、咖啡渍与油垢">💩 撒泥重洗</button>
           <button id="quickCleanBtn" class="tool-btn subtle-action" type="button" title="瞬间洗净烘干，直接欣赏干净地毯">✨ 一键洗净</button>
         </div>
@@ -1577,7 +1590,9 @@
       uReliefMult: { value: 1.0 },
       uBrushPos: { value: new THREE.Vector2(99, 99) },
       uBrushRadius: { value: 0.34 },
-      uBrushPress: { value: 0.0 }
+      uBrushPress: { value: 0.0 },
+      uInspectMode: { value: 0.0 },
+      uTime: { value: 0.0 }
     };
 
     function updateLighting() {
@@ -1896,6 +1911,8 @@
       uniform vec3 uSheenColor;
       uniform float uReliefMult;
       uniform float uTextileAmt;
+      uniform float uInspectMode;
+      uniform float uTime;
 
       uniform vec3 uLightDir;
       uniform vec3 uLightColor;
@@ -2387,6 +2404,34 @@
             col += uLightColor * uLightIntensity * wetGloss * meniscus * 0.75;
             col = mix(col, foamLit, foamCover);
           }
+        }
+
+        // =========================================================
+        // UV INSPECTION LAMP (🔦 验污灯): Mutes rug pattern into calm UV slate and fluoresces
+        // any missed dirt (amber/orange-red), leftover soap foam (electric cyan), or dampness (cool blue)!
+        // =========================================================
+        if (uInspectMode > 0.004) {
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          vec3 uvBase = mix(vec3(lum), vec3(0.10, 0.13, 0.27) * (0.45 + 0.95 * lum), 0.78) * 0.48;
+          float scanPulse = 0.87 + 0.13 * sin(uTime * 5.0 + vWorldPos.x * 3.6 - vWorldPos.z * 3.6);
+
+          float heavyDirt = clamp(mudAmt * 1.45 + stainAmt * 1.65 + grimeAmt * 1.65, 0.0, 1.0);
+          float dryDustGlow = smoothstep(0.03, 0.55, dustAmt);
+          float heavyDirtGlow = smoothstep(0.025, 0.42, heavyDirt);
+          float foamGlow = smoothstep(0.025, 0.42, foamAmt);
+          float wetGlow = smoothstep(0.10, 0.65, wetAmt) * (1.0 - clamp(heavyDirtGlow + foamGlow * 0.85, 0.0, 0.85));
+
+          vec3 uvCol = uvBase;
+          // 1. Damp / wet fibers -> calm luminous sapphire-blue
+          uvCol = mix(uvCol, vec3(0.18, 0.52, 0.98) * (0.78 + 0.22 * scanPulse), wetGlow * 0.58);
+          // 2. Unrinsed soap foam -> real UV optical-brightener electric cyan!
+          uvCol = mix(uvCol, vec3(0.12, 0.95, 1.0) * (0.85 + 0.25 * scanPulse), foamGlow * 0.88);
+          // 3. Dry dust veil -> glowing warm amber-gold
+          uvCol = mix(uvCol, vec3(1.0, 0.78, 0.16) * (0.85 + 0.22 * scanPulse), dryDustGlow * 0.76);
+          // 4. Stubborn mud, coffee rings & oily grime -> vivid fluorescent orange-red!
+          uvCol = mix(uvCol, vec3(1.0, 0.34, 0.08) * (0.92 + 0.28 * scanPulse), heavyDirtGlow * 0.94);
+
+          col = mix(col, uvCol, uInspectMode);
         }
 
         gl_FragColor = vec4(col, 1.0);
@@ -3079,6 +3124,8 @@
     let activeNapSurface = null;
     let activeWashSurface = null;
     let activeDebrisField = null;
+    let uvInspectEnabled = false;
+    let uvInspectSmooth = 0.0;
     let activeAlphaSampler = null;
     let activeRugThickness = 0.08;
 
@@ -3436,6 +3483,7 @@
       // Mount this rug's 3D physical solid debris field cleanly inside sibling debrisRoot!
       while (debrisRoot.children.length > 0) debrisRoot.remove(debrisRoot.children[0]);
       activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, Boolean(inForge));
+      activeDebrisField.setInspectMode(uvInspectEnabled);
       debrisRoot.add(activeDebrisField.group);
       recomputeActiveWashStats();
       syncWashProgressUI(false);
@@ -3469,6 +3517,8 @@
           uBrushPos: sharedUniforms.uBrushPos,
           uBrushRadius: sharedUniforms.uBrushRadius,
           uBrushPress: sharedUniforms.uBrushPress,
+          uInspectMode: sharedUniforms.uInspectMode,
+          uTime: sharedUniforms.uTime,
           uDetailRepeat: { value: new THREE.Vector2(rug.detailRepeat[0], rug.detailRepeat[1]) },
           uPomScale: { value: rug.pomScale },
           uDetailNormalStr: { value: rug.detailNormalStr },
@@ -3785,8 +3835,10 @@
 
       const hint = document.getElementById('brushHintPill');
       if (hint) {
-        hint.classList.toggle('visible', isInteractive);
-        if (WASH_TOOLS[activeTool]?.hint) {
+        hint.classList.toggle('visible', isInteractive || uvInspectEnabled);
+        if (uvInspectEnabled) {
+          hint.textContent = '🔦 验污灯已开：🟠 橙红=泥垢/咖啡渍 · 🟡 金黄=干灰/杂物 · 🩵 青色=残泡 · 💙 浅蓝=未干水汽（点按钮或按 Tab 关闭）';
+        } else if (WASH_TOOLS[activeTool]?.hint) {
           hint.textContent = `${WASH_TOOLS[activeTool].hint} · 右键旋转视角`;
         } else if (isGroomTool(activeTool)) {
           hint.textContent = '✨ 在毯面或从毯外滑入体验顺毛/逆毛光影 · 右键旋转视角';
@@ -4767,8 +4819,41 @@
       refreshCanvasCursor();
     }
 
+    const uvInspectBtn = document.getElementById('uvInspectBtn');
+    function setUvInspectMode(nextEnabled) {
+      uvInspectEnabled = Boolean(nextEnabled);
+      if (uvInspectBtn) {
+        uvInspectBtn.classList.toggle('uv-active', uvInspectEnabled);
+        uvInspectBtn.textContent = uvInspectEnabled ? '🔦 验污中' : '🔦 验污灯';
+      }
+      if (activeDebrisField) {
+        activeDebrisField.setInspectMode(uvInspectEnabled);
+      }
+      syncSpaToolVisibility();
+    }
+
+    if (uvInspectBtn) {
+      uvInspectBtn.addEventListener('click', () => {
+        setUvInspectMode(!uvInspectEnabled);
+      });
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (studioMode === 'wash') {
+          e.preventDefault();
+          setUvInspectMode(!uvInspectEnabled);
+        }
+      }
+    });
+
     function setStudioMode(nextMode) {
       studioMode = nextMode === 'groom' ? 'groom' : 'wash';
+      if (studioMode !== 'wash' && uvInspectEnabled) {
+        setUvInspectMode(false);
+      }
       document.querySelectorAll('[data-mode]').forEach(b => {
         b.classList.toggle('active', b.dataset.mode === studioMode);
       });
@@ -5025,6 +5110,11 @@
       const targetPress = brushRuntime.pressing ? 1.0 : 0.0;
       brushRuntime.pressAmt += (targetPress - brushRuntime.pressAmt) * Math.min(1, dt * 16);
       sharedUniforms.uBrushPress.value = brushRuntime.pressAmt;
+
+      const targetUv = uvInspectEnabled ? 1.0 : 0.0;
+      uvInspectSmooth += (targetUv - uvInspectSmooth) * Math.min(1, dt * 10);
+      sharedUniforms.uInspectMode.value = uvInspectSmooth < 0.002 ? 0.0 : uvInspectSmooth;
+      sharedUniforms.uTime.value += dt;
 
       // Shortest-arc smooth yaw rotation aligning brush/comb/vacuum/squeegee with stroke velocity!
       let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;

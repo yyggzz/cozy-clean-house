@@ -634,6 +634,14 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     return anyDirty;
   }
 
+  function setInspectMode(enabled) {
+    const mats = [leafMat, clodMat, crumbMat, lintMat];
+    for (let i = 0; i < mats.length; i++) {
+      mats[i].emissive.setHex(enabled ? 0xff921a : 0x000000);
+      mats[i].emissiveIntensity = enabled ? 1.15 : 0.0;
+    }
+  }
+
   function dispose() {
     leafGeo.dispose();
     clodGeo.dispose();
@@ -656,6 +664,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     clearAll,
     syncPileHeight,
     updateInteraction,
+    setInspectMode,
     dispose
   };
 }
