@@ -1861,7 +1861,7 @@
         float washEdge = smoothstep(0.06, 0.38, edgeT);
         float mudBump = washV.r * 0.009 * washEdge;
         float foamPuff = (washV.g * 0.007 + smoothstep(0.62, 1.0, washV.g) * 0.018) * washEdge;
-        float wetWeight = washV.a * (1.0 - washV.g * 0.45) * min(0.015, disp * 0.24) * washEdge;
+        float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.72) * (1.0 - washV.g * 0.45) * min(0.022, disp * 0.36) * washEdge;
 
         vec3 pos = position;
         pos.y += h * disp + mudBump + foamPuff - wetWeight;
@@ -2288,10 +2288,11 @@
             col += vec3(0.55, 0.60, 0.48) * uLightColor * uLightIntensity * oilSpec * 0.14;
           }
 
-          // 3A. Wet-to-Dry Carpet Optics: soaked fibers darken & saturate richly + catch glistening water film specular!
+          // 3A. Wet-to-Dry Carpet Optics: soaking dark -> cool damp matted -> bright warm dry fluff!
           if (wetAmt > 0.004) {
-            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.15)) * 0.54;
-            col = mix(col, soakedCol, wetAmt * 0.92);
+            float dampVis = pow(clamp(wetAmt, 0.0, 1.0), 0.68);
+            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.16)) * vec3(0.50, 0.52, 0.56);
+            col = mix(col, soakedCol, dampVis * 0.90);
 
             // Subtle muddy wash-water tint when dirty water pools before rinsing
             float dirtyWater = clamp(slurryAmt * wetAmt * (1.0 - foamAmt * 0.65), 0.0, 1.0);
@@ -2300,8 +2301,8 @@
 
             float wetSpec = pow(max(dot(N, H), 0.0), 38.0) * (0.50 + 0.50 * detailH);
             float wetFres = pow(1.0 - max(dot(N, V), 0.0), 2.8) * topSurfaceMask;
-            col += uLightColor * uLightIntensity * wetSpec * wetAmt * 0.34;
-            col += mix(uAmbientColor, vec3(0.86, 0.94, 1.0), 0.55) * wetFres * wetAmt * 0.22;
+            col += uLightColor * uLightIntensity * wetSpec * dampVis * 0.36;
+            col += mix(uAmbientColor, vec3(0.84, 0.93, 1.0), 0.60) * wetFres * dampVis * 0.24;
           }
 
           // 3B. Thick Dry-Cracked Clay Mud Crust (Voronoi desiccation cracks when dry -> melts into glossy wet mud when soaked!)
@@ -3218,7 +3219,7 @@
           asmrAudio.playCleanChime();
         }
       } else if (st.cleanPct >= 98 && remDebris === 0 && st.dryPct < 90) {
-        if (st.wetAvg > 0.30) {
+        if (st.wetAvg > 0.45) {
           pill.textContent = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
         } else {
           pill.textContent = `✨ 已刮净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
@@ -4084,16 +4085,16 @@
                     sizeMult,
                     dtSec
                   );
-                  // Both squeegee and vacuum leave crisp groomed carpet lines behind the nozzle!
-                  if (activeTool === 'squeegee' || activeTool === 'vacuum') {
+                  // Squeegee, vacuum, and warm blow-dryer all visibly groom/fluff the carpet pile!
+                  if (activeTool === 'squeegee' || activeTool === 'vacuum' || activeTool === 'dryer') {
                     activeNapSurface.stampStroke(
                       brushRuntime.lastUv.u,
                       brushRuntime.lastUv.v,
                       hit.u,
                       hit.v,
                       'palm',
-                      sizeMult * 0.88,
-                      activeTool === 'vacuum' ? 0.65 : 0.75
+                      sizeMult * (activeTool === 'dryer' ? 0.96 : 0.88),
+                      activeTool === 'dryer' ? 0.42 : (activeTool === 'vacuum' ? 0.65 : 0.75)
                     );
                   }
                   const pileY = 0.004 + activeRugThickness * reliefMult;
@@ -4103,6 +4104,13 @@
                     washTools3D.setSqueegeeWave(surge, dirtyRatio);
                     if (res.pushedAmount > 0.0015) {
                       washTools3D.spawnParticles('squeegee', hit.x, pileY, hit.z, dirX, dirZ, surge > 0.25 ? 4 : 2);
+                    }
+                  } else if (activeTool === 'dryer') {
+                    // Visible rising white evaporating steam clouds while drying damp carpet; golden air motes once dry!
+                    if (res.pushedAmount > 0.0008) {
+                      washTools3D.spawnParticles('steam', hit.x, pileY, hit.z, dirX, dirZ, 3);
+                    } else {
+                      washTools3D.spawnParticles('dryer', hit.x, pileY, hit.z, dirX, dirZ, 1);
                     }
                   } else if (res.needsFoam) {
                     const hintEl = document.getElementById('brushHintPill');
@@ -5062,8 +5070,9 @@
           sizeMult,
           dt
         );
-        if (Math.random() < (activeTool === 'vacuum' ? 0.45 : 0.65)) {
-          washTools3D.spawnParticles(activeTool, brushRuntime.worldX, pileTopY, brushRuntime.worldZ, 0, 0, activeTool === 'rinse' ? 3 : 1);
+        if (!res.needsFoam && Math.random() < (activeTool === 'vacuum' ? 0.45 : 0.70)) {
+          const pTool = (activeTool === 'dryer' && res.pushedAmount > 0.0008) ? 'steam' : activeTool;
+          washTools3D.spawnParticles(pTool, brushRuntime.worldX, pileTopY, brushRuntime.worldZ, 0, 0, pTool === 'rinse' ? 3 : (pTool === 'steam' ? 2 : 1));
         }
         const rug = RUGS[activeRugIndex];
         const panX = rug ? brushRuntime.worldX / Math.max(0.8, rug.width * 0.5) : 0;

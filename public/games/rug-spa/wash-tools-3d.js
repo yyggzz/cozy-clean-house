@@ -599,7 +599,7 @@ export function createWashTools3D(THREE, scene) {
   rinseGroup.add(impactMist);
   root.add(rinseGroup);
 
-  // 5. 💨 Cozy Warm Spa Air Dryer Nozzle
+  // 5. 💨 Sculpted Boutique Spa Warm-Air Dryer (glowing heater ring, scrolling warm-air ribbons & warm drying glow spot!)
   const dryerGroup = new THREE.Group();
   const dGuide = new THREE.Mesh(guideRingGeo, new THREE.MeshBasicMaterial({
     color: 0xffd29d,
@@ -610,27 +610,125 @@ export function createWashTools3D(THREE, scene) {
   dGuide.position.y = 0.008;
   dryerGroup.add(dGuide);
 
-  const dBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 24), creamBodyMat);
-  dBody.position.set(0, 0.80, -0.28);
-  dBody.rotation.x = 0.62;
-  dBody.castShadow = true;
-  dryerGroup.add(dBody);
+  // Angled sleek blow-dryer head + ergonomic charcoal handle
+  const dRig = new THREE.Group();
+  dRig.position.set(0, 0.56, -0.14);
+  dRig.rotation.x = 0.62;
 
-  const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.035, 12, 28), brassMat);
-  dRing.position.set(0, 0.52, -0.08);
-  dRing.rotation.x = Math.PI / 2 + 0.62;
-  dryerGroup.add(dRing);
+  const dBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.56, 28), satinPearlMat);
+  dBody.position.set(0, 0.28, 0);
+  dBody.castShadow = true;
+  dRig.add(dBody);
+
+  // Brushed aluminum rear intake mesh cap
+  const dRearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.08, 24), charcoalTrimMat);
+  dRearCap.position.set(0, 0.58, 0);
+  dRig.add(dRearCap);
+
+  // Champagne-brass magnetic concentrator nozzle ring
+  const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.032, 12, 28), brassMat);
+  dRing.rotation.x = Math.PI / 2;
+  dRing.position.set(0, 0.01, 0);
+  dRig.add(dRing);
+
+  // Recessed glowing warm-amber ceramic heater core (lights up warmly when blowing!)
+  const dCoilMat = new THREE.MeshStandardMaterial({
+    color: 0x4a2c1c,
+    emissive: 0xff8524,
+    emissiveIntensity: 0.15,
+    roughness: 0.4
+  });
+  const dCoil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 10, 24), dCoilMat);
+  dCoil.rotation.x = Math.PI / 2;
+  dCoil.position.set(0, 0.04, 0);
+  dRig.add(dCoil);
+
+  // Sleek angled charcoal grip handle + brass cord collar
+  const dHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.72, 18), charcoalTrimMat);
+  dHandle.position.set(0, 0.36, -0.34);
+  dHandle.rotation.x = -1.18;
+  dHandle.castShadow = true;
+  dRig.add(dHandle);
+
+  const dHandleAccent = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 10, 20), brassMat);
+  dHandleAccent.position.set(0, 0.27, -0.18);
+  dHandleAccent.rotation.x = Math.PI / 2 - 1.18;
+  dRig.add(dHandleAccent);
+  dryerGroup.add(dRig);
+
+  // Procedural scrolling shimmering warm-air stream ribbons on the heat cone!
+  const airCanvas = document.createElement('canvas');
+  airCanvas.width = 128;
+  airCanvas.height = 128;
+  const airG = airCanvas.getContext('2d');
+  airG.clearRect(0, 0, 128, 128);
+  const airBg = airG.createLinearGradient(0, 0, 0, 128);
+  airBg.addColorStop(0.0, 'rgba(255, 224, 170, 0.0)');
+  airBg.addColorStop(0.2, 'rgba(255, 224, 170, 0.34)');
+  airBg.addColorStop(0.7, 'rgba(255, 206, 138, 0.28)');
+  airBg.addColorStop(1.0, 'rgba(255, 206, 138, 0.0)');
+  airG.fillStyle = airBg;
+  airG.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    const x = (i + 0.5) * (128 / 16);
+    const y0 = (i * 29) % 72;
+    const len = 36 + ((i * 19) % 34);
+    const sGrad = airG.createLinearGradient(0, y0, 0, y0 + len);
+    sGrad.addColorStop(0.0, 'rgba(255, 245, 220, 0.0)');
+    sGrad.addColorStop(0.5, 'rgba(255, 238, 200, 0.72)');
+    sGrad.addColorStop(1.0, 'rgba(255, 245, 220, 0.0)');
+    airG.strokeStyle = sGrad;
+    airG.lineWidth = 2.6;
+    airG.beginPath();
+    airG.moveTo(x, y0);
+    airG.lineTo(x, y0 + len);
+    airG.stroke();
+  }
+  const airTex = new THREE.CanvasTexture(airCanvas);
+  airTex.colorSpace = THREE.SRGBColorSpace;
+  airTex.wrapS = THREE.RepeatWrapping;
+  airTex.wrapT = THREE.RepeatWrapping;
 
   const dHeatMat = new THREE.MeshBasicMaterial({
-    color: 0xffdfb0,
+    map: airTex,
+    color: 0xffe0a8,
     transparent: true,
     opacity: 0.0,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide
   });
-  const dHeatCone = new THREE.Mesh(new THREE.ConeGeometry(0.84, 0.48, 22, 1, true), dHeatMat);
-  dHeatCone.position.set(0, 0.25, 0.0);
+  const dHeatCone = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.54, 24, 1, true), dHeatMat);
+  dHeatCone.position.set(0, 0.28, 0.02);
   dryerGroup.add(dHeatCone);
+
+  // Soft warm sunlit golden glow pool on the rug surface right under the warm air blast!
+  const warmSpotCanvas = document.createElement('canvas');
+  warmSpotCanvas.width = 128;
+  warmSpotCanvas.height = 128;
+  const wsg = warmSpotCanvas.getContext('2d');
+  const wsGrad = wsg.createRadialGradient(64, 64, 6, 64, 64, 60);
+  wsGrad.addColorStop(0.0, 'rgba(255, 218, 152, 0.78)');
+  wsGrad.addColorStop(0.48, 'rgba(255, 198, 120, 0.34)');
+  wsGrad.addColorStop(1.0, 'rgba(255, 190, 110, 0.0)');
+  wsg.fillStyle = wsGrad;
+  wsg.fillRect(0, 0, 128, 128);
+  const warmSpotTex = new THREE.CanvasTexture(warmSpotCanvas);
+  warmSpotTex.colorSpace = THREE.SRGBColorSpace;
+
+  const dWarmSpotMat = new THREE.MeshBasicMaterial({
+    map: warmSpotTex,
+    color: 0xffd596,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const dWarmSpotGeo = new THREE.PlaneGeometry(2.05, 2.05);
+  dWarmSpotGeo.rotateX(-Math.PI / 2);
+  const dWarmSpot = new THREE.Mesh(dWarmSpotGeo, dWarmSpotMat);
+  dWarmSpot.position.set(0, 0.015, 0.0);
+  dryerGroup.add(dWarmSpot);
   root.add(dryerGroup);
 
   scene.add(root);
@@ -698,9 +796,13 @@ export function createWashTools3D(THREE, scene) {
     } else if (toolKey === 'scrub') {
       pMat.color.setHex(0xeadfd2);
       pMat.size = 0.13;
+    } else if (toolKey === 'steam') {
+      // Soft, billowy warm-white evaporating steam clouds curling upward off damp wool!
+      pMat.color.setHex(0xf8fbff);
+      pMat.size = 0.28;
     } else if (toolKey === 'dryer') {
-      pMat.color.setHex(0xffe6bd);
-      pMat.size = 0.12;
+      pMat.color.setHex(0xffe2b0);
+      pMat.size = 0.14;
     } else if (toolKey === 'squeegee') {
       // Crystal-clear sparkling aqua water droplets when pushing clean water, or warm beige when pushing dirty suds!
       pMat.color.copy(sqCleanCol).lerp(sqDirtyCol, Math.min(1.0, sqWaveDirty * 1.1));
@@ -717,7 +819,7 @@ export function createWashTools3D(THREE, scene) {
       const i = pCursor;
       pCursor = (pCursor + 1) % MAX_P;
       const a = Math.random() * Math.PI * 2;
-      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'rinse' ? 0.24 : 0.30);
+      const spread = toolKey === 'vacuum' ? 0.36 : (toolKey === 'steam' ? 0.42 : (toolKey === 'rinse' ? 0.24 : 0.30));
 
       if (toolKey === 'squeegee') {
         // Spawn sparkling water droplets right along the wide leading edge of the squeegee blade!
@@ -741,6 +843,12 @@ export function createWashTools3D(THREE, scene) {
           pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
           pVel[i * 3 + 2] = -oz * 3.6;
           pGravity[i] = 0.0;
+        } else if (toolKey === 'steam') {
+          // Buoyant evaporating steam rising smoothly & curling outward off damp carpet fibers!
+          pVel[i * 3]     = Math.cos(a) * (0.35 + Math.random() * 0.45);
+          pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
+          pVel[i * 3 + 2] = Math.sin(a) * (0.35 + Math.random() * 0.45);
+          pGravity[i] = -0.35; // Negative gravity = gentle warm rising buoyancy!
         } else if (toolKey === 'foam' || toolKey === 'rinse') {
           const spd = toolKey === 'rinse' ? 1.55 : 0.9;
           pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.60);
@@ -748,10 +856,10 @@ export function createWashTools3D(THREE, scene) {
           pVel[i * 3 + 2] = Math.sin(a) * (0.28 + Math.random() * 0.60);
           pGravity[i] = 2.8;
         } else if (toolKey === 'dryer') {
-          pVel[i * 3]     = Math.cos(a) * (0.45 + Math.random() * 0.6);
-          pVel[i * 3 + 1] = 0.32 + Math.random() * 0.35;
-          pVel[i * 3 + 2] = Math.sin(a) * (0.45 + Math.random() * 0.6);
-          pGravity[i] = 0.6;
+          pVel[i * 3]     = Math.cos(a) * (0.65 + Math.random() * 0.70);
+          pVel[i * 3 + 1] = 0.28 + Math.random() * 0.35;
+          pVel[i * 3 + 2] = Math.sin(a) * (0.65 + Math.random() * 0.70);
+          pGravity[i] = 0.3;
         } else {
           pVel[i * 3]     = dirX * 0.8 + Math.cos(a) * 0.55;
           pVel[i * 3 + 1] = 0.55 + Math.random() * 0.55;
@@ -760,7 +868,7 @@ export function createWashTools3D(THREE, scene) {
         }
       }
       pLife[i] = 0;
-      pMaxLife[i] = toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.24);
+      pMaxLife[i] = toolKey === 'steam' ? (0.48 + Math.random() * 0.34) : (toolKey === 'vacuum' ? (0.14 + Math.random() * 0.14) : (0.22 + Math.random() * 0.24));
     }
   }
 
@@ -879,7 +987,16 @@ export function createWashTools3D(THREE, scene) {
     if (rinseActive) {
       impactMist.scale.set(0.96 + 0.08 * Math.sin(sqWavePhase * 1.9), 1.0, 0.9 + 0.2 * Math.cos(sqWavePhase * 2.7));
     }
-    dHeatMat.opacity += ((toolKey === 'dryer' ? (pressing ? 0.24 : 0) : 0) - dHeatMat.opacity) * Math.min(1, dt * 12);
+    const dryerActive = toolKey === 'dryer' && pressing;
+    if (dryerActive) {
+      airTex.offset.y += dt * 3.6;
+      dHeatCone.rotation.y += dt * 1.4;
+      const pulse = 0.92 + 0.08 * Math.sin(sqWavePhase * 1.6);
+      dWarmSpot.scale.setScalar(pulse);
+    }
+    dHeatMat.opacity += ((dryerActive ? 0.68 : 0.0) - dHeatMat.opacity) * Math.min(1, dt * 14);
+    dWarmSpotMat.opacity += ((dryerActive ? 0.52 : 0.0) - dWarmSpotMat.opacity) * Math.min(1, dt * 12);
+    dCoilMat.emissiveIntensity += ((dryerActive ? 2.4 : 0.15) - dCoilMat.emissiveIntensity) * Math.min(1, dt * 10);
   }
 
   return {

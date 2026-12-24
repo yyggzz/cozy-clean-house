@@ -664,12 +664,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             }
           } else if (toolKey === 'squeegee') {
             touchedWash = true;
-            // Crisp real-world squeegee extraction: strips soapy lather AND squeezes out excess water cleanly
-            // down to semi-dry (~0.12), producing a dramatic wet-to-clean reveal line & live 3D water bow-wave!
+            // Crisp real-world squeegee extraction: strips soapy lather AND squeezes out standing pooled water
+            // down to clean damp (~0.34), creating a clear soaking->damp reveal and leaving real dampness for the dryer!
             const scrape = falloff * 0.94;
             const takeFoam = fFoam[idx] * scrape;
             const takeSlurry = fSlurry[idx];
-            const excessWet = Math.max(0, fWet[idx] - 0.12) * falloff * 0.88;
+            const excessWet = Math.max(0, fWet[idx] - 0.34) * falloff * 0.88;
             const takeMud = fMud[idx] * (0.06 + fWet[idx] * 0.22 + fFoam[idx] * 0.16) * falloff * 0.32;
 
             fFoam[idx] = clamp01(fFoam[idx] - takeFoam);
