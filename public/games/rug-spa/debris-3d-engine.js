@@ -1,11 +1,11 @@
 // =========================================================
-// COZY CLEAN HOUSE — Step 3A+: Photorealistic 3D Physical Solid Debris System
-// Uses procedural botanical & soil Canvas PBR maps (Albedo + Alpha + Bump) on
-// sculpted multi-segment InstancedMeshes:
-//   1. Veined curled dried autumn leaves (alpha-cut serrated leaf + stem + veins + bump)
-//   2. Porous crumbly dried soil clods (higher-detail organic lumps + gritty soil bump map)
-//   3. Fine dry sand/earth pellets & crumbs nestled deep between fibers
-//   4. Dry straw/grass splinters + fine wispy tangled hair strands
+// COZY CLEAN HOUSE — Step 3A++: Photorealistic Macro-Scan 3D Solid Debris Engine
+// Uses studio macro-photography RGBA + Normal PBR atlases & Instanced Contact AO Shadows:
+//   1. 4 distinct curled real autumn leaves (oak, chestnut maple, birch, crumbled leaf)
+//   2. Fractured porous dried garden soil & mud clods (faceted clay geometry + photo soil PBR)
+//   3. Gritty mineral earth pellets & real porous toasted biscuit/cracker crumbs
+//   4. Real rough-bark wood twig splinters, dry pine needles & wispy translucent pet-fur tufts
+//   5. Per-item Instanced Grounded Contact AO Shadow so every piece sits nestled into the rug!
 // =========================================================
 
 function hash1(n) {
@@ -14,235 +14,116 @@ function hash1(n) {
 }
 
 /**
- * Procedural 256x256 Botanical Dried Autumn Leaf PBR Maps (Albedo+Alpha & Bump)
+ * Remap a PlaneGeometry's UVs cleanly into a 2x2 atlas quadrant with subtle mip-safe padding.
+ * col: 0 (left) | 1 (right), rowTop: 0 (top half -> V=[0.5..1]) | 1 (bottom half -> V=[0..0.5])
  */
-function buildLeafTextures(THREE) {
-  const S = 256;
-  const cCol = document.createElement('canvas');
-  cCol.width = S; cCol.height = S;
-  const g = cCol.getContext('2d');
-
-  const cBump = document.createElement('canvas');
-  cBump.width = S; cBump.height = S;
-  const gb = cBump.getContext('2d');
-  gb.fillStyle = '#808080';
-  gb.fillRect(0, 0, S, S);
-
-  g.clearRect(0, 0, S, S);
-
-  // Draw authentic pointed ovate leaf silhouette with subtle organic serrated edge + stem
-  const drawLeafPath = ctx => {
-    ctx.beginPath();
-    // Slender dry stem at bottom
-    ctx.moveTo(125, 248);
-    ctx.lineTo(124, 212);
-    // Left serrated-organic blade edge up to pointed apex
-    const ptsL = [
-      [124, 212], [96, 198], [72, 174], [58, 146], [56, 118],
-      [64, 92], [78, 66], [98, 42], [116, 22], [128, 10]
-    ];
-    for (let i = 1; i < ptsL.length; i++) {
-      const [x0, y0] = ptsL[i - 1];
-      const [x1, y1] = ptsL[i];
-      const mx = (x0 + x1) * 0.5 - (i < 8 ? 5 : 1);
-      const my = (y0 + y1) * 0.5 + 2;
-      ctx.quadraticCurveTo(mx, my, x1, y1);
-    }
-    // Right blade edge back down to stem
-    const ptsR = [
-      [128, 10], [142, 24], [160, 44], [178, 68], [192, 95],
-      [198, 122], [194, 150], [178, 176], [156, 199], [132, 212]
-    ];
-    for (let i = 1; i < ptsR.length; i++) {
-      const [x0, y0] = ptsR[i - 1];
-      const [x1, y1] = ptsR[i];
-      const mx = (x0 + x1) * 0.5 + (i > 1 ? 5 : 1);
-      const my = (y0 + y1) * 0.5 + 2;
-      ctx.quadraticCurveTo(mx, my, x1, y1);
-    }
-    ctx.lineTo(131, 248);
-    ctx.closePath();
-  };
-
-  g.save();
-  drawLeafPath(g);
-  g.clip();
-
-  // Warm mottled dried leaf base gradient (light ochre center -> crisped chestnut edges)
-  const rad = g.createRadialGradient(128, 125, 16, 128, 125, 118);
-  rad.addColorStop(0.0, '#c89b63');
-  rad.addColorStop(0.55, '#a47240');
-  rad.addColorStop(0.88, '#7b4f2a');
-  rad.addColorStop(1.0, '#5a361a');
-  g.fillStyle = rad;
-  g.fillRect(0, 0, S, S);
-
-  // Dried organic spots / weathered specks
-  for (let i = 0; i < 65; i++) {
-    const x = 45 + hash1(i * 11.3) * 165;
-    const y = 18 + hash1(i * 17.9) * 195;
-    const r = 2 + hash1(i * 5.7) * 11;
-    g.fillStyle = i % 3 === 0 ? 'rgba(62, 36, 18, 0.28)' : 'rgba(210, 168, 108, 0.22)';
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
+function remapQuadUVs(geo, col, rowTop) {
+  const uv = geo.attributes.uv;
+  const pad = 0.012;
+  const u0 = col * 0.5 + pad;
+  const u1 = (col + 1) * 0.5 - pad;
+  const v0 = (1 - rowTop) * 0.5 + pad;
+  const v1 = (2 - rowTop) * 0.5 - pad;
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i);
+    const v = uv.getY(i);
+    uv.setXY(i, u0 + u * (u1 - u0), v0 + v * (v1 - v0));
   }
-
-  // Crisp midrib + curved lateral botanical veins (both albedo & bump!)
-  const drawVeins = (ctx, col, wScale) => {
-    ctx.strokeStyle = col;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 4.2 * wScale;
-    ctx.beginPath();
-    ctx.moveTo(128, 248);
-    ctx.quadraticCurveTo(127, 130, 128, 16);
-    ctx.stroke();
-
-    for (let k = 0; k < 6; k++) {
-      const yBase = 192 - k * 27;
-      const span = 62 - Math.abs(k - 2.3) * 14;
-      ctx.lineWidth = (2.2 - k * 0.2) * wScale;
-      // Left lateral vein
-      ctx.beginPath();
-      ctx.moveTo(127, yBase);
-      ctx.quadraticCurveTo(127 - span * 0.55, yBase - 8, 127 - span, yBase - 26);
-      ctx.stroke();
-      // Right lateral vein
-      ctx.beginPath();
-      ctx.moveTo(129, yBase - 4);
-      ctx.quadraticCurveTo(129 + span * 0.55, yBase - 12, 129 + span, yBase - 30);
-      ctx.stroke();
-    }
-  };
-  drawVeins(g, 'rgba(66, 38, 18, 0.72)', 1.0);
-  g.restore();
-
-  // Bump map: raised veins + crinkled papery micro-cells
-  gb.save();
-  drawLeafPath(gb);
-  gb.clip();
-  for (let i = 0; i < 120; i++) {
-    const x = 45 + hash1(i * 23.1) * 165;
-    const y = 18 + hash1(i * 31.7) * 195;
-    const r = 3 + hash1(i * 9.3) * 8;
-    gb.fillStyle = i % 2 === 0 ? 'rgba(185,185,185,0.22)' : 'rgba(70,70,70,0.22)';
-    gb.beginPath();
-    gb.arc(x, y, r, 0, Math.PI * 2);
-    gb.fill();
-  }
-  drawVeins(gb, 'rgba(240,240,240,0.85)', 1.25);
-  gb.restore();
-
-  const map = new THREE.CanvasTexture(cCol);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const bumpMap = new THREE.CanvasTexture(cBump);
-  bumpMap.colorSpace = THREE.NoColorSpace;
-  return { map, bumpMap };
+  uv.needsUpdate = true;
 }
 
 /**
- * Procedural 256x256 Gritty Porous Dried Soil & Mud Clod PBR Maps (Albedo & Bump)
+ * Sculpted curled 3D botanical card (distinct natural dry curl per variant!).
  */
-function buildSoilTextures(THREE) {
-  const S = 256;
-  const cCol = document.createElement('canvas');
-  cCol.width = S; cCol.height = S;
-  const g = cCol.getContext('2d');
-
-  const cBump = document.createElement('canvas');
-  cBump.width = S; cBump.height = S;
-  const gb = cBump.getContext('2d');
-
-  g.fillStyle = '#6f563e';
-  g.fillRect(0, 0, S, S);
-  gb.fillStyle = '#808080';
-  gb.fillRect(0, 0, S, S);
-
-  // Layered soil aggregates, dark earthy pores, and pale sandy mineral specks!
-  for (let i = 0; i < 950; i++) {
-    const x = hash1(i * 13.7 + 1.1) * S;
-    const y = hash1(i * 29.3 + 2.7) * S;
-    const r = 1.2 + hash1(i * 7.3) * 6.5;
-    const mode = i % 5;
-    if (mode === 0) {
-      g.fillStyle = 'rgba(46, 33, 21, 0.55)';
-      gb.fillStyle = 'rgba(30, 30, 30, 0.65)';
-    } else if (mode === 1) {
-      g.fillStyle = 'rgba(148, 122, 92, 0.42)';
-      gb.fillStyle = 'rgba(225, 225, 225, 0.55)';
-    } else if (mode === 2) {
-      g.fillStyle = 'rgba(88, 68, 48, 0.48)';
-      gb.fillStyle = 'rgba(165, 165, 165, 0.42)';
-    } else if (mode === 3) {
-      g.fillStyle = 'rgba(190, 168, 134, 0.36)'; // Fine quartz sand fleck
-      gb.fillStyle = 'rgba(245, 245, 245, 0.65)';
-    } else {
-      g.fillStyle = 'rgba(58, 42, 28, 0.45)';
-      gb.fillStyle = 'rgba(60, 60, 60, 0.55)';
-    }
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-    gb.beginPath();
-    gb.arc(x, y, r, 0, Math.PI * 2);
-    gb.fill();
-  }
-
-  const map = new THREE.CanvasTexture(cCol);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  const bumpMap = new THREE.CanvasTexture(cBump);
-  bumpMap.colorSpace = THREE.NoColorSpace;
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
-  return { map, bumpMap };
-}
-
-/**
- * Curled & twisted multi-segment leaf mesh (paper-thin organic dried cup & tip arch).
- */
-function buildCurledLeafGeometry(THREE) {
-  const geo = new THREE.PlaneGeometry(0.18, 0.25, 6, 8);
+function buildCurledAtlasCardGeometry(THREE, w, h, col, rowTop, curlMode = 0) {
+  const geo = new THREE.PlaneGeometry(w, h, 7, 7);
   geo.rotateX(-Math.PI / 2);
+  remapQuadUVs(geo, col, rowTop);
+
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    const xn = x / 0.09;
-    const zn = z / 0.125;
-    // Natural asymmetric dried curl: edges roll up, slight diagonal twist!
-    const cup = (xn * xn) * 0.028 + Math.max(0, zn * zn - 0.15) * 0.022;
-    const twist = xn * zn * 0.014;
-    const ripple = Math.sin(zn * 5.2 + xn * 2.1) * 0.004;
-    pos.setY(i, cup + twist + ripple);
+    const xn = x / (w * 0.5);
+    const zn = z / (h * 0.5);
+    let y = 0;
+    if (curlMode === 0) {
+      // Oak leaf: subtle upturned dry lobed margins + gentle S-wave
+      y = (xn * xn) * 0.024 + (zn * zn) * 0.015 + xn * zn * 0.012 + Math.sin(zn * 4.5) * 0.004;
+    } else if (curlMode === 1) {
+      // Maple leaf: dramatic crispy dry cup curl at pointed tips
+      y = (xn * xn + zn * zn) * 0.026 + Math.sin(xn * 3.8 + zn * 2.4) * 0.006;
+    } else if (curlMode === 2) {
+      // Birch leaf: natural arched bridge resting on stem & apex
+      y = (1.0 - zn * zn) * 0.016 + (xn * xn) * 0.022 - xn * zn * 0.010;
+    } else if (curlMode === 3) {
+      // Crumbled leaf shard: sharp asymmetric dry twist
+      y = Math.abs(xn) * 0.022 + (zn * zn) * 0.018 + xn * zn * 0.018;
+    } else if (curlMode === 4) {
+      // Bark twig / pine needles: slight organic bow arch
+      y = 0.008 + Math.max(0, 1.0 - (xn * xn + zn * zn) * 0.5) * 0.011 + xn * zn * 0.007;
+    } else if (curlMode === 5) {
+      // Wispy pet fur tuft: soft airy puffed dome resting loosely on carpet tips!
+      const r2 = Math.min(1.0, xn * xn + zn * zn);
+      y = 0.004 + (1.0 - r2) * 0.024 + Math.sin(xn * 5.0) * Math.cos(zn * 5.0) * 0.003;
+    } else {
+      // Crumb shard: crisp raised chunky center with beveled outer bite edges
+      const r2 = Math.min(1.0, xn * xn + zn * zn);
+      y = 0.004 + (1.0 - r2 * 0.85) * 0.022;
+    }
+    pos.setY(i, y);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
 /**
- * Higher-subdivision organic crumbly mud clod (multi-lobed flattened earth clump, NOT a low-poly rock!).
+ * Sharp-crevice fractured dried clay & garden soil clod (multi-faceted angular earth lump, NOT a smooth sphere!).
  */
-function buildMudClodGeometry(THREE) {
-  const geo = new THREE.IcosahedronGeometry(0.056, 2);
+function buildFracturedClodGeometry(THREE, radius = 0.052, detail = 2, seedOffset = 0) {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
   const pos = geo.attributes.position;
+  // Generate 7 deterministic fracture cutting planes so the clod looks genuinely broken off dried mud!
+  const planes = [];
+  for (let p = 0; p < 7; p++) {
+    const a = hash1(p * 17.3 + seedOffset + 1.1) * Math.PI * 2;
+    const elev = (hash1(p * 31.7 + seedOffset + 2.3) - 0.35) * Math.PI * 0.65;
+    planes.push({
+      nx: Math.cos(a) * Math.cos(elev),
+      ny: Math.sin(elev),
+      nz: Math.sin(a) * Math.cos(elev),
+      d: radius * (0.62 + hash1(p * 43.1 + seedOffset + 5.7) * 0.28)
+    });
+  }
+
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
     let z = pos.getZ(i);
     const len = Math.hypot(x, y, z) || 1;
     const nx = x / len, ny = y / len, nz = z / len;
-    // Multi-frequency lumpy soil clumping
-    const lump =
-      1.0 +
-      Math.sin(nx * 3.4 + ny * 2.1) * 0.18 +
-      Math.cos(nz * 4.2 - nx * 2.7) * 0.14 +
-      Math.sin(ny * 7.1 + nz * 6.3) * 0.07;
-    x *= lump * 1.12;
-    // Flatten underside so clods sit snugly embedded in carpet fibers!
-    y = y < 0 ? y * lump * 0.36 : y * lump * 0.62;
-    z *= lump * 0.96;
+
+    // Sharp angular ridge noise + porous micro-pitting
+    const ridge1 = 1.0 - Math.abs(Math.sin(nx * 4.3 + ny * 3.1 + seedOffset));
+    const ridge2 = 1.0 - Math.abs(Math.cos(nz * 5.7 - nx * 4.9 + seedOffset * 1.7));
+    const grit = (hash1(nx * 37.1 + ny * 53.7 + nz * 71.3 + seedOffset) - 0.5) * 0.20;
+    const scale = 0.82 + ridge1 * 0.24 + ridge2 * 0.16 + grit;
+
+    x *= scale * 1.18;
+    y *= scale * (y < 0 ? 0.34 : 0.66); // Flat underside sits firmly embedded in rug fibers!
+    z *= scale * 0.94;
+
+    // Slice gently along fracture planes for crisp broken-earth facets
+    for (let p = 0; p < planes.length; p++) {
+      const pl = planes[p];
+      const dot = x * pl.nx + y * pl.ny + z * pl.nz;
+      if (dot > pl.d) {
+        const push = (dot - pl.d) * 0.68;
+        x -= pl.nx * push;
+        y -= pl.ny * push;
+        z -= pl.nz * push;
+      }
+    }
     pos.setXYZ(i, x, y, z);
   }
   geo.computeVertexNormals();
@@ -250,33 +131,24 @@ function buildMudClodGeometry(THREE) {
 }
 
 /**
- * Fine organic soil/sand grit pellet geometry (nested low in carpet fibers).
+ * Soft warm-umber radial Contact AO shadow decal texture (grounds every piece of debris into wool pile!).
  */
-function buildCrumbGeometry(THREE) {
-  const geo = new THREE.IcosahedronGeometry(0.021, 1);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const k = 0.82 + 0.34 * hash1(x * 73.1 + y * 91.7 + z * 47.3);
-    pos.setXYZ(i, x * k * 1.15, y * k * 0.52, z * k * 0.92);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
- * Ultra-fine realistic dry grass/straw blade + delicate wispy tangled fiber tuft.
- */
-function buildFineHairStrandGeometry(THREE) {
-  // Paper-thin tapering curved strand (NOT a thick plastic worm!)
-  const pts = [
-    new THREE.Vector3(-0.075, 0.004, -0.018),
-    new THREE.Vector3(-0.028, 0.011, 0.024),
-    new THREE.Vector3(0.025, 0.006, -0.016),
-    new THREE.Vector3(0.078, 0.013, 0.014)
-  ];
-  const curve = new THREE.CatmullRomCurve3(pts);
-  return new THREE.TubeGeometry(curve, 12, 0.0028, 4, false);
+function buildDebrisShadowTexture(THREE) {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  const grad = g.createRadialGradient(S * 0.5, S * 0.5, 4, S * 0.5, S * 0.5, S * 0.48);
+  grad.addColorStop(0.0, 'rgba(22, 14, 7, 0.72)');
+  grad.addColorStop(0.42, 'rgba(26, 17, 9, 0.44)');
+  grad.addColorStop(0.75, 'rgba(30, 20, 11, 0.14)');
+  grad.addColorStop(1.0, 'rgba(30, 20, 11, 0.0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 /**
@@ -284,81 +156,166 @@ function buildFineHairStrandGeometry(THREE) {
  */
 export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.08, alphaSampler = null) {
   const group = new THREE.Group();
+  const texLoader = new THREE.TextureLoader();
 
-  const leafTex = buildLeafTextures(THREE);
-  const soilTex = buildSoilTextures(THREE);
+  const loadTex = (path, isColor = true, repeat = false) => {
+    const t = texLoader.load(path);
+    t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = 8;
+    if (repeat) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+    }
+    return t;
+  };
 
-  const leafGeo = buildCurledLeafGeometry(THREE);
-  const clodGeo = buildMudClodGeometry(THREE);
-  const crumbGeo = buildCrumbGeometry(THREE);
-  const lintGeo = buildFineHairStrandGeometry(THREE);
+  const leavesAlb = loadTex('../../assets/textures/debris/leaves_atlas_albedo.webp?v=1', true, false);
+  const leavesNrm = loadTex('../../assets/textures/debris/leaves_atlas_normal.webp?v=1', false, false);
+  const extrasAlb = loadTex('../../assets/textures/debris/extras_atlas_albedo.webp?v=1', true, false);
+  const extrasNrm = loadTex('../../assets/textures/debris/extras_atlas_normal.webp?v=1', false, false);
+  const soilAlb   = loadTex('../../assets/textures/debris/soil_albedo.webp?v=1', true, true);
+  const soilNrm   = loadTex('../../assets/textures/debris/soil_normal.webp?v=1', false, true);
+  const shadowTex = buildDebrisShadowTexture(THREE);
+
+  // Geometries: 4 distinct real curled autumn leaves + 2 fractured soil clods + gritty earth + twig + pine + fur + biscuit!
+  const geos = {
+    leaf0:   buildCurledAtlasCardGeometry(THREE, 0.24, 0.24, 0, 0, 0), // Oak leaf
+    leaf1:   buildCurledAtlasCardGeometry(THREE, 0.25, 0.25, 1, 0, 1), // Chestnut maple
+    leaf2:   buildCurledAtlasCardGeometry(THREE, 0.21, 0.21, 0, 1, 2), // Russet birch
+    leaf3:   buildCurledAtlasCardGeometry(THREE, 0.22, 0.22, 1, 1, 3), // Crumbled leaf
+    clod0:   buildFracturedClodGeometry(THREE, 0.052, 2, 1.3),
+    clod1:   buildFracturedClodGeometry(THREE, 0.046, 2, 7.9),
+    grit:    buildFracturedClodGeometry(THREE, 0.020, 1, 15.1),
+    biscuit: buildCurledAtlasCardGeometry(THREE, 0.115, 0.115, 1, 1, 6), // Porous toasted crumb
+    twig:    buildCurledAtlasCardGeometry(THREE, 0.25, 0.25, 0, 0, 4),   // Bark wood splinter
+    pine:    buildCurledAtlasCardGeometry(THREE, 0.22, 0.22, 1, 0, 4),   // Crossed pine needles
+    fur:     buildCurledAtlasCardGeometry(THREE, 0.21, 0.21, 0, 1, 5)    // Soft wispy pet fur tuft!
+  };
 
   const leafMat = new THREE.MeshStandardMaterial({
-    map: leafTex.map,
-    bumpMap: leafTex.bumpMap,
-    bumpScale: 0.014,
-    alphaTest: 0.42,
+    map: leavesAlb,
+    normalMap: leavesNrm,
+    normalScale: new THREE.Vector2(1.45, 1.45),
+    alphaTest: 0.36,
     color: 0xffffff,
-    roughness: 0.86,
+    roughness: 0.88,
     metalness: 0.0,
     side: THREE.DoubleSide
   });
 
-  const clodMat = new THREE.MeshStandardMaterial({
-    map: soilTex.map,
-    bumpMap: soilTex.bumpMap,
-    bumpScale: 0.022,
+  const soilMat = new THREE.MeshStandardMaterial({
+    map: soilAlb,
+    normalMap: soilNrm,
+    normalScale: new THREE.Vector2(1.85, 1.85),
     color: 0xffffff,
     roughness: 0.96,
     metalness: 0.0
   });
 
-  const crumbMat = new THREE.MeshStandardMaterial({
-    map: soilTex.map,
-    bumpMap: soilTex.bumpMap,
-    bumpScale: 0.015,
-    color: 0xffffff,
-    roughness: 0.92,
-    metalness: 0.0
-  });
-
-  const lintMat = new THREE.MeshStandardMaterial({
+  const extrasCutoutMat = new THREE.MeshStandardMaterial({
+    map: extrasAlb,
+    normalMap: extrasNrm,
+    normalScale: new THREE.Vector2(1.55, 1.55),
+    alphaTest: 0.34,
     color: 0xffffff,
     roughness: 0.90,
-    metalness: 0.0
+    metalness: 0.0,
+    side: THREE.DoubleSide
+  });
+
+  // Soft alpha-blended material strictly for translucent wispy pet fur tufts (zero harsh alphaTest cutout!)
+  const furMat = new THREE.MeshStandardMaterial({
+    map: extrasAlb,
+    normalMap: extrasNrm,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: false,
+    alphaTest: 0.02,
+    color: 0xffffff,
+    roughness: 0.96,
+    metalness: 0.0,
+    side: THREE.DoubleSide
+  });
+
+  const shadowGeo = new THREE.PlaneGeometry(1.0, 1.0);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: shadowTex,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false
   });
 
   const COUNTS = {
-    leaf: 34,
-    clod: 48,
-    crumb: 92,
-    lint: 52
+    leaf0: 10,
+    leaf1: 9,
+    leaf2: 9,
+    leaf3: 9,
+    clod0: 22,
+    clod1: 20,
+    grit: 76,
+    biscuit: 20,
+    twig: 14,
+    pine: 12,
+    fur: 22
   };
 
-  const meshes = {
-    leaf: new THREE.InstancedMesh(leafGeo, leafMat, COUNTS.leaf),
-    clod: new THREE.InstancedMesh(clodGeo, clodMat, COUNTS.clod),
-    crumb: new THREE.InstancedMesh(crumbGeo, crumbMat, COUNTS.crumb),
-    lint: new THREE.InstancedMesh(lintGeo, lintMat, COUNTS.lint)
+  const TYPE_MATS = {
+    leaf0: leafMat,
+    leaf1: leafMat,
+    leaf2: leafMat,
+    leaf3: leafMat,
+    clod0: soilMat,
+    clod1: soilMat,
+    grit: soilMat,
+    biscuit: extrasCutoutMat,
+    twig: extrasCutoutMat,
+    pine: extrasCutoutMat,
+    fur: furMat
   };
 
-  Object.values(meshes).forEach(m => {
-    m.castShadow = true;
+  // Map fine-grained visual mesh types to the 4 ASMR sound categories in asmr-audio.js!
+  const SOUND_KIND = {
+    leaf0: 'leaf', leaf1: 'leaf', leaf2: 'leaf', leaf3: 'leaf',
+    clod0: 'clod', clod1: 'clod',
+    grit: 'crumb', biscuit: 'crumb',
+    twig: 'leaf', pine: 'leaf', fur: 'lint'
+  };
+
+  const TYPES = Object.keys(COUNTS);
+  const meshes = {};
+  let totalCap = 0;
+  for (const t of TYPES) {
+    const m = new THREE.InstancedMesh(geos[t], TYPE_MATS[t], COUNTS[t]);
+    m.castShadow = t !== 'fur';
     m.receiveShadow = true;
+    if (t === 'fur') m.renderOrder = 2;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    meshes[t] = m;
     group.add(m);
-  });
+    totalCap += COUNTS[t];
+  }
+
+  // Single unified InstancedMesh rendering tight grounded Contact AO shadows directly onto the wool rug!
+  const shadowMesh = new THREE.InstancedMesh(shadowGeo, shadowMat, totalCap);
+  shadowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  shadowMesh.renderOrder = 1;
+  group.add(shadowMesh);
 
   const items = [];
   const dummy = new THREE.Object3D();
+  const shadowDummy = new THREE.Object3D();
   const colorTmp = new THREE.Color();
 
-  // Natural subtle tints multiplying over the detailed botanical & soil textures!
+  // Subtle natural organic color variations multiplying over the real photographic textures
   const PALETTES = {
-    leaf:  [0xffffff, 0xf2dfc8, 0xe8c7a3, 0xd9b89c, 0xc7a386],
-    clod:  [0xd8c9b8, 0xc4b19d, 0xb29d87, 0x9e8974],
-    crumb: [0xe6d6be, 0xcfb99c, 0xb8a084, 0xf0e2cc, 0xa8927a],
-    lint:  [0x9a8462, 0xb89f78, 0xd8d1c5, 0x7a654a, 0xe2dcd2] // Mix of dry straw blades & wispy hair/lint!
+    leaf:    [0xffffff, 0xf7ead8, 0xeed9be, 0xe5cca8, 0xd8bd9a],
+    clod:    [0xffffff, 0xf5eadc, 0xe8d9c6, 0xd9c7b0],
+    grit:    [0xffffff, 0xf5ebd8, 0xe5d6be, 0xd4c0a4],
+    biscuit: [0xffffff, 0xf7ead6, 0xedd8bc],
+    twig:    [0xffffff, 0xeee2d2, 0xdccbb6],
+    fur:     [0xffffff, 0xf8f1e6, 0xeae0d0, 0xd8c8b2]
   };
 
   const state = {
@@ -368,25 +325,56 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
   };
 
   function writeInstanceMatrix(item) {
-    const mesh = meshes[item.kind];
+    const mesh = meshes[item.type];
     if (item.state === 'gone') {
       dummy.position.set(0, -99, 0);
       dummy.scale.setScalar(0.0001);
       dummy.rotation.set(0, 0, 0);
-    } else {
-      dummy.position.set(item.x, item.y, item.z);
-      dummy.rotation.set(item.rx, item.ry, item.rz);
-      dummy.scale.set(item.sx * item.visScale, item.sy * item.visScale, item.sz * item.visScale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(item.instIdx, dummy.matrix);
+
+      shadowDummy.position.set(0, -99, 0);
+      shadowDummy.scale.setScalar(0.0001);
+      shadowDummy.rotation.set(0, 0, 0);
+      shadowDummy.updateMatrix();
+      shadowMesh.setMatrixAt(item.shadowIdx, shadowDummy.matrix);
+      return;
     }
+
+    dummy.position.set(item.x, item.y, item.z);
+    dummy.rotation.set(item.rx, item.ry, item.rz);
+    dummy.scale.set(item.sx * item.visScale, item.sy * item.visScale, item.sz * item.visScale);
     dummy.updateMatrix();
     mesh.setMatrixAt(item.instIdx, dummy.matrix);
+
+    // Sync grounded Contact AO shadow directly under the item (shrinks & vanishes as vacuum lifts it!)
+    const liftH = Math.max(0, item.y - (state.pileBaseY + item.baseYOffset));
+    const liftFade = Math.max(0, 1.0 - liftH * 14.0) * item.visScale;
+    if (liftFade <= 0.02 || item.shadowScale <= 0.001) {
+      shadowDummy.position.set(0, -99, 0);
+      shadowDummy.scale.setScalar(0.0001);
+      shadowDummy.rotation.set(0, 0, 0);
+    } else {
+      // Shift subtly away from the warm morning window light (+X, +Z -> shadow toward -X, -Z)
+      const shift = 0.012 * item.sx;
+      shadowDummy.position.set(item.x - shift, state.pileBaseY + 0.0014, item.z - shift * 0.7);
+      shadowDummy.rotation.set(0, item.ry, 0);
+      shadowDummy.scale.set(
+        item.shadowScale * item.sx * liftFade,
+        1.0,
+        item.shadowScaleZ * item.sz * liftFade
+      );
+    }
+    shadowDummy.updateMatrix();
+    shadowMesh.setMatrixAt(item.shadowIdx, shadowDummy.matrix);
   }
 
   function markAllDirty() {
-    Object.values(meshes).forEach(m => {
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    });
+    for (const t of TYPES) {
+      meshes[t].instanceMatrix.needsUpdate = true;
+      if (meshes[t].instanceColor) meshes[t].instanceColor.needsUpdate = true;
+    }
+    shadowMesh.instanceMatrix.needsUpdate = true;
   }
 
   function clearAll() {
@@ -416,17 +404,25 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
       return hash1(seedCursor);
     };
 
-    const kinds = ['leaf', 'clod', 'crumb', 'lint'];
     let activeTotal = 0;
+    let shadowCursor = 0;
 
-    for (const kind of kinds) {
-      const cap = COUNTS[kind];
+    for (const type of TYPES) {
+      const cap = COUNTS[type];
       const want = Math.min(cap, Math.round(cap * Math.max(0, Math.min(1, density))));
-      const pal = PALETTES[kind];
+      const soundKind = SOUND_KIND[type];
+      const palKey =
+        type.startsWith('leaf') ? 'leaf' :
+        type.startsWith('clod') ? 'clod' :
+        type === 'grit'         ? 'grit' :
+        type === 'biscuit'      ? 'biscuit' :
+        type === 'fur'          ? 'fur' : 'twig';
+      const pal = PALETTES[palKey];
 
       for (let idx = 0; idx < cap; idx++) {
+        const sIdx = shadowCursor++;
         if (idx >= want) {
-          const dead = { kind, instIdx: idx, state: 'gone', x: 0, y: -99, z: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, visScale: 0 };
+          const dead = { type, kind: soundKind, instIdx: idx, shadowIdx: sIdx, state: 'gone', x: 0, y: -99, z: 0, baseYOffset: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, shadowScale: 0, shadowScaleZ: 0, visScale: 0 };
           items.push(dead);
           writeInstanceMatrix(dead);
           continue;
@@ -434,7 +430,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
 
         let u = 0.5, v = 0.5, found = false;
         for (let tries = 0; tries < 14; tries++) {
-          if (nextRand() < 0.70) {
+          if (nextRand() < 0.72) {
             const cl = clusters[Math.floor(nextRand() * clusters.length)];
             const a = nextRand() * Math.PI * 2;
             const d = Math.pow(nextRand(), 0.75) * cl.r;
@@ -452,7 +448,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
         }
 
         if (!found) {
-          const dead = { kind, instIdx: idx, state: 'gone', x: 0, y: -99, z: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, visScale: 0 };
+          const dead = { type, kind: soundKind, instIdx: idx, shadowIdx: sIdx, state: 'gone', x: 0, y: -99, z: 0, baseYOffset: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, shadowScale: 0, shadowScaleZ: 0, visScale: 0 };
           items.push(dead);
           writeInstanceMatrix(dead);
           continue;
@@ -461,43 +457,68 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
         const x = (u - 0.5) * widthWorld;
         const z = (0.5 - v) * depthWorld;
 
-        // Much more natural size distribution (small gritty pellets + organic varied leaves/clods!)
+        // Authentic real-world carpet scale ratios (realistic leaves, chunky soil clods, delicate crumbs & fur!)
+        const isLeaf = type.startsWith('leaf');
+        const isClod = type.startsWith('clod');
         const baseScale =
-          kind === 'leaf'  ? 0.58 + Math.pow(nextRand(), 1.2) * 0.72 :
-          kind === 'clod'  ? 0.42 + Math.pow(nextRand(), 1.4) * 0.78 :
-          kind === 'crumb' ? 0.45 + nextRand() * 0.85 :
-                             0.65 + nextRand() * 0.85;
+          isLeaf            ? 0.68 + Math.pow(nextRand(), 1.15) * 0.68 :
+          isClod            ? 0.52 + Math.pow(nextRand(), 1.35) * 0.72 :
+          type === 'grit'   ? 0.50 + nextRand() * 0.85 :
+          type === 'biscuit'? 0.58 + nextRand() * 0.56 :
+          type === 'twig'   ? 0.68 + nextRand() * 0.62 :
+          type === 'pine'   ? 0.66 + nextRand() * 0.58 :
+                              0.72 + nextRand() * 0.68; // fur
 
-        // Sit snugly nestled into the wool/velvet fiber surface (zero floating look!)
+        // Snug vertical embed into wool pile top (zero hovering!)
         const yOffset =
-          kind === 'leaf'  ? 0.002 :
-          kind === 'clod'  ? 0.006 * baseScale :
-          kind === 'crumb' ? 0.003 * baseScale :
-                             0.004;
+          isLeaf            ? 0.0025 :
+          isClod            ? 0.006 * baseScale :
+          type === 'grit'   ? 0.0028 * baseScale :
+          type === 'biscuit'? 0.003 :
+          type === 'fur'    ? 0.005 :
+                              0.003;
+
+        // Grounded Contact AO shadow footprint per type!
+        const shadowScale =
+          isLeaf            ? 0.21 :
+          isClod            ? 0.135 :
+          type === 'grit'   ? 0.045 :
+          type === 'biscuit'? 0.105 :
+          type === 'twig'   ? 0.19 :
+          type === 'pine'   ? 0.15 :
+                              0.14; // fur casts a soft subtle fluff shadow
+        const shadowScaleZ =
+          type === 'twig'   ? 0.095 :
+          isLeaf            ? 0.19 :
+                              shadowScale * 0.92;
 
         const item = {
-          kind,
+          type,
+          kind: soundKind,
           instIdx: idx,
+          shadowIdx: sIdx,
           state: 'rest',
           x,
           y: state.pileBaseY + yOffset,
           z,
           baseYOffset: yOffset,
-          rx: (nextRand() - 0.5) * (kind === 'clod' ? 0.7 : 0.22),
+          rx: (nextRand() - 0.5) * (isClod ? 0.65 : 0.16),
           ry: nextRand() * Math.PI * 2,
-          rz: (nextRand() - 0.5) * (kind === 'clod' ? 0.7 : 0.22),
-          sx: baseScale * (0.84 + nextRand() * 0.34),
-          sy: baseScale * (0.80 + nextRand() * 0.34),
-          sz: baseScale * (0.84 + nextRand() * 0.34),
+          rz: (nextRand() - 0.5) * (isClod ? 0.65 : 0.16),
+          sx: baseScale * (0.86 + nextRand() * 0.28),
+          sy: baseScale * (0.82 + nextRand() * 0.30),
+          sz: baseScale * (0.86 + nextRand() * 0.28),
+          shadowScale,
+          shadowScaleZ,
           visScale: 1.0,
           suckT: 0,
-          grip: kind === 'clod' ? (0.10 + nextRand() * 0.14) : 0.0
+          grip: isClod ? (0.10 + nextRand() * 0.14) : 0.0
         };
 
         const hex = pal[Math.floor(nextRand() * pal.length)];
         colorTmp.setHex(hex);
-        colorTmp.multiplyScalar(0.86 + nextRand() * 0.24);
-        meshes[kind].setColorAt(idx, colorTmp);
+        colorTmp.multiplyScalar(0.88 + nextRand() * 0.18);
+        meshes[type].setColorAt(idx, colorTmp);
 
         items.push(item);
         writeInstanceMatrix(item);
@@ -528,7 +549,8 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
   function updateInteraction(dt, { active, toolKey, nozzleX, nozzleY, nozzleZ, radius, dirX = 0, dirZ = 0, onIngest = null }) {
     if (state.remaining === 0 && !items.some(it => it.state === 'sucking')) return false;
 
-    const dirtyKinds = { leaf: false, clod: false, crumb: false, lint: false };
+    const dirtyTypes = {};
+    let shadowDirty = false;
     const suckR = radius * 1.42;
     const suckR2 = suckR * suckR;
 
@@ -563,7 +585,8 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           if (onIngest) onIngest(it.kind, it.x);
         }
         writeInstanceMatrix(it);
-        dirtyKinds[it.kind] = true;
+        dirtyTypes[it.type] = true;
+        shadowDirty = true;
         continue;
       }
 
@@ -580,14 +603,16 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           it.ry += dt * 18.0 * factor;
           it.y = state.pileBaseY + it.baseYOffset + Math.sin(performance.now() * 0.06 + i) * 0.007 * factor;
           writeInstanceMatrix(it);
-          dirtyKinds[it.kind] = true;
+          dirtyTypes[it.type] = true;
+          shadowDirty = true;
         }
         if (it.grip <= 0 && (dist < radius * 1.18 || factor > 0.24)) {
           it.state = 'sucking';
           it.suckT = 0;
           it.y += 0.022;
           writeInstanceMatrix(it);
-          dirtyKinds[it.kind] = true;
+          dirtyTypes[it.type] = true;
+          shadowDirty = true;
         }
       } else if ((toolKey === 'squeegee' || toolKey === 'rinse' || toolKey === 'scrub') && d2 < radius * radius) {
         const dist = Math.sqrt(d2) + 0.001;
@@ -598,7 +623,8 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             state.remaining = Math.max(0, state.remaining - 1);
           }
           writeInstanceMatrix(it);
-          dirtyKinds[it.kind] = true;
+          dirtyTypes[it.type] = true;
+          shadowDirty = true;
         } else if (toolKey === 'squeegee' && (Math.abs(dirX) + Math.abs(dirZ)) > 0.01) {
           const push = dt * 2.2;
           it.x += dirX * push;
@@ -609,7 +635,8 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             state.remaining = Math.max(0, state.remaining - 1);
           }
           writeInstanceMatrix(it);
-          dirtyKinds[it.kind] = true;
+          dirtyTypes[it.type] = true;
+          shadowDirty = true;
         } else if (toolKey === 'rinse' && dist < radius * 0.85) {
           it.visScale -= dt * 2.2;
           it.x += (dx / dist) * dt * 1.4;
@@ -619,23 +646,26 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             state.remaining = Math.max(0, state.remaining - 1);
           }
           writeInstanceMatrix(it);
-          dirtyKinds[it.kind] = true;
+          dirtyTypes[it.type] = true;
+          shadowDirty = true;
         }
       }
     }
 
     let anyDirty = false;
-    for (const k of ['leaf', 'clod', 'crumb', 'lint']) {
-      if (dirtyKinds[k]) {
-        meshes[k].instanceMatrix.needsUpdate = true;
-        anyDirty = true;
-      }
+    for (const t of Object.keys(dirtyTypes)) {
+      meshes[t].instanceMatrix.needsUpdate = true;
+      anyDirty = true;
+    }
+    if (shadowDirty) {
+      shadowMesh.instanceMatrix.needsUpdate = true;
+      anyDirty = true;
     }
     return anyDirty;
   }
 
   function setInspectMode(enabled) {
-    const mats = [leafMat, clodMat, crumbMat, lintMat];
+    const mats = [leafMat, soilMat, extrasCutoutMat, furMat];
     for (let i = 0; i < mats.length; i++) {
       mats[i].emissive.setHex(enabled ? 0xff921a : 0x000000);
       mats[i].emissiveIntensity = enabled ? 1.15 : 0.0;
@@ -643,18 +673,20 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
   }
 
   function dispose() {
-    leafGeo.dispose();
-    clodGeo.dispose();
-    crumbGeo.dispose();
-    lintGeo.dispose();
-    leafTex.map.dispose();
-    leafTex.bumpMap.dispose();
-    soilTex.map.dispose();
-    soilTex.bumpMap.dispose();
+    for (const t of TYPES) geos[t].dispose();
+    shadowGeo.dispose();
+    leavesAlb.dispose();
+    leavesNrm.dispose();
+    extrasAlb.dispose();
+    extrasNrm.dispose();
+    soilAlb.dispose();
+    soilNrm.dispose();
+    shadowTex.dispose();
     leafMat.dispose();
-    clodMat.dispose();
-    crumbMat.dispose();
-    lintMat.dispose();
+    soilMat.dispose();
+    extrasCutoutMat.dispose();
+    furMat.dispose();
+    shadowMat.dispose();
   }
 
   return {
