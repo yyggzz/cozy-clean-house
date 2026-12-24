@@ -153,15 +153,15 @@ export function createWashTools3D(THREE, scene) {
 
   // Shared scaled rig holding both the sculpted .glb body AND the precision-fitted live spinning roller + clear dome!
   const vacHeroRig = new THREE.Group();
-  vacHeroRig.scale.setScalar(0.92);
+  vacHeroRig.scale.setScalar(1.0);
   vacuumGroup.add(vacHeroRig);
 
-  // Brief lightweight fallback while vacuum_body.glb downloads (<150ms)
-  const vacFallback = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.36, 1.2), satinPearlMat);
-  vacFallback.position.set(0, 0.18, 0);
+  // Brief lightweight fallback while vacuum_body.glb downloads (<80ms)
+  const vacFallback = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.34, 1.0), satinPearlMat);
+  vacFallback.position.set(0, 0.17, 0);
   vacHeroRig.add(vacFallback);
 
-  // Real independent high-speed spinning plush spiral roller mounted dead-center inside the hollow front roller bay!
+  // Real independent spinning plush spiral roller mounted dead-center inside the CAD hollow roller bay (0, 0.21, 0.26)!
   const rollerTex = buildRollerBrushTextures(THREE);
   const rollerMat = new THREE.MeshStandardMaterial({
     map: rollerTex.map,
@@ -171,50 +171,45 @@ export function createWashTools3D(THREE, scene) {
     metalness: 0.02
   });
   const vacRoller = new THREE.Group();
-  vacRoller.position.set(0, 0.31, 0.23);
-  const rollerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 1.54, 28), rollerMat);
+  vacRoller.position.set(0, 0.21, 0.26);
+  const rollerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.140, 1.56, 32), rollerMat);
   rollerDrum.rotation.z = Math.PI / 2;
   rollerDrum.castShadow = true;
   vacRoller.add(rollerDrum);
-  // Brushed brass drive end-caps anchoring roller cleanly to inner bay walls
+  // Brushed brass drive end-caps anchoring roller cleanly into CAD drive sockets
   for (const side of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 16), brassMat);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.04, 18), brassMat);
     cap.rotation.z = Math.PI / 2;
-    cap.position.set(side * 0.77, 0, 0);
+    cap.position.set(side * 0.78, 0, 0);
     vacRoller.add(cap);
   }
   vacHeroRig.add(vacRoller);
 
   // Real glossy crystal-clear polycarbonate curved window arching smoothly over the spinning roller bay!
-  const hoodGeo = new THREE.CylinderGeometry(0.198, 0.198, 1.55, 28, 1, true, 0, Math.PI);
+  const hoodGeo = new THREE.CylinderGeometry(0.176, 0.176, 1.62, 32, 1, true, 0, Math.PI);
   hoodGeo.rotateZ(Math.PI / 2);
   const vWindow = new THREE.Mesh(hoodGeo, clearHoodMat);
-  vWindow.position.set(0, 0.31, 0.23);
+  vWindow.position.set(0, 0.205, 0.255);
   vacHeroRig.add(vWindow);
 
-  // Load sculpted fal.ai Trellis 2 PBR GLB chassis (open hollow front roller bay, exact measured alignment!)
+  // Load precision Blender 4.0 hard-surface CAD GLB (exact 1:1 Three.js coords: +Y up, +Z front, Y=0 floor!)
   gltfLoader.load(
-    './models/vacuum_body.glb',
+    './models/vacuum_body.glb?v=3',
     gltf => {
       const model = gltf.scene;
       model.name = 'vacuumGlbModel';
-      // Measured alignment: raw -X=front, +X=wand, Z=width(0.6133), minY=-0.4289 -> rotY(+90deg), scale=3.8157
-      const S = 3.8157;
-      model.rotation.y = Math.PI / 2;
-      model.scale.setScalar(S);
-      model.position.set(0.0015, 0.4289 * S, -0.2338 * S - 0.35);
       model.traverse(obj => {
         if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
+          const isGlass = Boolean(obj.material && obj.material.transparent);
+          obj.castShadow = !isGlass;
+          obj.receiveShadow = !isGlass;
           if (obj.material) {
-            if (typeof obj.material.metalness === 'number') {
-              obj.material.metalness = Math.min(obj.material.metalness, 0.52);
+            if (isGlass) {
+              obj.material.depthWrite = false;
+              obj.material.side = THREE.DoubleSide;
+              obj.renderOrder = 2;
             }
-            if (typeof obj.material.roughness === 'number') {
-              obj.material.roughness = Math.max(obj.material.roughness, 0.26);
-            }
-            obj.material.envMapIntensity = 1.15;
+            obj.material.envMapIntensity = 1.1;
             obj.material.needsUpdate = true;
           }
         }
@@ -229,10 +224,10 @@ export function createWashTools3D(THREE, scene) {
   );
 
   // Soft feathered optical green LED dust-reveal floor fan emerging from the front rubber bumper lip!
-  const ledBeamGeo = new THREE.PlaneGeometry(2.55, 1.24);
+  const ledBeamGeo = new THREE.PlaneGeometry(2.45, 1.20);
   ledBeamGeo.rotateX(-Math.PI / 2);
   const ledBeam = new THREE.Mesh(ledBeamGeo, ledFloorMat);
-  ledBeam.position.set(0, 0.014, 1.24);
+  ledBeam.position.set(0, 0.014, 1.14);
   vacuumGroup.add(ledBeam);
   root.add(vacuumGroup);
 
@@ -968,15 +963,25 @@ export function createWashTools3D(THREE, scene) {
     return visible;
   }
 
+  let vacRollerSpeed = 0;
+  let scrubSpinSpeed = 0;
+
   function updateToolAnim(toolKey, pressing, dt) {
     sqWavePhase += dt * 16.0;
+    // Vacuum roller spins ONLY when actively vacuuming (smooth realistic motor spin-up & coast-down to full stop!)
+    const vacTarget = toolKey === 'vacuum' && pressing ? 28.0 : 0.0;
+    vacRollerSpeed += (vacTarget - vacRollerSpeed) * Math.min(1, dt * (vacTarget > vacRollerSpeed ? 14.0 : 7.0));
+    if (vacRollerSpeed < 0.06) vacRollerSpeed = 0;
+    if (vacRollerSpeed > 0) vacRoller.rotation.x += dt * vacRollerSpeed;
     if (toolKey === 'vacuum') {
-      vacRoller.rotation.x += dt * (pressing ? 26.0 : 4.5);
-      ledFloorMat.opacity += ((pressing ? 0.68 : 0.36) - ledFloorMat.opacity) * Math.min(1, dt * 10);
+      ledFloorMat.opacity += ((pressing ? 0.68 : 0.34) - ledFloorMat.opacity) * Math.min(1, dt * 10);
     }
-    if (toolKey === 'scrub') {
-      spinDisc.rotation.y += dt * (pressing ? 18.0 : 2.5);
-    }
+
+    // Rotary scrubber spins ONLY when actively scrubbing (coasts smoothly to 0 when idle!)
+    const scrubTarget = toolKey === 'scrub' && pressing ? 20.0 : 0.0;
+    scrubSpinSpeed += (scrubTarget - scrubSpinSpeed) * Math.min(1, dt * (scrubTarget > scrubSpinSpeed ? 14.0 : 7.0));
+    if (scrubSpinSpeed < 0.06) scrubSpinSpeed = 0;
+    if (scrubSpinSpeed > 0) spinDisc.rotation.y += dt * scrubSpinSpeed;
     // Live 3D Squeegee Water Bow-Wave Surge!
     const targetE = toolKey === 'squeegee' && pressing ? sqWaveTarget : 0;
     sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 7.5));
