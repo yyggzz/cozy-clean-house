@@ -1,12 +1,17 @@
 // =========================================================
-// COZY CLEAN HOUSE — Topic 1 (v4): Crisp Photorealistic 3D Cloud-Puff Soap Foam Engine
-// Fixes every trace of "blurry fog / smoke / glitter dust" via a 4-layer GPU architecture:
-//   Layer 0 (shadowMesh) : Clean warm-soft directional cast shadow onto BOTH the rug AND oak/tile floor
-//   Layer 1 (foamMesh)   : Crisp scalloped-edge creamy under-blanket (ZERO foggy alpha haze, ZERO muddy grey!)
-//   Layer 2 (puffsMesh)  : 1,900 overlapping plump 3D organic foam cloud-lobes (real 3D rounded overhangs,
-//                          luminous glacier-pearl subsurface scattering, crisp wet micro-bubble gloss!)
-//   Layer 3 (bubblesMesh): 2,800 crisp glossy hollow translucent soap bubbles nestled in crevices & edges!
-// All 4 layers share WASH_PAD extended canvas so foam tumbles & spills naturally OVER rug edges onto the floor!
+// COZY CLEAN HOUSE — Topic 1 (v5): Continuous 3D Volumetric Soap Foam + 6-Step Steep POM Plateau Bubbles
+// Combines the best of every physical study:
+//   - ZERO discrete opaque popcorn/cauliflower spheres!
+//   - ZERO blurry white cotton smoke / fog borders!
+//   - ZERO flat 2D grey bubble-wrap outlines or repeating tiles!
+//   - ZERO straight rectangular rug-edge cutoffs (natural WASH_PAD spillover onto wooden/tile floor!)
+// Architecture (3 synchronized GPU layers):
+//   Layer 0 (shadowMesh) : Clean warm-neutral directional drop shadow on BOTH rug & studio floor
+//   Layer 1 (foamMesh)   : Continuous 3D billowing cumulus foam blanket with 6-step Steep Parallax Occlusion
+//                          Mapping (POM) over Plateau-Law packed soap-bubble cells + crisp bubbly lace edges
+//                          + clean luminous snow-pearl-to-cool-sky translucency + wet glossy pin-glints!
+//   Layer 2 (bubblesMesh): 3,200 real 3D physical hollow glass-thin soap bubbles with transparent centers,
+//                          curved window reflections & subtle rainbow soap-film iridescence!
 // =========================================================
 
 let sharedFoamTextures = null;
@@ -30,7 +35,7 @@ function getSharedFoamTextures(THREE) {
   return sharedFoamTextures;
 }
 
-// Shared elevation & smooth foam-density helpers across all 4 layers
+// Shared elevation & continuous 3D cumulus billow helpers across Shadow, Foam Blanket, and 3D Hollow Bubbles
 const SHARED_FOAM_GLSL = /* glsl */ `
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -48,11 +53,34 @@ const SHARED_FOAM_GLSL = /* glsl */ `
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
+  // Smooth continuous 3D cumulus cloud swells (plump rounded pillows, zero sharp dough creases, zero isolated balls!)
+  float worleyBillow(vec2 p) {
+    vec2 n = floor(p);
+    vec2 f = fract(p);
+    float best = 0.0;
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j));
+        vec2 o = 0.15 + hash22(n + g) * 0.70;
+        vec2 d = g + o - f;
+        float rad = 0.76 + hash21(n + g + vec2(7.3, 19.1)) * 0.30;
+        float r2 = dot(d, d) / max(rad * rad, 1e-4);
+        if (r2 < 1.0) {
+          float dome = pow(max(0.0, 1.0 - r2), 1.25);
+          float k = 0.36;
+          float h = clamp(0.5 + 0.5 * (dome - best) / k, 0.0, 1.0);
+          best = mix(best, dome, h) + k * h * (1.0 - h);
+        }
+      }
+    }
+    return clamp(best, 0.0, 1.10);
   }
 
   float roundedBoxSDF(vec2 p, vec2 halfExt, float r) {
@@ -60,7 +88,7 @@ const SHARED_FOAM_GLSL = /* glsl */ `
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
   }
 
-  // Smooth rug-to-floor surface elevation so foam puffs drape & tumble over the rug edge onto the studio floor!
+  // Smooth rug-to-floor elevation drape so foam flows seamlessly OVER rug edges onto the oak/stone floor!
   float sampleSurfaceElevation(vec2 canvasUv, out float outOnRug) {
     float span = max(0.05, 1.0 - 2.0 * uWashPad);
     vec2 rugUv = (canvasUv - vec2(uWashPad)) / span;
@@ -72,15 +100,15 @@ const SHARED_FOAM_GLSL = /* glsl */ `
     } else {
       vec2 p = (rugUv - 0.5) * vec2(uAspect, 1.0);
       float sd = roundedBoxSDF(p, vec2(uAspect * 0.5, 0.5), uCornerRadius);
-      onRug = 1.0 - smoothstep(-0.020, 0.026, sd);
+      onRug = 1.0 - smoothstep(-0.022, 0.028, sd);
     }
     outOnRug = onRug;
     return mix(0.002, uPileBaseY, onRug);
   }
 
   float sampleSmoothFoam(vec2 uv, float texel) {
-    float t = texel * 1.65;
-    float c = texture2D(uWashMap, uv).g * 0.32;
+    float t = texel * 1.8;
+    float c = texture2D(uWashMap, uv).g * 0.28;
     c += (
       texture2D(uWashMap, uv + vec2( t, 0.0)).g +
       texture2D(uWashMap, uv + vec2(-t, 0.0)).g +
@@ -92,25 +120,39 @@ const SHARED_FOAM_GLSL = /* glsl */ `
       texture2D(uWashMap, uv + vec2(-t,  t)).g +
       texture2D(uWashMap, uv + vec2( t, -t)).g +
       texture2D(uWashMap, uv + vec2(-t, -t)).g
-    ) * 0.05;
+    ) * 0.06;
     return c;
   }
 
-  // Smooth base cushion height underneath the overlapping 3D cloud-puff lobes
-  float computeBaseFoamHeight(vec2 uv, vec2 worldXZ, float texel, out float outFoam) {
+  float computeFoamHeight(vec2 uv, vec2 worldXZ, float texel, out float outFoam, out float outPuff) {
     float f = sampleSmoothFoam(uv, texel);
     outFoam = f;
-    if (f < 0.01) return 0.0;
-    float n1 = vNoise(worldXZ * 4.0 + vec2(1.7, 2.9));
-    float baseH = smoothstep(0.06, 0.28, f) * 0.018
-                + pow(clamp(f, 0.0, 1.0), 1.25) * 0.052
-                + smoothstep(0.62, 1.0, f) * 0.026;
-    return baseH * (0.86 + n1 * 0.24);
+    if (f < 0.008) {
+      outPuff = 0.0;
+      return 0.0;
+    }
+
+    // Calibrated in real world scale for 4.5x3.0 rugs (each billow ~35-55cm soft continuous swell)
+    float bigPuff = worleyBillow(worldXZ * 2.15 + vec2(1.4, 2.7));
+    float medPuff = worleyBillow(worldXZ * 4.60 - vec2(3.9, 1.8));
+    float puffField = clamp(bigPuff * 0.62 + medPuff * 0.38, 0.0, 1.0);
+    outPuff = puffField;
+
+    vec4 gr = texture2D(uGrooveMap, uv);
+    float swirlUndul = (gr.r - 0.5) * gr.g * 0.012 * smoothstep(0.14, 0.52, f);
+
+    // Rich continuous 3D foam thickness (~0.12..0.19 units tall on thick mounds!)
+    float baseMound = smoothstep(0.035, 0.24, f) * 0.026
+                    + pow(clamp(f, 0.0, 1.0), 1.22) * 0.088
+                    + smoothstep(0.60, 1.0, f) * 0.044;
+
+    float domeMod = 0.64 + bigPuff * 0.40 + medPuff * 0.20;
+    return max(0.0, baseMound * domeMod + swirlUndul);
   }
 `;
 
 // =========================================================
-// LAYER 0: CLEAN GROUNDED DIRECTIONAL DROP SHADOW SKIRT
+// LAYER 0: CLEAN GROUNDED DIRECTIONAL CAST SHADOW SKIRT
 // =========================================================
 const SHADOW_VERT = /* glsl */ `
   uniform sampler2D uAlpha;
@@ -140,7 +182,7 @@ const SHADOW_VERT = /* glsl */ `
     } else {
       vec2 p = (rugUv - 0.5) * vec2(uAspect, 1.0);
       float sd = roundedBoxSDF(p, vec2(uAspect * 0.5, 0.5), uCornerRadius);
-      onRug = 1.0 - smoothstep(-0.020, 0.026, sd);
+      onRug = 1.0 - smoothstep(-0.022, 0.028, sd);
     }
     vOnRug = onRug;
     vec3 pos = position;
@@ -161,30 +203,30 @@ const SHADOW_FRAG = /* glsl */ `
   void main() {
     if (uInspectMode > 0.5) discard;
     vec3 L = normalize(uLightDir + vec3(1e-5));
-    vec2 shiftWorld = -L.xz * 0.058;
+    vec2 shiftWorld = -L.xz * 0.068;
     vec2 shiftUv = vec2(shiftWorld.x / max(uExtWorldSize.x, 0.1), -shiftWorld.y / max(uExtWorldSize.y, 0.1));
 
     float fHere = texture2D(uWashMap, vUv).g;
     float fCast = texture2D(uWashMap, clamp(vUv - shiftUv, vec2(0.002), vec2(0.998))).g;
-    float fCastFar = texture2D(uWashMap, clamp(vUv - shiftUv * 1.55, vec2(0.002), vec2(0.998))).g;
+    float fCastFar = texture2D(uWashMap, clamp(vUv - shiftUv * 1.65, vec2(0.002), vec2(0.998))).g;
 
-    float castShadow = smoothstep(0.16, 0.66, fCast) * 0.72 + smoothstep(0.28, 0.80, fCastFar) * 0.28;
-    float contactShadow = smoothstep(0.14, 0.48, fHere);
-    float floorBoost = mix(0.96, 0.56, vOnRug);
-    float shadowAlpha = clamp((castShadow * 0.30 + contactShadow * 0.15) * floorBoost, 0.0, 0.38);
+    float castShadow = smoothstep(0.15, 0.65, fCast) * 0.72 + smoothstep(0.28, 0.80, fCastFar) * 0.28;
+    float contactShadow = smoothstep(0.12, 0.46, fHere);
+    float floorBoost = mix(0.95, 0.54, vOnRug);
+    float shadowAlpha = clamp((castShadow * 0.30 + contactShadow * 0.14) * floorBoost, 0.0, 0.38);
 
     if (shadowAlpha < 0.01) discard;
-    vec3 shadowCol = vec3(0.13, 0.11, 0.10);
+    vec3 shadowCol = vec3(0.14, 0.12, 0.11);
     gl_FragColor = vec4(shadowCol, shadowAlpha);
   }
 `;
 
 // =========================================================
-// LAYER 1: CRISP SCALLOPED CREAMY UNDER-BLANKET (ZERO FOGGY HAZE!)
-// Fills deep gaps beneath the 1,900 overlapping 3D cloud-puff lobes with a razor-clean bubbly edge!
+// LAYER 1: CONTINUOUS 3D CUMULUS FOAM + 6-STEP STEEP POM PACKED PLATEAU BUBBLES
 // =========================================================
-const BASE_VERT = /* glsl */ `
+const FOAM_VERT = /* glsl */ `
   uniform sampler2D uWashMap;
+  uniform sampler2D uGrooveMap;
   uniform sampler2D uAlpha;
   uniform float uWashTexSize;
   uniform float uWashPad;
@@ -193,10 +235,13 @@ const BASE_VERT = /* glsl */ `
   uniform float uCornerRadius;
   uniform float uPileBaseY;
   uniform vec2 uExtWorldSize;
+  uniform float uTime;
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vSmoothFoam;
+  varying float vPuffCrest;
+  varying float vOnRug;
   varying vec3 vMacroNormal;
 
   ${SHARED_FOAM_GLSL}
@@ -209,31 +254,36 @@ const BASE_VERT = /* glsl */ `
 
     float onRug;
     float surfY = sampleSurfaceElevation(uv, onRug);
-    float fC;
-    float hC = computeBaseFoamHeight(uv, wXZ, texel, fC);
-    vSmoothFoam = fC;
+    vOnRug = onRug;
 
-    float stepW = 0.04;
+    float fCenter, puffC;
+    float hC = computeFoamHeight(uv, wXZ, texel, fCenter, puffC);
+    vSmoothFoam = fCenter;
+    vPuffCrest = puffC;
+
+    float stepW = 0.045;
     vec2 stepUv = vec2(stepW / max(uExtWorldSize.x, 0.1), stepW / max(uExtWorldSize.y, 0.1));
-    float fTmp, rTmp;
-    float yL = sampleSurfaceElevation(uv - vec2(stepUv.x, 0.0), rTmp) + computeBaseFoamHeight(uv - vec2(stepUv.x, 0.0), wXZ - vec2(stepW, 0.0), texel, fTmp);
-    float yR = sampleSurfaceElevation(uv + vec2(stepUv.x, 0.0), rTmp) + computeBaseFoamHeight(uv + vec2(stepUv.x, 0.0), wXZ + vec2(stepW, 0.0), texel, fTmp);
-    float yD = sampleSurfaceElevation(uv - vec2(0.0, stepUv.y), rTmp) + computeBaseFoamHeight(uv - vec2(0.0, stepUv.y), wXZ + vec2(0.0, stepW), texel, fTmp);
-    float yU = sampleSurfaceElevation(uv + vec2(0.0, stepUv.y), rTmp) + computeBaseFoamHeight(uv + vec2(0.0, stepUv.y), wXZ - vec2(0.0, stepW), texel, fTmp);
+    float fTmp, pTmp, rTmp;
+    float yL = sampleSurfaceElevation(uv - vec2(stepUv.x, 0.0), rTmp) + computeFoamHeight(uv - vec2(stepUv.x, 0.0), wXZ - vec2(stepW, 0.0), texel, fTmp, pTmp);
+    float yR = sampleSurfaceElevation(uv + vec2(stepUv.x, 0.0), rTmp) + computeFoamHeight(uv + vec2(stepUv.x, 0.0), wXZ + vec2(stepW, 0.0), texel, fTmp, pTmp);
+    float yD = sampleSurfaceElevation(uv - vec2(0.0, stepUv.y), rTmp) + computeFoamHeight(uv - vec2(0.0, stepUv.y), wXZ + vec2(0.0, stepW), texel, fTmp, pTmp);
+    float yU = sampleSurfaceElevation(uv + vec2(0.0, stepUv.y), rTmp) + computeFoamHeight(uv + vec2(0.0, stepUv.y), wXZ - vec2(0.0, stepW), texel, fTmp, pTmp);
 
     float dHx = (yR - yL) / max(2.0 * stepW, 1e-4);
     float dHz = (yD - yU) / max(2.0 * stepW, 1e-4);
-    vMacroNormal = normalize(vec3(-dHx, 1.0, -dHz) + vec3(0.0, 1e-5, 0.0));
+    vMacroNormal = normalize(vec3(-dHx * 1.25, 1.0, -dHz * 1.25) + vec3(0.0, 1e-5, 0.0));
+
+    float breathe = sin(uTime * 1.2 + wXZ.x * 2.8 + wXZ.y * 2.4) * 0.0012 * smoothstep(0.28, 0.9, fCenter);
 
     vec3 pos = position;
-    pos.y += surfY + hC;
+    pos.y += surfY + hC + breathe;
     vec4 worldPos = modelMatrix * vec4(pos, 1.0);
     vWorldPos = worldPos.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
 
-const BASE_FRAG = /* glsl */ `
+const FOAM_FRAG = /* glsl */ `
   uniform sampler2D uWashMap;
   uniform sampler2D uGrooveMap;
   uniform sampler2D uFoamNormal;
@@ -251,6 +301,8 @@ const BASE_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vSmoothFoam;
+  varying float vPuffCrest;
+  varying float vOnRug;
   varying vec3 vMacroNormal;
 
   float hash21(vec2 p) {
@@ -276,88 +328,228 @@ const BASE_FRAG = /* glsl */ `
     );
   }
 
-  // Crisp bubbly Voronoi scallop for clean physical foam-edge cutouts (ZERO blurry fog/smoke border!)
-  float crispScallop(vec2 p) {
+  // Plateau-Law Packed Soap-Bubble Voronoi Cell:
+  // Real dense soap foam forms tightly packed polygonal cells with plump rounded domes
+  // and razor-thin translucent Plateau borders (F2 - F1) — ZERO gaps, ZERO dark grey ink rings!
+  // Returns vec2(domeHeight 0..1, plateauCrease 0..1)
+  vec2 plateauBubbleLayer(vec2 p) {
     vec2 n = floor(p);
     vec2 f = fract(p);
-    float md = 8.0;
+    float d1 = 8.0;
+    float d2 = 8.0;
     for (int j = -1; j <= 1; j++) {
       for (int i = -1; i <= 1; i++) {
         vec2 g = vec2(float(i), float(j));
-        vec2 o = 0.15 + hash22(n + g) * 0.70;
+        vec2 o = 0.14 + hash22(n + g) * 0.72;
         vec2 r = g + o - f;
-        md = min(md, dot(r, r));
+        float dd = dot(r, r);
+        if (dd < d1) {
+          d2 = d1;
+          d1 = dd;
+        } else if (dd < d2) {
+          d2 = dd;
+        }
       }
     }
-    return clamp(1.0 - sqrt(md) * 1.15, 0.0, 1.0);
+    float r1 = sqrt(d1);
+    float r2 = sqrt(d2);
+    // Exact distance to cell Plateau border (0 right on thin soap wall, rises cleanly to center!)
+    float borderDist = r2 - r1;
+    // Plump spherical bubble dome profile obeying Plateau's Laws
+    float dome = sqrt(clamp(smoothstep(0.0, 0.44, borderDist) * (1.0 - min(d1 * 0.95, 0.72) * 0.35), 0.0, 1.0));
+    float crease = 1.0 - smoothstep(0.0, 0.12, borderDist);
+    return vec2(dome, crease);
+  }
+
+  // Fast dual-scale non-repeating photographic micro-lather height for crisp micro-bubble froth
+  float sampleMicroFrothH(vec2 wXZ) {
+    // Two irrational-angle rotated lookups so macro tiling is mathematically impossible
+    const mat2 R1 = mat2(0.866, -0.500, 0.500, 0.866);
+    const mat2 R2 = mat2(-0.616, -0.788, 0.788, -0.616);
+    float hA = texture2D(uFoamHeight, (R1 * wXZ) * 2.1).r;
+    float hB = texture2D(uFoamHeight, (R2 * wXZ) * 3.7 + vec2(1.7, 3.1)).r;
+    return hA * 0.56 + hB * 0.44;
+  }
+
+  // Combined Multi-Scale 3D Packed Soap-Bubble Heightfield (evaluated per-pixel inside Steep POM!)
+  float evalFoamBubbleHeight(vec2 wXZ, out float outCrease) {
+    vec2 bigB = plateauBubbleLayer(wXZ * 6.8);
+    vec2 medB = plateauBubbleLayer(wXZ * 15.5 + vec2(3.7, 2.1));
+    float microH = sampleMicroFrothH(wXZ);
+
+    // Smoothly nest medium bubbles inside & around macro Plateau cells + micro-lather aeration!
+    float h = clamp(bigB.x * 0.50 + medB.x * 0.34 + microH * 0.24, 0.0, 1.0);
+    outCrease = clamp(bigB.y * 0.65 + medB.y * 0.35, 0.0, 1.0);
+    return h;
   }
 
   void main() {
     vec2 canvasEdge = min(vUv, 1.0 - vUv);
-    float apronFade = smoothstep(0.012, 0.048, min(canvasEdge.x, canvasEdge.y));
+    float apronFade = smoothstep(0.010, 0.048, min(canvasEdge.x, canvasEdge.y));
 
     vec4 wash = texture2D(uWashMap, vUv);
-    float foam = mix(wash.g, vSmoothFoam, 0.5) * apronFade;
+    float foamRaw = wash.g;
     float slurry = wash.b;
-    if (foam < 0.08) discard;
+    float foam = mix(foamRaw, vSmoothFoam, 0.52) * apronFade;
+    if (foam < 0.03) discard;
 
-    vec2 wXZ = vWorldPos.xz;
-    // Crisp scalloped bubble cluster boundary — cuts cleanly in ~2mm (NEVER blurry cotton mist!)
-    float sc = crispScallop(wXZ * 6.5) * 0.62 + crispScallop(wXZ * 15.0 + vec2(3.1, 7.2)) * 0.38;
-    float shaped = foam + (sc - 0.45) * 0.22 * (1.0 - smoothstep(0.32, 0.72, foam));
+    vec3 V = normalize(cameraPosition - vWorldPos + vec3(1e-5));
+    vec3 L = normalize(uLightDir + vec3(1e-5));
+    vec3 H = normalize(L + V + vec3(1e-5));
 
-    // Tight crisp alpha transition so there is ZERO blurry white smoke/fog aura around the edge!
-    float alpha = smoothstep(0.14, 0.21, shaped);
-    if (alpha < 0.05) discard;
+    // =========================================================
+    // 1. 6-STEP STEEP PARALLAX OCCLUSION MAPPING (POM) FOR TRUE 3D BUBBLE DEPTH!
+    // Gives razor-crisp, zero-blur 3D packed soap bubbles that physically occlude one another
+    // as you move the camera — the exact same secret that made our tufted carpet macro look real!
+    // =========================================================
+    float pomScale = 0.032 * smoothstep(0.06, 0.52, foam);
+    vec2 pomDir = (-V.xz / max(V.y, 0.38)) * pomScale;
+    const int POM_STEPS = 6;
+    float layerStep = 1.0 / float(POM_STEPS);
+    vec2 stepXZ = pomDir * layerStep;
 
-    // Fine crisp wet micro-lather normal (non-repeating dual scale)
-    vec2 n1 = texture2D(uFoamNormal, wXZ * 3.8).xy * 2.0 - 1.0;
-    vec2 n2 = texture2D(uFoamNormal, wXZ * 8.4 + vec2(2.3, 5.1)).xy * 2.0 - 1.0;
-    float h1 = texture2D(uFoamHeight, wXZ * 3.8).r;
-    float h2 = texture2D(uFoamHeight, wXZ * 8.4 + vec2(2.3, 5.1)).r;
-    vec2 microN = n1 * 0.6 + n2 * 0.4;
-    float microH = h1 * 0.6 + h2 * 0.4;
+    vec2 curXZ = vWorldPos.xz;
+    float curLayer = 1.0;
+    float prevLayer = 1.0;
+    float curCrease = 0.0;
+    float curH = evalFoamBubbleHeight(curXZ, curCrease);
+    float prevH = curH;
 
-    vec4 gr = texture2D(uGrooveMap, vUv);
+    for (int i = 0; i < POM_STEPS; i++) {
+      if (curH >= curLayer) break;
+      prevH = curH;
+      prevLayer = curLayer;
+      curXZ += stepXZ;
+      curLayer -= layerStep;
+      curH = evalFoamBubbleHeight(curXZ, curCrease);
+    }
+
+    // Sub-step linear refinement for silky-smooth zero-stairstep 3D dome silhouette
+    float afterD = curH - curLayer;
+    float beforeD = prevLayer - prevH;
+    float tRef = clamp(afterD / max(afterD + beforeD, 1e-4), 0.0, 1.0);
+    vec2 hitXZ = curXZ - stepXZ * tRef;
+    float hitCrease = 0.0;
+    float hitH = evalFoamBubbleHeight(hitXZ, hitCrease);
+
+    // =========================================================
+    // 2. CRISP BUBBLY LACE EDGE CUTOFF (ELIMINATES BLURRY WHITE SMOKE / FOG BORDER!)
+    // Thin outer edges break cleanly into sharp translucent soap-bubble clusters, NEVER Gaussian fog!
+    // =========================================================
+    vec2 edgeCell = plateauBubbleLayer(hitXZ * 8.5 + vec2(1.3, 4.7));
+    float laceHeight = hitH * 0.62 + edgeCell.x * 0.38;
+    float edgeField = foam + (laceHeight - 0.50) * 0.34 * (1.0 - smoothstep(0.35, 0.80, foam));
+    // Sharp, crisp ~2mm liquid meniscus transition (zero foggy cotton aura!)
+    float alphaEdge = smoothstep(0.095, 0.145, edgeField);
+    if (alphaEdge < 0.02) discard;
+
+    // =========================================================
+    // 3. RAZOR-SHARP PER-PIXEL 3D BUBBLE NORMALS AT THE POM HIT POINT!
+    // =========================================================
+    float eps = 0.0055;
+    float cTmp;
+    float hR = evalFoamBubbleHeight(hitXZ + vec2(eps, 0.0), cTmp);
+    float hL = evalFoamBubbleHeight(hitXZ - vec2(eps, 0.0), cTmp);
+    float hU = evalFoamBubbleHeight(hitXZ + vec2(0.0, eps), cTmp);
+    float hD = evalFoamBubbleHeight(hitXZ - vec2(0.0, eps), cTmp);
+    vec2 pomGrad = vec2(hL - hR, hD - hU) / (2.0 * eps);
+
+    // High-frequency crisp photographic micro-bubble normal (dual irrational rotation, zero tiling!)
+    const mat2 R1  = mat2( 0.866, -0.500,  0.500,  0.866);
+    const mat2 R1T = mat2( 0.866,  0.500, -0.500,  0.866);
+    const mat2 R2  = mat2(-0.616, -0.788,  0.788, -0.616);
+    const mat2 R2T = mat2(-0.616,  0.788, -0.788, -0.616);
+    vec2 fnA = texture2D(uFoamNormal, (R1 * hitXZ) * 2.1).xy * 2.0 - 1.0;
+    vec2 fnB = texture2D(uFoamNormal, (R2 * hitXZ) * 3.7 + vec2(1.7, 3.1)).xy * 2.0 - 1.0;
+    vec2 microN = (R1T * fnA) * 0.55 + (R2T * fnB) * 0.45;
+
+    // Soft organic rotary brush fluid swirl
     float wt = 1.0 / max(uWashTexSize, 64.0);
+    vec4 gr = texture2D(uGrooveMap, vUv);
     float swirlStr = gr.g * smoothstep(0.16, 0.50, foam);
     float gL = texture2D(uGrooveMap, vUv - vec2(wt * 1.6, 0.0)).r;
     float gR = texture2D(uGrooveMap, vUv + vec2(wt * 1.6, 0.0)).r;
     float gD = texture2D(uGrooveMap, vUv - vec2(0.0, wt * 1.6)).r;
     float gU = texture2D(uGrooveMap, vUv + vec2(0.0, wt * 1.6)).r;
+    float swirlRidge = gr.r;
 
+    vec3 macroN = normalize(vMacroNormal + vec3(0.0, 1e-5, 0.0));
     vec3 N = normalize(vec3(
-      vMacroNormal.x + microN.x * 0.55 + (gL - gR) * 0.65 * swirlStr,
-      max(0.45, vMacroNormal.y),
-      vMacroNormal.z - microN.y * 0.55 + (gU - gD) * 0.65 * swirlStr
+      macroN.x * 1.10 + pomGrad.x * 0.020 + microN.x * 0.36 + (gL - gR) * 0.62 * swirlStr,
+      max(0.38, macroN.y),
+      macroN.z * 1.10 + pomGrad.y * 0.020 - microN.y * 0.36 + (gU - gD) * 0.62 * swirlStr
     ) + vec3(0.0, 1e-5, 0.0));
 
-    vec3 L = normalize(uLightDir + vec3(1e-5));
-    vec3 V = normalize(cameraPosition - vWorldPos + vec3(1e-5));
-    vec3 H = normalize(L + V + vec3(1e-5));
+    // =========================================================
+    // 4. CLEAN LUMINOUS WET SOAP-FOAM OPTICS (ZERO MUDDY GREY, ZERO GREEN SOUP, ZERO CHALK FLAT!)
+    // =========================================================
+    float ndotlMacro = dot(macroN, L);
+    float ndotlBubble = dot(N, L);
+    float sunMacro = clamp((ndotlMacro + 0.42) / 1.42, 0.0, 1.0);
+    float sunBubble = clamp((ndotlBubble + 0.48) / 1.48, 0.0, 1.0);
 
-    float wrapDiff = clamp((dot(N, L) + 0.52) / 1.52, 0.0, 1.0);
-    float wetSpec = pow(max(dot(N, H), 0.0), 85.0) * (0.25 + 0.75 * microH);
+    // Subtle, clean depth shading inside macro billow valleys & Plateau bubble crevices (NO dark grey outlines!)
+    float macroDepth = mix(0.81, 1.06, smoothstep(0.10, 0.88, vPuffCrest));
+    float bubbleRelief = mix(0.85, 1.07, hitH);
+    // Crisp Plateau border transmits cool luminous light (subtle translucent edge, NEVER dark grey pencil line!)
+    float plateauLight = 1.0 - hitCrease * 0.11;
 
-    // Clean luminous glacier-aqua subsurface valley base (so gaps between 3D puffs glow cleanly like real soap, NEVER muddy grey!)
-    float swNoise = vNoise(wXZ * 5.0 + vec2(slurry * 1.4, -foam * 1.1));
-    float marble = clamp(slurry * (0.88 + (swNoise - 0.5) * 0.34 + (gr.r - 0.5) * 0.40 * swirlStr), 0.0, 1.0);
-    vec3 colClean = vec3(0.62, 0.86, 0.85);   // Cohesive luminous glacier-aqua crevice glow matching 3D puffs!
-    vec3 colCream = vec3(0.68, 0.57, 0.46);
-    vec3 colMocha = vec3(0.38, 0.28, 0.19);
-    vec3 tint = marble < 0.5
-      ? mix(colClean, colCream, marble * 2.0)
+    // Clean pearlescent white -> creamy whipped cappuccino -> rich chocolate-latte slurry
+    float swNoise = vNoise(hitXZ * 4.5 + vec2(slurry * 1.5, -foam * 1.1));
+    float marble = clamp(slurry * (0.88 + (swNoise - 0.5) * 0.36 + (swirlRidge - 0.5) * 0.42 * swirlStr), 0.0, 1.0);
+    vec3 colSnow  = vec3(0.97, 0.99, 1.00);
+    vec3 colCream = vec3(0.73, 0.61, 0.49);
+    vec3 colMocha = vec3(0.41, 0.31, 0.21);
+    vec3 baseTint = marble < 0.5
+      ? mix(colSnow, colCream, marble * 2.0)
       : mix(colCream, colMocha, (marble - 0.5) * 2.0);
 
-    vec3 lit = tint * mix(0.88, 1.06, microH) * (uAmbientColor * uAmbientIntensity * 0.62 + uLightColor * uLightIntensity * wrapDiff * 0.72);
-    lit += vec3(1.0) * wetSpec * 0.85;
+    float swirlTint = mix(1.0, 0.90 + 0.20 * swirlRidge, swirlStr * 0.85);
+    vec3 albedo = baseTint * macroDepth * bubbleRelief * plateauLight * swirlTint;
 
-    if (uInspectMode > 0.004) {
-      lit = mix(lit, vec3(0.08, 0.94, 1.0) * 0.85, uInspectMode * 0.90);
+    // Luminous airy cool-sky valley bounce vs warm sunlit dome tops (clean sculptural volume!)
+    vec3 valleyTint = mix(vec3(0.67, 0.81, 0.90), vec3(0.56, 0.47, 0.39), marble * 0.78);
+    vec3 crestTint  = mix(vec3(1.04, 1.02, 0.99), vec3(1.02, 0.96, 0.89), marble * 0.55);
+    vec3 hemiCol = mix(valleyTint, crestTint, smoothstep(0.16, 0.86, sunMacro * 0.64 + vPuffCrest * 0.36));
+
+    vec3 ambLight = uAmbientColor * uAmbientIntensity * 0.78 * hemiCol;
+    vec3 sunLight = mix(uLightColor, vec3(1.0, 0.99, 0.97), 0.52) * uLightIntensity * sunBubble * 0.78;
+    vec3 lit = albedo * (ambLight + sunLight);
+
+    // CRISP WET LIQUID SPECULAR GLINTS ON EVERY SINGLE PACKED BUBBLE DOME!
+    // (This crisp liquid highlight pattern is what makes real macro soap foam unmistakably sharp & bubbly!)
+    float wetSheen = pow(max(dot(N, H), 0.0), 32.0) * 0.24;
+    float bubbleSpec = pow(max(dot(N, H), 0.0), 135.0) * (0.48 + 1.55 * hitH);
+    // Subtle soap-film rainbow glint on the sharpest wet bubble crests
+    vec3 irid = 0.58 + 0.42 * cos(vec3(0.0, 2.094, 4.188) + length(pomGrad) * 0.45 + hitXZ.x * 5.0);
+    lit += vec3(1.0, 0.998, 0.995) * (wetSheen + bubbleSpec * 1.05);
+    lit += irid * bubbleSpec * 0.26 * (1.0 - marble * 0.68);
+
+    // Milky translucent subsurface Fresnel rim
+    float NdotV = clamp(dot(macroN, V), 0.0, 1.0);
+    float sssRim = pow(1.0 - NdotV, 2.3);
+    vec3 sssCol = mix(vec3(0.88, 0.96, 1.0), vec3(0.84, 0.71, 0.56), marble * 0.75);
+    lit += sssCol * sssRim * 0.18;
+
+    // Gentle courtyard dappled breeze (subtle so clean foam never looks blotchy!)
+    if (uInspectMode < 0.5) {
+      vec2 breeze = vec2(sin(uTime * 0.42) * 0.14, cos(uTime * 0.31) * 0.11);
+      float d1 = vNoise(hitXZ * 0.65 + breeze + vec2(1.4, 2.2));
+      float d2 = vNoise(hitXZ * 1.35 - breeze * 0.7 + vec2(5.1, 0.8));
+      float dapple = smoothstep(0.28, 0.78, d1 * 0.65 + d2 * 0.35);
+      lit *= mix(1.0, mix(0.93, 1.04, dapple), 0.55 * (1.0 - uInspectMode * 2.0));
     }
 
-    // Crisp creamy opacity (thin rotary-brushed wake still reveals wet carpet softly, thick core is solid!)
-    float finalAlpha = clamp(alpha * mix(0.68, 0.96, smoothstep(0.20, 0.56, shaped)), 0.0, 0.96);
+    if (uInspectMode > 0.004) {
+      float scan = 0.86 + 0.14 * sin(uTime * 3.0);
+      vec3 uvCyan = vec3(0.08, 0.94, 1.0) * (0.68 + 0.35 * hitH) * scan;
+      lit = mix(lit, uvCyan, uInspectMode * 0.90);
+    }
+
+    // Crisp translucent soapy opacity: thin bubbly lace edges let wet carpet & wood show cleanly through,
+    // thick cumulus mounds are rich & lush!
+    float bodyOpacity = mix(0.62, 0.96, smoothstep(0.14, 0.48, edgeField));
+    float finalAlpha = clamp(alphaEdge * bodyOpacity, 0.0, 0.97);
     gl_FragColor = vec4(lit, finalAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -365,258 +557,14 @@ const BASE_FRAG = /* glsl */ `
 `;
 
 // =========================================================
-// LAYER 2: 1,900 OVERLAPPING PLUMP 3D FOAM CLOUD-PUFF LOBES (THE HERO VOLUMETRIC LAYER!)
-// Gives real 3D spherical silhouettes, overhanging cloud-puff edges, luminous clean subsurface scattering,
-// and crisp wet glossy micro-bubble texture — ZERO blurry smoke, ZERO flat sticker!
-// =========================================================
-const PUFF_VERT = /* glsl */ `
-  attribute vec4 aPuff0; // xy = canvas UV (0..1), z = baseRadius (0.042..0.105), w = squashY (0.58..0.82)
-  attribute vec4 aPuff1; // x = phase, y = rotY, z = lumpiness, w = layerBias (0=base cushion, 1=upper billow)
-
-  uniform sampler2D uWashMap;
-  uniform sampler2D uAlpha;
-  uniform float uWashTexSize;
-  uniform float uWashPad;
-  uniform float uIsShaped;
-  uniform float uAspect;
-  uniform float uCornerRadius;
-  uniform float uPileBaseY;
-  uniform vec2 uExtWorldSize;
-  uniform float uTime;
-
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-  varying vec3 vLocalNormal;
-  varying vec3 vLocalPos;
-  varying float vSlurry;
-  varying float vFoam;
-  varying float vPhase;
-  varying float vLayerBias;
-
-  ${SHARED_FOAM_GLSL}
-
-  void main() {
-    vec2 cUv = aPuff0.xy;
-    float baseR = aPuff0.z;
-    float squashY = aPuff0.w;
-    float phase = aPuff1.x;
-    float rotY = aPuff1.y;
-    float lump = aPuff1.z;
-    float layerBias = aPuff1.w;
-
-    float texel = 1.0 / max(uWashTexSize, 64.0);
-    vec2 centerXZ = vec2((cUv.x - 0.5) * uExtWorldSize.x, (0.5 - cUv.y) * uExtWorldSize.y);
-
-    vec2 cEdge = min(cUv, 1.0 - cUv);
-    float apronFade = smoothstep(0.015, 0.055, min(cEdge.x, cEdge.y));
-    vec4 wash = texture2D(uWashMap, cUv);
-    float fCenter = sampleSmoothFoam(cUv, texel) * apronFade;
-    float fRaw = wash.g * apronFade;
-    float f = mix(fRaw, fCenter, 0.45);
-    float slurry = wash.b;
-
-    // Upper billow puffs appear where foam piles thicker; tight base threshold prevents stray disconnected balls!
-    float minThresh = mix(0.15, 0.44, layerBias);
-    if (f < minThresh) {
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
-
-    float onRug;
-    float surfY = sampleSurfaceElevation(cUv, onRug);
-    float fTmp;
-    float baseH = computeBaseFoamHeight(cUv, centerXZ, texel, fTmp);
-
-    // Smooth plump inflation as foam builds up
-    float inflate = smoothstep(minThresh, minThresh + 0.36, f);
-    // Subtle alive cloud breathing
-    float breathe = 1.0 + sin(uTime * 1.45 + phase * 6.2831) * 0.022;
-    float rXZ = baseR * (0.45 + 0.65 * inflate) * breathe;
-    float rY  = rXZ * squashY * (0.85 + 0.25 * inflate);
-
-    // Gentle organic spherical-harmonic pillow deformation so puffs look like soft soap mounds, NOT billiard balls!
-    vec3 pUnit = position;
-    float ca = cos(rotY), sa = sin(rotY);
-    vec3 pRot = vec3(pUnit.x * ca - pUnit.z * sa, pUnit.y, pUnit.x * sa + pUnit.z * ca);
-    float warp = 1.0
-      + sin(pRot.x * 3.1 + phase * 6.28) * cos(pRot.z * 2.9 - phase * 4.1) * 0.09 * lump
-      + sin(pRot.y * 3.6 + pRot.x * 2.4 + phase * 3.7) * 0.06 * lump;
-
-    vec3 localP = vec3(pRot.x * rXZ * warp, pRot.y * rY * warp, pRot.z * rXZ * warp);
-    // Flatten bottom hemisphere slightly so each foam puff sits snugly & heavily on the rug/floor without floating!
-    if (localP.y < 0.0) {
-      localP.y *= 0.42;
-    }
-
-    float stackLift = layerBias * baseH * 0.72 + (1.0 - layerBias) * baseH * 0.36;
-    float yCenter = surfY + stackLift + rY * (0.28 + layerBias * 0.14);
-    vec3 worldCenter = vec3(centerXZ.x, yCenter, centerXZ.y);
-    vec4 worldPos = modelMatrix * vec4(worldCenter + localP, 1.0);
-
-    vec3 nRot = vec3(normal.x * ca - normal.z * sa, normal.y / max(squashY, 0.4), normal.x * sa + normal.z * ca);
-    vec3 nLocal = normalize(nRot + vec3(0.0, 1e-5, 0.0));
-    vLocalNormal = nLocal;
-    vWorldNormal = normalize(mat3(modelMatrix) * nLocal);
-    vLocalPos = pRot;
-    vWorldPos = worldPos.xyz;
-    vSlurry = slurry;
-    vFoam = f;
-    vPhase = phase;
-    vLayerBias = layerBias;
-
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
-  }
-`;
-
-const PUFF_FRAG = /* glsl */ `
-  uniform sampler2D uFoamNormal;
-  uniform sampler2D uFoamHeight;
-  uniform float uInspectMode;
-  uniform float uTime;
-
-  uniform vec3 uLightDir;
-  uniform vec3 uLightColor;
-  uniform float uLightIntensity;
-  uniform vec3 uAmbientColor;
-  uniform float uAmbientIntensity;
-
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-  varying vec3 vLocalNormal;
-  varying vec3 vLocalPos;
-  varying float vSlurry;
-  varying float vFoam;
-  varying float vPhase;
-  varying float vLayerBias;
-
-  float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  vec2 hash22(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.xx + p3.yz) * p3.zy);
-  }
-
-  // Crisp procedural micro-bubble skin directly on each 3D foam puff (gives razor-sharp bubbly sheen, ZERO blur!)
-  // Returns vec3(bumpNx, bumpNy, microDomeMask)
-  vec3 microBubblesOnPuff(vec2 uv) {
-    vec2 n = floor(uv);
-    vec2 f = fract(uv);
-    float bestMask = 0.0;
-    vec2 bestN = vec2(0.0);
-    for (int j = -1; j <= 1; j++) {
-      for (int i = -1; i <= 1; i++) {
-        vec2 g = vec2(float(i), float(j));
-        vec2 o = 0.14 + hash22(n + g) * 0.72;
-        vec2 d = f - (g + o);
-        float rad = 0.34 + hash21(n + g + vec2(11.7, 5.3)) * 0.24;
-        float r2 = dot(d, d) / max(rad * rad, 1e-4);
-        if (r2 < 1.0) {
-          float dome = sqrt(max(0.0, 1.0 - r2));
-          if (dome > bestMask) {
-            bestMask = dome;
-            bestN = d / max(rad, 1e-4);
-          }
-        }
-      }
-    }
-    return vec3(bestN, bestMask);
-  }
-
-  void main() {
-    vec3 macroN = normalize(vWorldNormal + vec3(0.0, 1e-5, 0.0));
-    vec3 L = normalize(uLightDir + vec3(1e-5));
-    vec3 V = normalize(cameraPosition - vWorldPos + vec3(1e-5));
-    vec3 H = normalize(L + V + vec3(1e-5));
-
-    // Spherical-projected crisp micro-bubble texture on each 3D puff (NO UV stretching or blur!)
-    vec2 puffUv = (vWorldPos.xz + vec2(vWorldPos.y * 0.65, -vWorldPos.y * 0.55)) * 18.0 + vec2(vPhase * 7.3, vPhase * 4.1);
-    vec3 mb1 = microBubblesOnPuff(puffUv);
-    vec3 mb2 = microBubblesOnPuff(puffUv * 2.1 + vec2(4.7, 9.2));
-    vec2 photoN = texture2D(uFoamNormal, vWorldPos.xz * 4.5 + vec2(vPhase)).xy * 2.0 - 1.0;
-    float photoH = texture2D(uFoamHeight, vWorldPos.xz * 4.5 + vec2(vPhase)).r;
-
-    vec2 bumpXY = mb1.xy * 0.42 + mb2.xy * 0.26 + photoN * 0.34;
-    float microH = clamp(mb1.z * 0.45 + mb2.z * 0.30 + photoH * 0.25, 0.0, 1.0);
-
-    // Perturb true 3D sphere normal cleanly in world tangent plane
-    vec3 upRef = abs(macroN.y) > 0.92 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-    vec3 T = normalize(cross(upRef, macroN));
-    vec3 B = cross(macroN, T);
-    vec3 N = normalize(macroN + T * bumpXY.x * 0.62 + B * bumpXY.y * 0.62);
-
-    // =========================================================
-    // CLEAN LUMINOUS SUBSURFACE SCATTERING (SSS) — TRUE TRANSLUCENT 3D FOAM DEPTH!
-    //   - Sunlit crown = crisp bright creamy snow-white
-    //   - Shaded belly & deep puff-to-puff crevices = rich clean luminous glacier-aqua/seafoam SSS (ZERO flat whitewash, ZERO muddy grey!)
-    //   - Surface skin = razor-crisp wet micro-bubble clearcoat gloss
-    // =========================================================
-    float ndotlMacro = dot(macroN, L);
-    float ndotlMicro = dot(N, L);
-    float sunTop = smoothstep(-0.22, 0.82, ndotlMacro);
-    float microDiff = clamp((ndotlMicro + 0.32) / 1.32, 0.0, 1.0);
-    float topHeightMask = smoothstep(-0.20, 0.82, vLocalNormal.y);
-    float NdotV = clamp(dot(macroN, V), 0.0, 1.0);
-    float rimFresnel = pow(1.0 - NdotV, 2.2);
-
-    // Clean fresh translucent glacier-aqua/pearl foam -> creamy cappuccino -> rich mocha latte when scrubbing dirt!
-    float s = clamp(vSlurry, 0.0, 1.0);
-    vec3 crownClean = vec3(0.99, 1.00, 1.00);
-    vec3 midClean   = vec3(0.76, 0.92, 0.91);  // Soft milky glacier-pearl midtone
-    vec3 sssClean   = vec3(0.42, 0.74, 0.74);  // Deep clean luminous translucent aqua-mint valley glow!
-    vec3 crownDirty = vec3(0.76, 0.63, 0.50);
-    vec3 sssDirty   = vec3(0.36, 0.25, 0.16);
-
-    // 3-stop translucent SSS gradient across each 3D sphere + lower-vs-upper puff layering
-    float sssCoord = clamp(sunTop * 0.54 + topHeightMask * 0.34 + vLayerBias * 0.16, 0.0, 1.0);
-    vec3 cleanGrad = sssCoord < 0.5
-      ? mix(sssClean, midClean, smoothstep(0.05, 0.52, sssCoord))
-      : mix(midClean, crownClean, smoothstep(0.48, 0.94, sssCoord));
-    vec3 dirtyGrad = mix(sssDirty, crownDirty, smoothstep(0.08, 0.90, sssCoord));
-    vec3 puffBody = mix(cleanGrad, dirtyGrad, s * 0.90);
-
-    // Crisp micro-bubble relief contrast across the glossy curved puff skin
-    puffBody *= mix(0.86, 1.08, microH);
-
-    // Calibrated ACESFilmic radiance: lower ambient so shaded valleys keep rich luminous translucent color
-    // while sunlit crests still bloom bright creamy-white!
-    vec3 ambTerm = uAmbientColor * uAmbientIntensity * mix(0.56, 0.68, vLayerBias);
-    vec3 sunTerm = mix(uLightColor, vec3(1.0, 0.99, 0.97), 0.45) * uLightIntensity * microDiff * 0.82;
-    vec3 lit = puffBody * (ambTerm + sunTerm);
-
-    // Crisp wet glossy soap-film clearcoat + sharp micro-bubble highlights on each 3D puff!
-    float wetClearcoat = pow(max(dot(macroN, H), 0.0), 42.0) * 0.34;
-    float microBubbleGlint = pow(max(dot(N, H), 0.0), 120.0) * (0.55 + 1.55 * mb1.z);
-    lit += vec3(1.0, 0.998, 0.995) * (wetClearcoat + microBubbleGlint * 1.05);
-    // Luminous translucent forward-scatter rim glow around each round puff silhouette
-    lit += mix(vec3(0.74, 0.95, 0.94), vec3(0.84, 0.70, 0.56), s * 0.78) * rimFresnel * 0.24;
-
-    if (uInspectMode > 0.004) {
-      lit = mix(lit, vec3(0.10, 0.95, 1.0) * (0.72 + 0.35 * sunTop), uInspectMode * 0.90);
-    }
-
-    // Crisp rounded 3D puff silhouette (clean soft edge, zero blurry smoke!)
-    float crispEdge = smoothstep(0.02, 0.22, NdotV);
-    float alpha = mix(0.88, 0.985, crispEdge);
-    gl_FragColor = vec4(lit, alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
-// =========================================================
-// LAYER 3: 2,800 CRISP GLOSSY HOLLOW TRANSLUCENT SOAP BUBBLES
-// Nestled along puff crests, crevices & outer spilled edges (ZERO 1px glitter dust!)
+// LAYER 2: 3,200 REAL 3D PHYSICAL HOLLOW GLASS-THIN SOAP BUBBLES
 // =========================================================
 const BUBBLE_VERT = /* glsl */ `
-  attribute vec4 aSeed0; // xy = canvas UV (0..1), z = baseRadius (0.011..0.036), w = tier (0=hero, 1=med)
-  attribute vec4 aSeed1; // x = phase, y = popPeriod, z = squashY, w = liftBias
+  attribute vec4 aSeed0; // xy = canvas UV (0..1), z = baseRadius, w = tier (0=hero, 1=med)
+  attribute vec4 aSeed1; // x = phase, y = popPeriod, z = squashY, w = sinkBias
 
   uniform sampler2D uWashMap;
+  uniform sampler2D uGrooveMap;
   uniform sampler2D uAlpha;
   uniform float uWashTexSize;
   uniform float uWashPad;
@@ -643,7 +591,7 @@ const BUBBLE_VERT = /* glsl */ `
     float phase = aSeed1.x;
     float popPeriod = aSeed1.y;
     float squashY = aSeed1.z;
-    float liftBias = aSeed1.w;
+    float sinkBias = aSeed1.w;
 
     float texel = 1.0 / max(uWashTexSize, 64.0);
     vec2 centerXZ = vec2((cUv.x - 0.5) * uExtWorldSize.x, (0.5 - cUv.y) * uExtWorldSize.y);
@@ -651,16 +599,15 @@ const BUBBLE_VERT = /* glsl */ `
     vec2 cEdge = min(cUv, 1.0 - cUv);
     float apronFade = smoothstep(0.015, 0.055, min(cEdge.x, cEdge.y));
     vec4 wash = texture2D(uWashMap, cUv);
-    float fHere = wash.g * apronFade;
+    float fEff = wash.g * apronFade;
     float slurry = wash.b;
 
-    if (fHere < 0.065) {
+    if (fEff < 0.065) {
       vVisible = 0.0;
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
 
-    // Detect outer edges & brush ridges where glistening glassy soap bubbles cluster heavily!
     float fL = texture2D(uWashMap, cUv - vec2(texel * 2.5, 0.0)).g;
     float fR = texture2D(uWashMap, cUv + vec2(texel * 2.5, 0.0)).g;
     float fD = texture2D(uWashMap, cUv - vec2(0.0, texel * 2.5)).g;
@@ -669,29 +616,28 @@ const BUBBLE_VERT = /* glsl */ `
 
     float onRug;
     float surfY = sampleSurfaceElevation(cUv, onRug);
-    float fSmooth;
-    float baseH = computeBaseFoamHeight(cUv, centerXZ, texel, fSmooth);
+    float fSmooth, puffC;
+    float foamH = computeFoamHeight(cUv, centerXZ, texel, fSmooth, puffC);
 
-    float growth = smoothstep(0.065, 0.26, fHere);
-    float edgeBoost = mix(0.84, 1.24, edgeSlope);
+    float growth = smoothstep(0.065, 0.25, fEff);
+    float crestBoost = mix(0.80, 1.22, clamp(puffC * 0.65 + edgeSlope * 0.55, 0.0, 1.0));
     float wobble = 1.0 + sin(uTime * 2.0 + phase * 6.2831) * 0.03;
     float popCycle = fract(uTime / max(popPeriod, 5.0) + phase);
     float popEnv = tier < 0.5
       ? smoothstep(0.0, 0.07, popCycle) * smoothstep(1.0, 0.96, popCycle)
       : 1.0;
 
-    float r = baseR * growth * edgeBoost * wobble * popEnv;
-    if (r < 0.004) {
+    float r = baseR * growth * crestBoost * wobble * popEnv;
+    if (r < 0.005) {
       vVisible = 0.0;
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
 
     vec3 localP = vec3(position.x * r, position.y * r * squashY, position.z * r);
-    // Position bubbles right atop & nestled into the plump 3D foam puff crests & outer rim!
-    float puffRide = baseH * mix(0.85, 1.48, smoothstep(0.22, 0.78, fSmooth) * liftBias);
-    float yPos = surfY + puffRide + r * squashY * 0.42;
-    vec3 worldCenter = vec3(centerXZ.x, yPos, centerXZ.y);
+    // Embed each hollow bubble half-way into the POM-sculpted foam bed so it sits physically attached!
+    float yEmbed = surfY + foamH * 0.96 + r * squashY * (0.20 - sinkBias * 0.16);
+    vec3 worldCenter = vec3(centerXZ.x, yEmbed, centerXZ.y);
     vec4 worldPos = modelMatrix * vec4(worldCenter + localP, 1.0);
 
     vec3 nLocal = normalize(vec3(normal.x, normal.y / max(squashY, 0.4), normal.z));
@@ -727,41 +673,39 @@ const BUBBLE_FRAG = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos + vec3(1e-5));
     vec3 L = normalize(uLightDir + vec3(1e-5));
     vec3 H = normalize(L + V + vec3(1e-5));
-    vec3 L2 = normalize(vec3(-L.x * 0.85, 0.75, -L.z * 0.85));
+    vec3 L2 = normalize(vec3(-L.x * 0.85, 0.74, -L.z * 0.85));
     vec3 H2 = normalize(L2 + V + vec3(1e-5));
 
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - NdotV, 2.15);
+    float fresnel = pow(1.0 - NdotV, 2.25);
 
-    // Delicate physical thin-film rainbow soap iridescence
-    float filmShift = NdotV * 7.6 + vPhase * 6.2831 + uTime * 0.32;
+    float filmShift = NdotV * 7.8 + vPhase * 6.2831 + uTime * 0.30;
     vec3 irid = 0.58 + 0.42 * cos(vec3(0.0, 2.094, 4.188) + filmShift);
 
-    // Crisp glossy curved studio window reflections (shaped patch + tight glint, zero glittery starfield!)
-    float specPin = pow(max(dot(N, H), 0.0), 150.0) * 2.15;
+    float specSunPin = pow(max(dot(N, H), 0.0), 160.0) * 2.25;
     vec3 refl = reflect(-V, N);
-    float specWindow = smoothstep(0.76, 0.94, dot(refl, L)) * 0.72;
-    float specFill = pow(max(dot(N, H2), 0.0), 28.0) * 0.42;
+    float specWindow = smoothstep(0.75, 0.94, dot(refl, L)) * 0.68;
+    float specFill = pow(max(dot(N, H2), 0.0), 28.0) * 0.44;
 
-    vec3 rimTint = mix(vec3(0.84, 0.96, 0.98), vec3(0.86, 0.78, 0.68), vSlurry * 0.65);
-    vec3 rimCol = mix(rimTint, irid * 1.10, 0.34 - vSlurry * 0.16);
+    vec3 rimTint = mix(vec3(0.86, 0.95, 1.0), vec3(0.86, 0.78, 0.68), vSlurry * 0.65);
+    vec3 rimCol = mix(rimTint, irid * 1.10, 0.36 - vSlurry * 0.16);
 
     float meniscusDark = smoothstep(-0.35, 0.25, vLocalNormal.y);
-    vec3 bodyCol = mix(vec3(0.42, 0.58, 0.62), rimCol, meniscusDark);
+    vec3 bodyCol = mix(vec3(0.50, 0.62, 0.70), rimCol, meniscusDark);
 
-    vec3 col = bodyCol * (0.48 + 0.65 * fresnel)
-             + mix(uLightColor, vec3(1.0), 0.55) * uLightIntensity * (specPin + specWindow)
-             + vec3(0.85, 0.95, 1.0) * specFill;
+    vec3 col = bodyCol * (0.48 + 0.64 * fresnel)
+             + mix(uLightColor, vec3(1.0), 0.55) * uLightIntensity * (specSunPin + specWindow)
+             + vec3(0.85, 0.94, 1.0) * specFill;
 
     if (uInspectMode > 0.004) {
       col = mix(col, vec3(0.14, 0.96, 1.0) * (0.75 + 0.65 * fresnel), uInspectMode * 0.85);
     }
 
-    // True hollow crystal-thin soap bubble: transparent glass core, crisp glossy rim & window reflections!
-    float specAlpha = clamp((specPin * 0.42 + specWindow * 0.58 + specFill * 0.30), 0.0, 0.90);
-    float rimAlpha = mix(0.07 + vSlurry * 0.05, 0.82, fresnel);
-    float meniscusRim = (1.0 - meniscusDark) * 0.36;
-    float alpha = clamp((max(rimAlpha, specAlpha) + meniscusRim) * vVisible, 0.0, 0.94);
+    // True hollow crystal-thin soap bubble: transparent core showing crisp POM bubbles beneath, glossy rim!
+    float specAlpha = clamp((specSunPin * 0.42 + specWindow * 0.56 + specFill * 0.32), 0.0, 0.88);
+    float rimAlpha = mix(0.06 + vSlurry * 0.05, 0.78, fresnel);
+    float meniscusRim = (1.0 - meniscusDark) * 0.32;
+    float alpha = clamp((max(rimAlpha, specAlpha) + meniscusRim) * vVisible, 0.0, 0.92);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
@@ -780,74 +724,8 @@ function mulberry32(seed) {
   };
 }
 
-// Stratified jittered overlapping 3D cloud-puff distribution (tight continuous puffy coverage, zero bald spots!)
-function buildPuffInstancedGeo(THREE, count = 1900) {
-  const baseSphere = new THREE.SphereGeometry(1, 14, 10);
-  const instGeo = new THREE.InstancedBufferGeometry();
-  instGeo.index = baseSphere.index;
-  instGeo.attributes.position = baseSphere.attributes.position;
-  instGeo.attributes.normal = baseSphere.attributes.normal;
-  instGeo.instanceCount = count;
-
-  const puff0 = new Float32Array(count * 4);
-  const puff1 = new Float32Array(count * 4);
-  const rng = mulberry32(8842107);
-
-  // Two interlocking strata:
-  //  - 1,250 dense base cushion puffs (stratified grid + strong jitter for 100% overlapping plush cloud body!)
-  //  - 650 billowing upper crown puffs (plump rounded top lobes giving lush overhanging 3D silhouettes!)
-  const baseCount = Math.floor(count * 0.66);
-  const cols = 42;
-  const rows = Math.ceil(baseCount / cols);
-
-  let idx = 0;
-  for (let r = 0; r < rows && idx < baseCount; r++) {
-    for (let c = 0; c < cols && idx < baseCount; c++, idx++) {
-      const u = 0.04 + ((c + 0.15 + rng() * 0.70) / cols) * 0.92;
-      const v = 0.04 + ((r + 0.15 + rng() * 0.70) / rows) * 0.92;
-      const rad = 0.054 + rng() * 0.046;   // Plump 5.4cm..10cm cloud cushions overlapping snugly!
-      const squashY = 0.56 + rng() * 0.22;
-
-      const o = idx * 4;
-      puff0[o]     = u;
-      puff0[o + 1] = v;
-      puff0[o + 2] = rad;
-      puff0[o + 3] = squashY;
-
-      puff1[o]     = rng();                // phase
-      puff1[o + 1] = rng() * Math.PI * 2;  // rotY
-      puff1[o + 2] = 0.65 + rng() * 0.55;  // organic pillow lumpiness
-      puff1[o + 3] = 0.0;                  // base cushion layer
-    }
-  }
-
-  // Upper billowing crown lobes
-  for (; idx < count; idx++) {
-    const u = 0.05 + rng() * 0.90;
-    const v = 0.05 + rng() * 0.90;
-    const rad = 0.042 + rng() * 0.048;     // Plump upper cumulus billows
-    const squashY = 0.66 + rng() * 0.24;
-
-    const o = idx * 4;
-    puff0[o]     = u;
-    puff0[o + 1] = v;
-    puff0[o + 2] = rad;
-    puff0[o + 3] = squashY;
-
-    puff1[o]     = rng();
-    puff1[o + 1] = rng() * Math.PI * 2;
-    puff1[o + 2] = 0.75 + rng() * 0.55;
-    puff1[o + 3] = 0.55 + rng() * 0.45;    // upper billow layer
-  }
-
-  instGeo.setAttribute('aPuff0', new THREE.InstancedBufferAttribute(puff0, 4));
-  instGeo.setAttribute('aPuff1', new THREE.InstancedBufferAttribute(puff1, 4));
-  baseSphere.dispose();
-  return instGeo;
-}
-
-// Clustered crisp glassy hollow soap bubbles (readable glossy bubble domes, zero 1px starfield glitter!)
-function buildBubbleInstancedGeo(THREE, count = 2800) {
+// Clustered readable hollow soap bubbles (proportioned to real rug world dimensions!)
+function buildBubbleInstancedGeo(THREE, count = 3200, worldScale = 1.0) {
   const baseSphere = new THREE.SphereGeometry(1, 12, 9);
   const instGeo = new THREE.InstancedBufferGeometry();
   instGeo.index = baseSphere.index;
@@ -859,7 +737,7 @@ function buildBubbleInstancedGeo(THREE, count = 2800) {
   const seed1 = new Float32Array(count * 4);
   const rng = mulberry32(20261225);
 
-  const hubCount = 260;
+  const hubCount = 300;
   const hubs = [];
   for (let h = 0; h < hubCount; h++) {
     hubs.push({
@@ -871,7 +749,7 @@ function buildBubbleInstancedGeo(THREE, count = 2800) {
 
   for (let i = 0; i < count; i++) {
     let u, v;
-    if (rng() < 0.70) {
+    if (rng() < 0.68) {
       const hub = hubs[(rng() * hubCount) | 0];
       const ang = rng() * Math.PI * 2;
       const dist = Math.sqrt(rng()) * hub.spread;
@@ -884,13 +762,13 @@ function buildBubbleInstancedGeo(THREE, count = 2800) {
 
     const rPick = rng();
     let baseRadius, tier;
-    if (rPick < 0.28) {
-      // Plump hero transparent soap bubbles clinging to puff rims & crevices
-      baseRadius = 0.020 + rng() * 0.020;
+    if (rPick < 0.25) {
+      // Plump hero transparent glass-thin soap bubbles
+      baseRadius = (0.022 + rng() * 0.024) * worldScale;
       tier = 0.0;
     } else {
-      // Crisp medium soap bubbles (large enough to read as real hollow domes, NEVER 1px glitter specks!)
-      baseRadius = 0.010 + rng() * 0.011;
+      // Crisp medium transparent soap bubbles (never 1px glitter dots!)
+      baseRadius = (0.012 + rng() * 0.012) * worldScale;
       tier = 1.0;
     }
 
@@ -902,8 +780,8 @@ function buildBubbleInstancedGeo(THREE, count = 2800) {
 
     seed1[o]     = rng();
     seed1[o + 1] = 7.0 + rng() * 12.0;
-    seed1[o + 2] = 0.76 + rng() * 0.20;
-    seed1[o + 3] = 0.45 + rng() * 0.55;
+    seed1[o + 2] = 0.72 + rng() * 0.22;
+    seed1[o + 3] = rng();
   }
 
   instGeo.setAttribute('aSeed0', new THREE.InstancedBufferAttribute(seed0, 4));
@@ -929,6 +807,8 @@ export function createFoamBlanket(THREE, {
   const extW = widthWorld * spanMult;
   const extD = depthWorld * spanMult;
   const extSizeVec = new THREE.Vector2(extW, extD);
+  // Keep physical bubble sizes consistent across small shaped rugs & full 4.5x3.0 carpets
+  const worldScale = Math.max(0.85, Math.min(1.25, Math.sqrt((widthWorld * depthWorld) / 10.0)));
 
   const root = new THREE.Group();
   root.name = 'FoamVolumetricGroup';
@@ -960,12 +840,12 @@ export function createFoamBlanket(THREE, {
   shadowMesh.frustumCulled = false;
   root.add(shadowMesh);
 
-  // --- Layer 1: Crisp Scalloped Creamy Under-Blanket (Zero Foggy Haze!) ---
-  const baseGeo = new THREE.PlaneGeometry(extW, extD, 140, 105);
-  baseGeo.rotateX(-Math.PI / 2);
-  const baseMat = new THREE.ShaderMaterial({
-    vertexShader: BASE_VERT,
-    fragmentShader: BASE_FRAG,
+  // --- Layer 1: Continuous 3D Cumulus Foam + 6-Step Steep POM Packed Plateau Bubbles ---
+  const foamGeo = new THREE.PlaneGeometry(extW, extD, 220, 165);
+  foamGeo.rotateX(-Math.PI / 2);
+  const foamMat = new THREE.ShaderMaterial({
+    vertexShader: FOAM_VERT,
+    fragmentShader: FOAM_FRAG,
     uniforms: {
       uWashMap: { value: washSurface.texture },
       uGrooveMap: { value: washSurface.grooveTexture },
@@ -991,52 +871,19 @@ export function createFoamBlanket(THREE, {
     depthWrite: true,
     side: THREE.FrontSide
   });
-  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-  baseMesh.renderOrder = 2;
-  baseMesh.frustumCulled = false;
-  root.add(baseMesh);
+  const foamMesh = new THREE.Mesh(foamGeo, foamMat);
+  foamMesh.renderOrder = 2;
+  foamMesh.frustumCulled = false;
+  root.add(foamMesh);
 
-  // --- Layer 2: 1,900 Overlapping Plump 3D Cloud-Puff Foam Lobes ---
-  const puffGeo = buildPuffInstancedGeo(THREE, 1900);
-  const puffMat = new THREE.ShaderMaterial({
-    vertexShader: PUFF_VERT,
-    fragmentShader: PUFF_FRAG,
-    uniforms: {
-      uWashMap: { value: washSurface.texture },
-      uAlpha: { value: alphaTex },
-      uFoamNormal: { value: tex.normal },
-      uFoamHeight: { value: tex.height },
-      uWashTexSize: { value: washSurface.state.size },
-      uWashPad: { value: washPad },
-      uPileBaseY: { value: pileBaseY },
-      uIsShaped: { value: isShaped ? 1.0 : 0.0 },
-      uAspect: { value: aspect },
-      uCornerRadius: { value: cornerRadius },
-      uExtWorldSize: { value: extSizeVec },
-      uInspectMode: sharedUniforms.uInspectMode,
-      uTime: sharedUniforms.uTime,
-      uLightDir: sharedUniforms.uLightDir,
-      uLightColor: sharedUniforms.uLightColor,
-      uLightIntensity: sharedUniforms.uLightIntensity,
-      uAmbientColor: sharedUniforms.uAmbientColor,
-      uAmbientIntensity: sharedUniforms.uAmbientIntensity
-    },
-    transparent: true,
-    depthWrite: true,
-    side: THREE.FrontSide
-  });
-  const puffsMesh = new THREE.Mesh(puffGeo, puffMat);
-  puffsMesh.renderOrder = 3;
-  puffsMesh.frustumCulled = false;
-  root.add(puffsMesh);
-
-  // --- Layer 3: 4,000 Crisp Glossy Hollow Translucent Soap Bubbles ---
-  const bubbleGeo = buildBubbleInstancedGeo(THREE, 4000);
+  // --- Layer 2: 3,200 Real 3D Physical Hollow Glass-Thin Soap Bubbles ---
+  const bubbleGeo = buildBubbleInstancedGeo(THREE, 3200, worldScale);
   const bubbleMat = new THREE.ShaderMaterial({
     vertexShader: BUBBLE_VERT,
     fragmentShader: BUBBLE_FRAG,
     uniforms: {
       uWashMap: { value: washSurface.texture },
+      uGrooveMap: { value: washSurface.grooveTexture },
       uAlpha: { value: alphaTex },
       uWashTexSize: { value: washSurface.state.size },
       uWashPad: { value: washPad },
@@ -1056,24 +903,21 @@ export function createFoamBlanket(THREE, {
     side: THREE.FrontSide
   });
   const bubblesMesh = new THREE.Mesh(bubbleGeo, bubbleMat);
-  bubblesMesh.renderOrder = 4;
+  bubblesMesh.renderOrder = 3;
   bubblesMesh.frustumCulled = false;
   root.add(bubblesMesh);
 
   function syncPileHeight(newPileY) {
     shadowMat.uniforms.uPileBaseY.value = newPileY;
-    baseMat.uniforms.uPileBaseY.value = newPileY;
-    puffMat.uniforms.uPileBaseY.value = newPileY;
+    foamMat.uniforms.uPileBaseY.value = newPileY;
     bubbleMat.uniforms.uPileBaseY.value = newPileY;
   }
 
   function dispose() {
     shadowGeo.dispose();
     shadowMat.dispose();
-    baseGeo.dispose();
-    baseMat.dispose();
-    puffGeo.dispose();
-    puffMat.dispose();
+    foamGeo.dispose();
+    foamMat.dispose();
     bubbleGeo.dispose();
     bubbleMat.dispose();
   }
