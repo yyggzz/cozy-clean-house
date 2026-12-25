@@ -193,7 +193,100 @@ function buildIndustrialPbrMaps(THREE) {
   const steelPerfMap = mkTex(pfC, true, 2.4);
   const steelPerfBump = mkTex(pfB, false, 2.4);
 
-  return { absBump, brushedBump, rubberBump, steelPerfMap, steelPerfBump };
+  // 5. Radial Spun-Stainless Steel Deck (concentric lathe grain + subtle anisotropic bowtie sheen!)
+  const rsC = document.createElement('canvas');
+  rsC.width = 512; rsC.height = 512;
+  const rsg = rsC.getContext('2d');
+  const rsB = document.createElement('canvas');
+  rsB.width = 512; rsB.height = 512;
+  const rsbg = rsB.getContext('2d');
+  rsg.fillStyle = '#cfd5db';
+  rsg.fillRect(0, 0, 512, 512);
+  rsbg.fillStyle = '#808080';
+  rsbg.fillRect(0, 0, 512, 512);
+  // Subtle real anisotropic bowtie light-sweep baked softly across the circular deck
+  for (let a = 0; a < 360; a += 2) {
+    const rad = (a * Math.PI) / 180;
+    const sweep = Math.cos(rad * 2.0 - 0.9) * 0.5 + 0.5;
+    const lum = Math.round(188 + sweep * 48);
+    rsg.strokeStyle = `rgba(${lum},${lum + 2},${lum + 5},0.32)`;
+    rsg.lineWidth = 4;
+    rsg.beginPath();
+    rsg.moveTo(256, 256);
+    rsg.lineTo(256 + Math.cos(rad) * 260, 256 + Math.sin(rad) * 260);
+    rsg.stroke();
+  }
+  // Fine concentric CNC spun lathe micro-grooves
+  for (let r = 8; r < 254; r += 1.4) {
+    const s = Math.sin(r * 19.3) * 43758.5453;
+    const f = s - Math.floor(s);
+    const v = Math.round(92 + f * 72);
+    rsbg.strokeStyle = `rgb(${v},${v},${v})`;
+    rsbg.lineWidth = 0.9;
+    rsbg.beginPath();
+    rsbg.arc(256, 256, r, 0, Math.PI * 2);
+    rsbg.stroke();
+    rsg.strokeStyle = f > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(90,98,108,0.08)';
+    rsg.lineWidth = 0.9;
+    rsg.beginPath();
+    rsg.arc(256, 256, r, 0, Math.PI * 2);
+    rsg.stroke();
+  }
+  const radialSteelMap = new THREE.CanvasTexture(rsC);
+  radialSteelMap.colorSpace = THREE.SRGBColorSpace;
+  radialSteelMap.anisotropy = 8;
+  const radialSteelBump = new THREE.CanvasTexture(rsB);
+  radialSteelBump.anisotropy = 8;
+
+  // 6. Warm Natural Blonde Oak-Wood Handle Grain (albedo + pore bump!)
+  const wdC = document.createElement('canvas');
+  wdC.width = 256; wdC.height = 256;
+  const wdg = wdC.getContext('2d');
+  const wdB = document.createElement('canvas');
+  wdB.width = 256; wdB.height = 256;
+  const wdbg = wdB.getContext('2d');
+  wdg.fillStyle = '#cfab81';
+  wdg.fillRect(0, 0, 256, 256);
+  wdbg.fillStyle = '#808080';
+  wdbg.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 2) {
+    const n = Math.sin(x * 0.24) * 0.5 + Math.sin(x * 0.67 + 1.4) * 0.35 + Math.cos(x * 1.42) * 0.15;
+    const r = Math.round(196 + n * 24);
+    const g = Math.round(158 + n * 22);
+    const b = Math.round(114 + n * 18);
+    wdg.fillStyle = `rgb(${r},${g},${b})`;
+    wdg.fillRect(x, 0, 2, 256);
+    const bv = Math.round(128 + n * 38);
+    wdbg.fillStyle = `rgb(${bv},${bv},${bv})`;
+    wdbg.fillRect(x, 0, 2, 256);
+  }
+  // Delicate darker oak medullary streaks & warm pores
+  for (let i = 0; i < 180; i++) {
+    const s1 = Math.sin(i * 91.7 + 12.3) * 43758.5453;
+    const s2 = Math.sin(i * 213.1 + 44.9) * 43758.5453;
+    const px = (s1 - Math.floor(s1)) * 256;
+    const py = (s2 - Math.floor(s2)) * 256;
+    const len = 16 + (i % 42);
+    wdg.strokeStyle = i % 3 === 0 ? 'rgba(130,90,52,0.22)' : 'rgba(242,218,186,0.16)';
+    wdg.lineWidth = 1.1;
+    wdg.beginPath();
+    wdg.moveTo(px, py);
+    wdg.bezierCurveTo(px + 2, py + len * 0.33, px - 2, py + len * 0.66, px + 1, py + len);
+    wdg.stroke();
+    wdbg.strokeStyle = 'rgba(72,72,72,0.34)';
+    wdbg.lineWidth = 1.0;
+    wdbg.beginPath();
+    wdbg.moveTo(px, py);
+    wdbg.lineTo(px, py + len);
+    wdbg.stroke();
+  }
+  const oakWoodMap = mkTex(wdC, true, 1.4);
+  const oakWoodBump = mkTex(wdB, false, 1.4);
+
+  return {
+    absBump, brushedBump, rubberBump, steelPerfMap, steelPerfBump,
+    radialSteelMap, radialSteelBump, oakWoodMap, oakWoodBump
+  };
 }
 
 function buildVacuumContactShadowTexture(THREE) {
@@ -575,6 +668,49 @@ export function createWashTools3D(THREE, scene) {
       transparent: true,
       opacity: 0.78,
       envMapIntensity: 1.0
+    }),
+    RadialBrushedSteel: new THREE.MeshPhysicalMaterial({
+      map: pbrMaps.radialSteelMap,
+      bumpMap: pbrMaps.radialSteelBump,
+      bumpScale: 0.0085,
+      roughnessMap: pbrMaps.radialSteelBump,
+      roughness: 0.28,
+      metalness: 0.88,
+      clearcoat: 0.20,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.75
+    }),
+    BristleCreamNylon: new THREE.MeshStandardMaterial({
+      color: 0xe2d8be,
+      roughness: 0.78,
+      metalness: 0.0,
+      bumpMap: pbrMaps.absBump,
+      bumpScale: 0.006,
+      envMapIntensity: 0.85
+    }),
+    BristleTealNylon: new THREE.MeshStandardMaterial({
+      color: 0x266d68,
+      roughness: 0.68,
+      metalness: 0.04,
+      envMapIntensity: 0.95
+    }),
+    OakWoodGrip: new THREE.MeshPhysicalMaterial({
+      map: pbrMaps.oakWoodMap,
+      bumpMap: pbrMaps.oakWoodBump,
+      bumpScale: 0.007,
+      roughnessMap: pbrMaps.oakWoodBump,
+      roughness: 0.50,
+      metalness: 0.0,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.36,
+      envMapIntensity: 1.05
+    }),
+    ScrubStatusLed: new THREE.MeshStandardMaterial({
+      color: 0x2fd8c4,
+      emissive: 0x1ee3cc,
+      emissiveIntensity: 0.18,
+      roughness: 0.22,
+      metalness: 0.05
     })
   };
 
@@ -882,81 +1018,75 @@ export function createWashTools3D(THREE, scene) {
   foamGroup.add(foamSplashMesh);
   root.add(foamGroup);
 
-  // 2. 🌀 Sculpted Industrial-Boutique Electric Rotary Carpet Scrubber
+  // =========================================================
+  // 2. 🌀 Flagship Blender 4.0.2 Electric Rotary Carpet Scrubber (rotary_scrubber.glb)
+  // =========================================================
   const scrubGroup = new THREE.Group();
   const sGuide = new THREE.Mesh(guideRingGeo, guideMat);
   sGuide.position.y = 0.008;
   scrubGroup.add(sGuide);
 
+  // Grounded soft warm-umber contact AO shadow directly under the spinning rotary bristle deck!
+  const scrubShadowCvs = document.createElement('canvas');
+  scrubShadowCvs.width = 128;
+  scrubShadowCvs.height = 128;
+  const ssCtx = scrubShadowCvs.getContext('2d');
+  const ssGrad = ssCtx.createRadialGradient(64, 64, 24, 64, 64, 60);
+  ssGrad.addColorStop(0.0, 'rgba(26, 20, 14, 0.44)');
+  ssGrad.addColorStop(0.68, 'rgba(26, 20, 14, 0.24)');
+  ssGrad.addColorStop(1.0, 'rgba(26, 20, 14, 0.0)');
+  ssCtx.fillStyle = ssGrad;
+  ssCtx.fillRect(0, 0, 128, 128);
+  const scrubShadowMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(scrubShadowCvs),
+    transparent: true,
+    opacity: 0.76,
+    depthWrite: false
+  });
+  const scrubShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.55), scrubShadowMat);
+  scrubShadowPlane.rotation.x = -Math.PI / 2;
+  scrubShadowPlane.position.set(0, 0.009, -0.04);
+  scrubGroup.add(scrubShadowPlane);
+
+  const scrubHeroRig = new THREE.Group();
+  scrubHeroRig.scale.setScalar(1.08);
+  scrubGroup.add(scrubHeroRig);
+
+  // Brief lightweight fallback while rotary_scrubber.glb downloads (<60ms)
   const spinDisc = new THREE.Group();
-  const bristlePad = new THREE.Mesh(new THREE.CylinderGeometry(0.83, 0.89, 0.15, 32), bristleMat);
-  bristlePad.position.y = 0.075;
-  bristlePad.castShadow = true;
-  spinDisc.add(bristlePad);
-  // Visible outer ring of dual-tone bristle clusters so high-speed orbital rotation reads unmistakably!
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const tuftMat = i % 3 === 0 ? tealAccentMat : charcoalTrimMat;
-    const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 0.16, 10), tuftMat);
-    tuft.position.set(Math.cos(a) * 0.78, 0.08, Math.sin(a) * 0.78);
-    spinDisc.add(tuft);
-  }
-  scrubGroup.add(spinDisc);
+  const fbPad = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.14, 24), upgradedVacMats.BristleCreamNylon);
+  fbPad.position.y = 0.07;
+  spinDisc.add(fbPad);
+  const fbDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.88, 0.14, 24), upgradedVacMats.RadialBrushedSteel);
+  fbDeck.position.y = 0.24;
+  spinDisc.add(fbDeck);
+  scrubHeroRig.add(spinDisc);
 
-  // Soft rounded charcoal rubber splash-guard bumper ring around deck rim
-  const sBumper = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.052, 12, 36), darkRubberMat);
-  sBumper.rotation.x = Math.PI / 2;
-  sBumper.position.y = 0.17;
-  sBumper.castShadow = true;
-  scrubGroup.add(sBumper);
+  let scrubberSpinNode = null;
 
-  // Tapered brushed-aluminum splash deck shroud
-  const sDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.86, 0.13, 32), steelMat);
-  sDeck.position.y = 0.22;
-  sDeck.castShadow = true;
-  scrubGroup.add(sDeck);
-
-  // Sculpted satin-pearl domed motor housing + champagne-brass cooling trim ring + dark vent crown
-  const sMotorCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.50, 0.16, 28), charcoalTrimMat);
-  sMotorCollar.position.y = 0.34;
-  sMotorCollar.castShadow = true;
-  scrubGroup.add(sMotorCollar);
-
-  const sBrassRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.024, 10, 32), brassMat);
-  sBrassRing.rotation.x = Math.PI / 2;
-  sBrassRing.position.y = 0.42;
-  scrubGroup.add(sBrassRing);
-
-  const sDome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.44, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
-    satinPearlMat
+  gltfLoader.load(
+    './models/rotary_scrubber.glb?v=1',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'rotaryScrubberGlbModel';
+      model.traverse(obj => {
+        if (obj.name === 'ScrubberSpinHead') scrubberSpinNode = obj;
+        if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) obj.material = upgraded;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      scrubHeroRig.add(model);
+      spinDisc.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('rotary_scrubber.glb load failed, using fallback:', err);
+    }
   );
-  sDome.scale.set(1.0, 0.56, 1.0);
-  sDome.position.y = 0.41;
-  sDome.castShadow = true;
-  scrubGroup.add(sDome);
-
-  const sVentCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.04, 20), charcoalTrimMat);
-  sVentCap.position.y = 0.65;
-  scrubGroup.add(sVentCap);
-
-  // Articulated rear hinge bracket + brushed steel shaft + warm wood/rubber grip sleeve
-  const sHinge = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.36, 16), charcoalTrimMat);
-  sHinge.rotation.z = Math.PI / 2;
-  sHinge.position.set(0, 0.34, -0.52);
-  sHinge.castShadow = true;
-  scrubGroup.add(sHinge);
-
-  const sShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 1.24, 18), steelMat);
-  sShaft.position.set(0, 0.86, -0.84);
-  sShaft.rotation.x = -0.58;
-  sShaft.castShadow = true;
-  scrubGroup.add(sShaft);
-
-  const sGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.34, 18), woodMat);
-  sGrip.position.set(0, 1.28, -1.10);
-  sGrip.rotation.x = -0.58;
-  scrubGroup.add(sGrip);
   root.add(scrubGroup);
 
   // 3. 🪒 Sculpted Aluminum Carpet Squeegee + Live 3D Translucent Water Bow-Wave Surge!
@@ -1668,10 +1798,27 @@ export function createWashTools3D(THREE, scene) {
     }
 
     // Rotary scrubber spins ONLY when actively scrubbing (coasts smoothly to 0 when idle!)
-    const scrubTarget = toolKey === 'scrub' && pressing ? 20.0 : 0.0;
-    scrubSpinSpeed += (scrubTarget - scrubSpinSpeed) * Math.min(1, dt * (scrubTarget > scrubSpinSpeed ? 14.0 : 7.0));
+    const scrubActive = toolKey === 'scrub' && pressing;
+    const scrubTarget = scrubActive ? 22.0 : 0.0;
+    scrubSpinSpeed += (scrubTarget - scrubSpinSpeed) * Math.min(1, dt * (scrubTarget > scrubSpinSpeed ? 14.0 : 6.5));
     if (scrubSpinSpeed < 0.06) scrubSpinSpeed = 0;
-    if (scrubSpinSpeed > 0) spinDisc.rotation.y += dt * scrubSpinSpeed;
+    if (scrubSpinSpeed > 0) {
+      if (scrubberSpinNode) {
+        // Inside RotaryScrubberRoot (+90X), local -Z is world +Y -> rotate around Z!
+        scrubberSpinNode.rotation.z += dt * scrubSpinSpeed;
+      } else {
+        spinDisc.rotation.y += dt * scrubSpinSpeed;
+      }
+    }
+    if (toolKey === 'scrub') {
+      const spinNorm = Math.min(1.0, scrubSpinSpeed / 18.0);
+      upgradedVacMats.ScrubStatusLed.emissiveIntensity += ((scrubActive ? 2.4 : 0.16) - upgradedVacMats.ScrubStatusLed.emissiveIntensity) * Math.min(1, dt * 12);
+      // Subtle realistic orbital motor micro-vibration & down-press contact tightening!
+      scrubHeroRig.position.x = spinNorm > 0.05 ? Math.sin(sqWavePhase * 3.8) * 0.005 * spinNorm : 0;
+      scrubHeroRig.position.z = spinNorm > 0.05 ? Math.cos(sqWavePhase * 3.8) * 0.005 * spinNorm : 0;
+      scrubHeroRig.position.y += ((scrubActive ? -0.012 : 0.0) - scrubHeroRig.position.y) * Math.min(1, dt * 14);
+      scrubShadowMat.opacity += ((scrubActive ? 0.88 : 0.70) - scrubShadowMat.opacity) * Math.min(1, dt * 12);
+    }
     // Live 3D Squeegee Water Bow-Wave Surge!
     const targetE = toolKey === 'squeegee' && pressing ? sqWaveTarget : 0;
     sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 7.5));
