@@ -557,24 +557,24 @@ export function createWashTools3D(THREE, scene) {
       envMapIntensity: 1.15
     }),
     FrostedSightGlass: new THREE.MeshPhysicalMaterial({
-      color: 0xe6eff0,
-      roughness: 0.24,
+      color: 0xd2cdc3,
+      roughness: 0.34,
       metalness: 0.02,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.14,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.28,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.54,
       depthWrite: false,
-      envMapIntensity: 1.6
+      envMapIntensity: 1.15
     }),
     SoapLiquidFill: new THREE.MeshPhysicalMaterial({
-      color: 0x9fd8d6,
-      roughness: 0.16,
+      color: 0xb7b2a6,
+      roughness: 0.30,
       metalness: 0.0,
-      clearcoat: 0.65,
+      clearcoat: 0.35,
       transparent: true,
-      opacity: 0.86,
-      envMapIntensity: 1.35
+      opacity: 0.78,
+      envMapIntensity: 1.0
     })
   };
 
@@ -675,7 +675,7 @@ export function createWashTools3D(THREE, scene) {
   let foamPlungerPrime = 0;
 
   gltfLoader.load(
-    './models/foam_cannon.glb?v=1',
+    './models/foam_cannon.glb?v=2',
     gltf => {
       const model = gltf.scene;
       model.name = 'foamCannonGlbModel';
@@ -704,35 +704,56 @@ export function createWashTools3D(THREE, scene) {
     }
   );
 
-  // High-Flow Animated Wide-Fan Pressurized Snow-Foam Curtain emerging right from the duckbill brass orifice!
+  // Organic Billowing Aerated Foam Atomization Mist (ZERO straight lines or flat X-cards!)
   const foamJetCvs = document.createElement('canvas');
-  foamJetCvs.width = 128;
+  foamJetCvs.width = 256;
   foamJetCvs.height = 256;
   const fjCtx = foamJetCvs.getContext('2d');
-  fjCtx.clearRect(0, 0, 128, 256);
-  // Dense luminous snow-foam core curtain + rich high-flow aerated white foam plumes
-  const fjGrad = fjCtx.createLinearGradient(0, 0, 0, 256);
-  fjGrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-  fjGrad.addColorStop(0.08, 'rgba(255,255,255,0.96)');
-  fjGrad.addColorStop(0.76, 'rgba(250,253,255,0.88)');
-  fjGrad.addColorStop(1.0, 'rgba(246,251,255,0.0)');
-  fjCtx.fillStyle = fjGrad;
-  fjCtx.fillRect(6, 0, 116, 256);
-  // Crisp streaming frothy snow-foam ribbons & droplets shooting down the wide fan!
-  for (let i = 0; i < 64; i++) {
-    const sx = 8 + Math.random() * 112;
-    const sy = Math.random() * 256;
-    const len = 36 + Math.random() * 76;
-    const w = 2.4 + Math.random() * 5.2;
-    fjCtx.fillStyle = `rgba(255,255,255,${0.42 + Math.random() * 0.55})`;
-    fjCtx.fillRect(sx, sy, w, len);
+  fjCtx.clearRect(0, 0, 256, 256);
+  // Soft frothy cloud puffs painted with radial gradients (wrapping seamlessly along Y for smooth billowing motion!)
+  for (let i = 0; i < 220; i++) {
+    const cx = Math.random() * 256;
+    const cy = Math.random() * 256;
+    const rad = 14 + Math.random() * 26;
+    const a = 0.08 + Math.random() * 0.16;
+    for (const dy of [-256, 0, 256]) {
+      for (const dx of [-256, 0, 256]) {
+        const px = cx + dx;
+        const py = cy + dy;
+        if (px + rad < 0 || px - rad > 256 || py + rad < 0 || py - rad > 256) continue;
+        const g = fjCtx.createRadialGradient(px, py, rad * 0.08, px, py, rad);
+        g.addColorStop(0.0, `rgba(255,255,255,${a})`);
+        g.addColorStop(0.55, `rgba(248,252,255,${a * 0.55})`);
+        g.addColorStop(1.0, 'rgba(245,250,255,0.0)');
+        fjCtx.fillStyle = g;
+        fjCtx.beginPath();
+        fjCtx.arc(px, py, rad, 0, Math.PI * 2);
+        fjCtx.fill();
+      }
+    }
   }
   const foamFanTex = new THREE.CanvasTexture(foamJetCvs);
-  foamFanTex.wrapS = THREE.ClampToEdgeWrapping;
+  foamFanTex.wrapS = THREE.RepeatWrapping;
   foamFanTex.wrapT = THREE.RepeatWrapping;
+  foamFanTex.repeat.set(1.6, 1.3);
+
+  // Smooth elliptical open-ended atomization cone (soft feathered ends via alphaMap, ZERO hard flat plane edges!)
+  const coneMaskCvs = document.createElement('canvas');
+  coneMaskCvs.width = 32;
+  coneMaskCvs.height = 128;
+  const cmCtx = coneMaskCvs.getContext('2d');
+  const cmGrad = cmCtx.createLinearGradient(0, 0, 0, 128);
+  cmGrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  cmGrad.addColorStop(0.14, 'rgba(255,255,255,0.92)');
+  cmGrad.addColorStop(0.74, 'rgba(255,255,255,0.68)');
+  cmGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  cmCtx.fillStyle = cmGrad;
+  cmCtx.fillRect(0, 0, 32, 128);
+  const coneMaskTex = new THREE.CanvasTexture(coneMaskCvs);
 
   const foamConeMat = new THREE.MeshBasicMaterial({
     map: foamFanTex,
+    alphaMap: coneMaskTex,
     color: 0xffffff,
     transparent: true,
     opacity: 0.0,
@@ -740,38 +761,112 @@ export function createWashTools3D(THREE, scene) {
     side: THREE.DoubleSide
   });
 
-  // 3-layer volumetric wide-fan jet curtain connecting duckbill orifice (0, 0.952, -1.201) straight to carpet (0, 0.02, 0)!
-  const foamJetGroup = new THREE.Group();
   const fanLen = 1.52;
-  const makeFanRibbon = (topW, botW) => {
-    const g = new THREE.PlaneGeometry(1, fanLen, 1, 1);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i);
-      const isTop = y > 0;
-      pos.setX(i, pos.getX(i) * (isTop ? topW : botW));
-    }
-    pos.needsUpdate = true;
-    return g;
-  };
-  const fanSheetMain = new THREE.Mesh(makeFanRibbon(0.34, 1.75), foamConeMat);
-  const fanSheetDiagA = new THREE.Mesh(makeFanRibbon(0.24, 1.25), foamConeMat);
-  fanSheetDiagA.rotation.y = Math.PI / 3;
-  const fanSheetDiagB = new THREE.Mesh(makeFanRibbon(0.24, 1.25), foamConeMat);
-  fanSheetDiagB.rotation.y = -Math.PI / 3;
-  foamJetGroup.add(fanSheetMain, fanSheetDiagA, fanSheetDiagB);
-  foamJetGroup.position.set(0, 0.486, -0.600);
-  foamJetGroup.rotation.x = -(Math.PI / 2 - FOAM_RIG_PITCH);
-  foamGroup.add(foamJetGroup);
+  const foamMistConeGeo = new THREE.CylinderGeometry(0.11, 0.72, fanLen, 28, 1, true);
+  // Squash Z slightly into a real duckbill wide-fan plume!
+  foamMistConeGeo.scale(1.22, 1.0, 0.56);
+  const foamMistMesh = new THREE.Mesh(foamMistConeGeo, foamConeMat);
+  foamMistMesh.position.set(0, 0.486, -0.600);
+  foamMistMesh.rotation.x = -(Math.PI / 2 - FOAM_RIG_PITCH);
+  foamGroup.add(foamMistMesh);
 
-  // Abundant aerated impact splash cloud right where the high-flow foam fan blasts onto the rug!
+  // 300 Soft Feathered Billowing Aerosol Snow-Foam Plume Sprites + Fine Mist Droplets (ZERO solid ping-pong balls, ZERO straight lines!)
+  const FOAM_STREAM_COUNT = 300;
+  const puffSpriteCvs = document.createElement('canvas');
+  puffSpriteCvs.width = 128;
+  puffSpriteCvs.height = 128;
+  const psCtx = puffSpriteCvs.getContext('2d');
+  psCtx.clearRect(0, 0, 128, 128);
+  // Multi-lobe ultra-soft feathered aerosol cloud sprite (no circular hard edge!)
+  const lobes = [
+    [64, 64, 52, 0.34],
+    [48, 56, 36, 0.24],
+    [78, 58, 34, 0.22],
+    [58, 76, 36, 0.22],
+    [72, 46, 30, 0.18]
+  ];
+  for (const [lx, ly, lr, la] of lobes) {
+    const g = psCtx.createRadialGradient(lx, ly, lr * 0.05, lx, ly, lr);
+    g.addColorStop(0.0, `rgba(255,255,255,${la})`);
+    g.addColorStop(0.45, `rgba(248,252,255,${la * 0.52})`);
+    g.addColorStop(1.0, 'rgba(245,250,255,0.0)');
+    psCtx.fillStyle = g;
+    psCtx.beginPath();
+    psCtx.arc(lx, ly, lr, 0, Math.PI * 2);
+    psCtx.fill();
+  }
+  const puffSpriteTex = new THREE.CanvasTexture(puffSpriteCvs);
+
+  const fStreamPos = new Float32Array(FOAM_STREAM_COUNT * 3);
+  const fStreamSize = new Float32Array(FOAM_STREAM_COUNT);
+  const fStreamAlpha = new Float32Array(FOAM_STREAM_COUNT);
+  const foamStreamGeo = new THREE.BufferGeometry();
+  foamStreamGeo.setAttribute('position', new THREE.BufferAttribute(fStreamPos, 3));
+  foamStreamGeo.setAttribute('aSize', new THREE.BufferAttribute(fStreamSize, 1));
+  foamStreamGeo.setAttribute('aAlpha', new THREE.BufferAttribute(fStreamAlpha, 1));
+
+  const foamStreamMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: puffSpriteTex },
+      uOpacity: { value: 0.0 },
+      uScale: { value: 1.0 }
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uScale;
+      varying float vAlpha;
+      void main() {
+        vAlpha = aAlpha;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp((aSize * uScale * 420.0) / max(-mvPos.z, 0.2), 2.0, 140.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      varying float vAlpha;
+      void main() {
+        vec4 t = texture2D(uMap, gl_PointCoord);
+        float a = t.a * vAlpha * uOpacity;
+        if (a < 0.008) discard;
+        gl_FragColor = vec4(t.rgb, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false
+  });
+  const foamStreamMesh = new THREE.Points(foamStreamGeo, foamStreamMat);
+  foamStreamMesh.frustumCulled = false;
+  foamStreamMesh.visible = false;
+  foamStreamMesh.renderOrder = 5;
+
+  const foamDrops = [];
+  for (let i = 0; i < FOAM_STREAM_COUNT; i++) {
+    const isFineMist = i >= 220;
+    foamDrops.push({
+      t: Math.random(),
+      spd: isFineMist ? (2.8 + Math.random() * 1.8) : (2.2 + Math.random() * 1.3),
+      fanX: (Math.random() - 0.5) * (isFineMist ? 1.95 : 1.55),
+      fanY: (Math.random() - 0.5) * (isFineMist ? 0.58 : 0.36),
+      swirlPh: Math.random() * Math.PI * 2,
+      swirlAmp: isFineMist ? (0.05 + Math.random() * 0.08) : (0.025 + Math.random() * 0.05),
+      baseSize: isFineMist ? (0.045 + Math.random() * 0.055) : (0.16 + Math.random() * 0.22),
+      alphaScale: isFineMist ? (0.45 + Math.random() * 0.35) : (0.65 + Math.random() * 0.35)
+    });
+  }
+  foamGroup.add(foamStreamMesh);
+  let foamStreamFade = 0;
+
+  // Abundant aerated impact splash cloud right where the high-flow foam fan lands on the rug!
   const foamSplashCvs = document.createElement('canvas');
   foamSplashCvs.width = 128;
   foamSplashCvs.height = 128;
   const fspCtx = foamSplashCvs.getContext('2d');
   const fspGrad = fspCtx.createRadialGradient(64, 64, 10, 64, 64, 60);
-  fspGrad.addColorStop(0.0, 'rgba(255,255,255,0.85)');
-  fspGrad.addColorStop(0.55, 'rgba(250,253,255,0.48)');
+  fspGrad.addColorStop(0.0, 'rgba(255,255,255,0.72)');
+  fspGrad.addColorStop(0.55, 'rgba(250,253,255,0.36)');
   fspGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
   fspCtx.fillStyle = fspGrad;
   fspCtx.fillRect(0, 0, 128, 128);
@@ -1620,14 +1715,42 @@ export function createWashTools3D(THREE, scene) {
       foamHeroRig.rotation.x += (FOAM_RIG_PITCH + recoilPitch - foamHeroRig.rotation.x) * Math.min(1, dt * 14);
       foamShadowMat.opacity += ((foamActive ? 0.84 : 0.68) - foamShadowMat.opacity) * Math.min(1, dt * 12);
       if (foamActive) {
-        foamFanTex.offset.y -= dt * 8.4;
+        foamFanTex.offset.y -= dt * 4.8;
+        foamFanTex.offset.x += dt * 0.35;
         const sPulse = 0.94 + 0.14 * Math.sin(sqWavePhase * 2.2);
         foamSplashMesh.scale.set(sPulse, 0.92 + 0.14 * Math.cos(sqWavePhase * 2.6), 1);
       }
     }
-    const foamFanTarget = foamActive ? (0.88 + 0.10 * Math.sin(sqWavePhase * 2.8)) : 0.0;
-    foamConeMat.opacity += (foamFanTarget - foamConeMat.opacity) * Math.min(1, dt * 18);
-    foamSplashMat.opacity += ((foamActive ? 0.78 : 0.0) - foamSplashMat.opacity) * Math.min(1, dt * 16);
+    const foamFanTarget = foamActive ? (0.34 + 0.05 * Math.sin(sqWavePhase * 2.4)) : 0.0;
+    foamConeMat.opacity += (foamFanTarget - foamConeMat.opacity) * Math.min(1, dt * 16);
+    foamSplashMat.opacity += ((foamActive ? 0.62 : 0.0) - foamSplashMat.opacity) * Math.min(1, dt * 16);
+
+    // Animate 300 soft feathered aerosol snow-foam cloud puffs bursting from duckbill orifice -> carpet!
+    foamStreamFade += ((foamActive ? 1.0 : 0.0) - foamStreamFade) * Math.min(1, dt * (foamActive ? 18.0 : 14.0));
+    foamStreamMesh.visible = toolKey === 'foam' && foamStreamFade > 0.015;
+    if (foamStreamMesh.visible) {
+      foamStreamMat.uniforms.uOpacity.value = foamStreamFade;
+      foamStreamMat.uniforms.uScale.value = root.scale.x || 0.56;
+      for (let i = 0; i < FOAM_STREAM_COUNT; i++) {
+        const d = foamDrops[i];
+        d.t = (d.t + dt * d.spd) % 1.0;
+        const u = d.t;
+        const spread = 0.05 + u * 0.95;
+        const turbX = Math.sin(u * 8.5 + d.swirlPh + sqWavePhase * 0.55) * d.swirlAmp * u;
+        const turbY = Math.cos(u * 7.5 + d.swirlPh) * d.swirlAmp * 0.55 * u;
+        fStreamPos[i * 3]     = d.fanX * spread + turbX;
+        fStreamPos[i * 3 + 1] = 0.952 * (1.0 - u) + 0.03 * u + d.fanY * spread * 0.42 + turbY - u * (1.0 - u) * 0.08;
+        fStreamPos[i * 3 + 2] = -1.201 * (1.0 - u) + 0.04 * u + d.fanY * spread * 0.32;
+        // Expand smoothly from tight pressurized jet at brass orifice into soft billowing snow-foam aerosol cloud!
+        const fadeIn = Math.min(1.0, u * 5.0);
+        const fadeOut = 1.0 - Math.max(0.0, (u - 0.72) / 0.28);
+        fStreamSize[i] = d.baseSize * (0.36 + u * 1.55);
+        fStreamAlpha[i] = fadeIn * fadeOut * d.alphaScale;
+      }
+      foamStreamGeo.attributes.position.needsUpdate = true;
+      foamStreamGeo.attributes.aSize.needsUpdate = true;
+      foamStreamGeo.attributes.aAlpha.needsUpdate = true;
+    }
 
     const rinseActive = toolKey === 'rinse' && pressing;
     const jetShimmer = rinseActive ? (0.82 + 0.14 * Math.sin(sqWavePhase * 2.4)) : 0;

@@ -285,8 +285,8 @@ def build_foam_cannon(out_glb):
     m_charcoal     = make_pbr_mat("CharcoalRubber",   (0.22, 0.24, 0.26), metallic=0.05, roughness=0.62)
     m_cavity       = make_pbr_mat("DarkCavity",       (0.08, 0.09, 0.11), metallic=0.10, roughness=0.68)
     m_sage_nozzle  = make_pbr_mat("FoamSageNozzle",   (0.45, 0.59, 0.57), metallic=0.06, roughness=0.34, coat=0.28)
-    m_sight_glass  = make_pbr_mat("FrostedSightGlass",(0.86, 0.90, 0.91), metallic=0.02, roughness=0.26, alpha=0.46, coat=0.65)
-    m_soap_liquid  = make_pbr_mat("SoapLiquidFill",   (0.72, 0.90, 0.89), metallic=0.02, roughness=0.18, alpha=0.84, coat=0.50)
+    m_sight_glass  = make_pbr_mat("FrostedSightGlass",(0.78, 0.76, 0.72), metallic=0.02, roughness=0.32, alpha=0.58, coat=0.45)
+    m_soap_liquid  = make_pbr_mat("SoapLiquidFill",   (0.66, 0.65, 0.61), metallic=0.02, roughness=0.28, alpha=0.82, coat=0.35)
 
     root = bpy.data.objects.new("FoamCannonRoot", None)
     bpy.context.collection.objects.link(root)
@@ -316,56 +316,53 @@ def build_foam_cannon(out_glb):
     # Subtle recessed anti-slip dark rubber foot ring at base (grounds bottle cleanly)
     add_torus_y("BottleBaseFootRing", 0.285, 0.014, (0.0, 0.012, 0.0), mat=m_charcoal, parent=root)
 
-    # Dual vertical frosted liquid-level sight strips (+X and -X sides so visible from any angle!)
+    # Dual sleek warm-frosted HDPE liquid-level sight windows (+X and -X sides, matching studio reference 1:1!)
     for side in (-1.0, 1.0):
-        # Outer frosted translucent window following the bottle wall + curved shoulder!
         strip_profile = [
-            (0.08, 0.345),
-            (0.22, 0.349),
-            (0.54, 0.349),
-            (0.65, 0.344),
-            (0.73, 0.328),
-            (0.80, 0.294),
-            (0.86, 0.236),
+            (0.08, 0.343),
+            (0.22, 0.347),
+            (0.54, 0.347),
+            (0.65, 0.342),
+            (0.73, 0.326),
+            (0.80, 0.292),
+            (0.86, 0.234),
         ]
-        # Build smooth curved sight window strip via lofted pill cross-sections
         sight_rings = []
         for (sy, sr) in strip_profile:
             ring = []
-            half_w = 0.030
-            thick = 0.014
+            half_w = 0.026
+            thick = 0.006
             for s in range(16):
                 a = (2.0 * math.pi * s) / 16
-                # Cross-section in (Z, X) plane wrapped cleanly onto cylinder radius sr
                 dz = math.cos(a) * half_w
                 dx = math.sin(a) * thick
-                px = side * (sr + dx - 0.004)
+                px = side * (sr + dx - 0.001)
                 ring.append((px, sy, dz))
             sight_rings.append(ring)
         add_lofted_rings(f"SightWindow_{'R' if side > 0 else 'L'}", sight_rings, mat=m_sight_glass, parent=root)
 
-        # Visible translucent pale-aqua soap solution column behind the sight strip (~78% full!)
+        # Subtle shaded translucent fluid fill inside lower 65% of the frosted gauge (realistic warm-smoky tint, zero blue!)
         liq_rings = []
-        for (sy, sr) in [(0.10, 0.340), (0.22, 0.344), (0.54, 0.344), (0.64, 0.339)]:
+        for (sy, sr) in [(0.09, 0.343), (0.22, 0.347), (0.52, 0.347), (0.58, 0.345)]:
             ring = []
             for s in range(12):
                 a = (2.0 * math.pi * s) / 12
-                dz = math.cos(a) * 0.022
-                dx = math.sin(a) * 0.009
-                ring.append((side * (sr + dx - 0.004), sy, dz))
+                dz = math.cos(a) * 0.020
+                dx = math.sin(a) * 0.004
+                ring.append((side * (sr + dx + 0.001), sy, dz))
             liq_rings.append(ring)
         add_lofted_rings(f"SoapLiquidCore_{'R' if side > 0 else 'L'}", liq_rings, mat=m_soap_liquid, parent=root)
 
-        # Embossed ml graduation tick marks right beside the sight window (5 clean horizontal ribs)
+        # Crisp embossed ml graduation tick marks right next to the frosted sight window
         for t_idx in range(5):
             ty = 0.17 + t_idx * 0.115
-            tick_len = 0.052 if (t_idx % 2 == 0) else 0.032
+            tick_len = 0.044 if (t_idx % 2 == 0) else 0.026
             add_box(
                 f"GradTick_{'R' if side > 0 else 'L'}_{t_idx}",
-                (0.012, 0.0085, tick_len),
-                (side * 0.346, ty, 0.062 + tick_len * 0.4),
+                (0.007, 0.0065, tick_len),
+                (side * 0.346, ty, 0.052 + tick_len * 0.42),
                 mat=m_ivory_accent,
-                bevel=0.0025,
+                bevel=0.0018,
                 segs=2,
                 parent=root,
             )
