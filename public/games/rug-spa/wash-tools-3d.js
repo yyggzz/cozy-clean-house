@@ -544,6 +544,37 @@ export function createWashTools3D(THREE, scene) {
       clearcoat: 0.45,
       clearcoatRoughness: 0.18,
       envMapIntensity: 1.25
+    }),
+    FoamSageNozzle: new THREE.MeshPhysicalMaterial({
+      color: 0x6f948f,
+      roughness: 0.36,
+      metalness: 0.04,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.24,
+      bumpMap: pbrMaps.absBump,
+      bumpScale: 0.0045,
+      roughnessMap: pbrMaps.absBump,
+      envMapIntensity: 1.15
+    }),
+    FrostedSightGlass: new THREE.MeshPhysicalMaterial({
+      color: 0xe6eff0,
+      roughness: 0.24,
+      metalness: 0.02,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.14,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      envMapIntensity: 1.6
+    }),
+    SoapLiquidFill: new THREE.MeshPhysicalMaterial({
+      color: 0x9fd8d6,
+      roughness: 0.16,
+      metalness: 0.0,
+      clearcoat: 0.65,
+      transparent: true,
+      opacity: 0.86,
+      envMapIntensity: 1.35
     })
   };
 
@@ -585,40 +616,171 @@ export function createWashTools3D(THREE, scene) {
   vacuumGroup.add(ledBeam);
   root.add(vacuumGroup);
 
-  // 1. 🫧 Pressurized Foam Cannon Sprayer
+  // =========================================================
+  // 1. 🫧 Flagship Blender 4.0.2 Pressurized Foam Cannon Sprayer (foam_cannon.glb)
+  // =========================================================
   const foamGroup = new THREE.Group();
   const fGuide = new THREE.Mesh(guideRingGeo, guideMat);
   fGuide.position.y = 0.008;
   foamGroup.add(fGuide);
 
-  const fCan = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 22), creamBodyMat);
-  fCan.position.set(0, 0.92, -0.35);
-  fCan.rotation.x = 0.45;
-  fCan.castShadow = true;
-  foamGroup.add(fCan);
+  // Soft grounded handheld shadow projected directly onto the carpet beneath the tilted foam bottle
+  const foamShadowCvs = document.createElement('canvas');
+  foamShadowCvs.width = 128;
+  foamShadowCvs.height = 128;
+  const fsCtx = foamShadowCvs.getContext('2d');
+  const fsGrad = fsCtx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  fsGrad.addColorStop(0.0, 'rgba(34, 26, 20, 0.36)');
+  fsGrad.addColorStop(0.55, 'rgba(34, 26, 20, 0.16)');
+  fsGrad.addColorStop(1.0, 'rgba(34, 26, 20, 0.0)');
+  fsCtx.fillStyle = fsGrad;
+  fsCtx.fillRect(0, 0, 128, 128);
+  const foamShadowTex = new THREE.CanvasTexture(foamShadowCvs);
+  const foamShadowMat = new THREE.MeshBasicMaterial({
+    map: foamShadowTex,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false
+  });
+  const foamShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), foamShadowMat);
+  foamShadowPlane.rotation.x = -Math.PI / 2;
+  foamShadowPlane.position.set(0, 0.010, -1.24);
+  foamGroup.add(foamShadowPlane);
 
-  const fNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.24, 16), brassMat);
-  fNeck.position.set(0, 0.60, -0.18);
-  fNeck.rotation.x = 0.45;
-  foamGroup.add(fNeck);
+  // Ergonomic Handheld Aiming Rig: bottle sits cleanly above carpet, duckbill nozzle aims directly at (0, 0.02, 0)!
+  const FOAM_RIG_BASE_Y = 0.36;
+  const FOAM_RIG_BASE_Z = -1.726;
+  const FOAM_RIG_PITCH = 0.78; // ~44.7 deg comfortable downward spray tilt
+  const foamHeroRig = new THREE.Group();
+  foamHeroRig.position.set(0, FOAM_RIG_BASE_Y, FOAM_RIG_BASE_Z);
+  foamHeroRig.rotation.x = FOAM_RIG_PITCH;
+  foamHeroRig.scale.setScalar(0.82);
+  foamGroup.add(foamHeroRig);
 
-  const fNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 18), tealAccentMat);
-  fNozzle.position.set(0, 0.42, -0.09);
-  fNozzle.rotation.x = Math.PI + 0.45;
-  fNozzle.castShadow = true;
-  foamGroup.add(fNozzle);
+  // Lightweight fallback while foam_cannon.glb downloads (<60ms)
+  const foamFallback = new THREE.Group();
+  const fbCan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.90, 24), upgradedVacMats.PearlIvory);
+  fbCan.position.set(0, 0.45, 0);
+  foamFallback.add(fbCan);
+  const fbNoz = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.30, 18), upgradedVacMats.FoamSageNozzle);
+  fbNoz.position.set(0, 1.18, 0.44);
+  fbNoz.rotation.x = -Math.PI / 2;
+  foamFallback.add(fbNoz);
+  foamHeroRig.add(foamFallback);
 
-  // Translucent foam spray cone when pressing
+  let foamTriggerNode = null;
+  let foamPlungerNode = null;
+  let foamTriggerPull = 0;
+  let foamPlungerPrime = 0;
+
+  gltfLoader.load(
+    './models/foam_cannon.glb?v=1',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'foamCannonGlbModel';
+      model.traverse(obj => {
+        if (obj.name === 'FoamTrigger') foamTriggerNode = obj;
+        if (obj.name === 'FoamPlunger') foamPlungerNode = obj;
+        if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) obj.material = upgraded;
+          const isTrans = Boolean(obj.material && obj.material.transparent);
+          obj.castShadow = !isTrans;
+          obj.receiveShadow = !isTrans;
+          if (isTrans) obj.renderOrder = 4;
+        }
+      });
+      foamHeroRig.add(model);
+      foamFallback.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('foam_cannon.glb load failed, using fallback:', err);
+    }
+  );
+
+  // Animated Wide-Fan Pressurized Aerated Foam Curtain emerging right from the duckbill orifice!
+  const foamJetCvs = document.createElement('canvas');
+  foamJetCvs.width = 128;
+  foamJetCvs.height = 256;
+  const fjCtx = foamJetCvs.getContext('2d');
+  fjCtx.clearRect(0, 0, 128, 256);
+  // Soft luminous snow-foam core curtain + dynamic aerated white streaks
+  const fjGrad = fjCtx.createLinearGradient(0, 0, 0, 256);
+  fjGrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  fjGrad.addColorStop(0.10, 'rgba(255,255,255,0.92)');
+  fjGrad.addColorStop(0.70, 'rgba(248,252,255,0.72)');
+  fjGrad.addColorStop(1.0, 'rgba(245,250,255,0.0)');
+  fjCtx.fillStyle = fjGrad;
+  fjCtx.fillRect(10, 0, 108, 256);
+  // Crisp streaming frothy aerated streaks shooting down the fan
+  for (let i = 0; i < 42; i++) {
+    const sx = 14 + Math.random() * 100;
+    const sy = Math.random() * 256;
+    const len = 34 + Math.random() * 68;
+    const w = 1.6 + Math.random() * 3.4;
+    fjCtx.fillStyle = `rgba(255,255,255,${0.28 + Math.random() * 0.55})`;
+    fjCtx.fillRect(sx, sy, w, len);
+  }
+  const foamFanTex = new THREE.CanvasTexture(foamJetCvs);
+  foamFanTex.wrapS = THREE.ClampToEdgeWrapping;
+  foamFanTex.wrapT = THREE.RepeatWrapping;
+
   const foamConeMat = new THREE.MeshBasicMaterial({
-    color: 0xf8fbff,
+    map: foamFanTex,
+    color: 0xffffff,
     transparent: true,
     opacity: 0.0,
     depthWrite: false,
     side: THREE.DoubleSide
   });
-  const foamCone = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.42, 22, 1, true), foamConeMat);
-  foamCone.position.set(0, 0.20, 0.0);
-  foamGroup.add(foamCone);
+
+  // Tapered wide-fan jet ribbon connecting duckbill orifice (0, 0.694, -0.682) directly to carpet (0, 0.02, 0)!
+  const foamJetGroup = new THREE.Group();
+  const fanLen = 0.96;
+  const makeFanRibbon = (topW, botW) => {
+    const g = new THREE.PlaneGeometry(1, fanLen, 1, 1);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const isTop = y > 0;
+      pos.setX(i, pos.getX(i) * (isTop ? topW : botW));
+    }
+    pos.needsUpdate = true;
+    return g;
+  };
+  const fanSheetMain = new THREE.Mesh(makeFanRibbon(0.20, 0.96), foamConeMat);
+  const fanSheetCross = new THREE.Mesh(makeFanRibbon(0.11, 0.42), foamConeMat);
+  fanSheetCross.rotation.y = Math.PI / 2;
+  foamJetGroup.add(fanSheetMain, fanSheetCross);
+  // Midpoint between nozzle tip (0, 0.694, -0.682) and carpet hit (0, 0.02, 0)
+  foamJetGroup.position.set(0, 0.357, -0.341);
+  // Tilt ribbon axis (-Y along plane) to point along (0, -0.703, +0.711)
+  foamJetGroup.rotation.x = -(Math.PI / 2 - FOAM_RIG_PITCH);
+  foamGroup.add(foamJetGroup);
+
+  // Soft aerated splash ring right where the pressurized foam curtain hits the rug!
+  const foamSplashCvs = document.createElement('canvas');
+  foamSplashCvs.width = 128;
+  foamSplashCvs.height = 128;
+  const fspCtx = foamSplashCvs.getContext('2d');
+  const fspGrad = fspCtx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  fspGrad.addColorStop(0.0, 'rgba(255,255,255,0.68)');
+  fspGrad.addColorStop(0.55, 'rgba(250,253,255,0.34)');
+  fspGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  fspCtx.fillStyle = fspGrad;
+  fspCtx.fillRect(0, 0, 128, 128);
+  const foamSplashMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(foamSplashCvs),
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  const foamSplashMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.72), foamSplashMat);
+  foamSplashMesh.rotation.x = -Math.PI / 2;
+  foamSplashMesh.position.set(0, 0.024, 0.0);
+  foamGroup.add(foamSplashMesh);
   root.add(foamGroup);
 
   // 2. 🌀 Sculpted Industrial-Boutique Electric Rotary Carpet Scrubber
@@ -1319,12 +1481,16 @@ export function createWashTools3D(THREE, scene) {
   }
 
   function setActiveWashTool(toolKey, radiusWorld) {
+    const wasFoam = foamGroup.visible;
     vacuumGroup.visible = toolKey === 'vacuum';
     foamGroup.visible = toolKey === 'foam';
     scrubGroup.visible = toolKey === 'scrub';
     squeegeeGroup.visible = toolKey === 'squeegee';
     rinseGroup.visible = toolKey === 'rinse';
     dryerGroup.visible = toolKey === 'dryer';
+    if (!wasFoam && foamGroup.visible) {
+      foamPlungerPrime = 1.0;
+    }
     const visible = Boolean(
       vacuumGroup.visible || foamGroup.visible || scrubGroup.visible || squeegeeGroup.visible || rinseGroup.visible || dryerGroup.visible
     );
@@ -1427,8 +1593,35 @@ export function createWashTools3D(THREE, scene) {
       sqWaveGroup.visible = false;
     }
 
-    const coneTarget = pressing ? 0.34 : 0.0;
-    foamConeMat.opacity += ((toolKey === 'foam' ? coneTarget : 0) - foamConeMat.opacity) * Math.min(1, dt * 14);
+    // Flagship Foam Cannon Live Trigger Squeeze, Pump Prime Bounce, Recoil & Aerated Wide-Fan Jet!
+    const foamActive = toolKey === 'foam' && pressing;
+    foamTriggerPull += ((foamActive ? 1.0 : 0.0) - foamTriggerPull) * Math.min(1, dt * 18.0);
+    if (foamTriggerNode) {
+      // Smoothly pull trigger blade inward toward ergonomic pistol grip when spraying!
+      foamTriggerNode.rotation.x = foamTriggerPull * 0.34;
+    }
+    if (foamPlungerPrime > 0.001) {
+      foamPlungerPrime = Math.max(0, foamPlungerPrime - dt * 2.6);
+      if (foamPlungerNode) {
+        foamPlungerNode.position.y = 1.34 - Math.sin(foamPlungerPrime * Math.PI) * 0.085;
+      }
+    }
+    if (toolKey === 'foam') {
+      const recoilY = foamActive ? Math.sin(sqWavePhase * 2.6) * 0.006 - 0.025 : 0.0;
+      const recoilPitch = foamActive ? 0.045 + Math.cos(sqWavePhase * 2.2) * 0.008 : 0.0;
+      foamHeroRig.position.y += (FOAM_RIG_BASE_Y + recoilY - foamHeroRig.position.y) * Math.min(1, dt * 16);
+      foamHeroRig.rotation.x += (FOAM_RIG_PITCH + recoilPitch - foamHeroRig.rotation.x) * Math.min(1, dt * 14);
+      foamShadowMat.opacity += ((foamActive ? 0.84 : 0.68) - foamShadowMat.opacity) * Math.min(1, dt * 12);
+      if (foamActive) {
+        foamFanTex.offset.y -= dt * 7.2;
+        const sPulse = 0.94 + 0.12 * Math.sin(sqWavePhase * 2.1);
+        foamSplashMesh.scale.set(sPulse, 0.92 + 0.12 * Math.cos(sqWavePhase * 2.5), 1);
+      }
+    }
+    const foamFanTarget = foamActive ? (0.74 + 0.10 * Math.sin(sqWavePhase * 2.8)) : 0.0;
+    foamConeMat.opacity += (foamFanTarget - foamConeMat.opacity) * Math.min(1, dt * 18);
+    foamSplashMat.opacity += ((foamActive ? 0.62 : 0.0) - foamSplashMat.opacity) * Math.min(1, dt * 16);
+
     const rinseActive = toolKey === 'rinse' && pressing;
     const jetShimmer = rinseActive ? (0.82 + 0.14 * Math.sin(sqWavePhase * 2.4)) : 0;
     jetFanMat.opacity += (jetShimmer - jetFanMat.opacity) * Math.min(1, dt * 20);
