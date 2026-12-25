@@ -283,9 +283,81 @@ function buildIndustrialPbrMaps(THREE) {
   const oakWoodMap = mkTex(wdC, true, 1.4);
   const oakWoodBump = mkTex(wdB, false, 1.4);
 
+  // 7. Multi-Filament Nylon Bristle Bundle PBR Maps (vertical hair strands + deep root AO under bumper!)
+  // Canvas row y=0 maps to UV v=1.0 (root tucked inside bumper) -> deep shadowed AO; y=256 maps to UV v=0.0 (luminous fibrous tip)
+  const mkBristleMaps = (baseRgb, tipRgb, shadowRgb) => {
+    const bc = document.createElement('canvas');
+    bc.width = 256; bc.height = 256;
+    const bg = bc.getContext('2d');
+    const bb = document.createElement('canvas');
+    bb.width = 256; bb.height = 256;
+    const bbg = bb.getContext('2d');
+
+    // Vertical root-to-tip ambient occlusion + subtle warm translucency toward bristle tips
+    const vGrad = bg.createLinearGradient(0, 0, 0, 256);
+    vGrad.addColorStop(0.0, `rgb(${shadowRgb[0]},${shadowRgb[1]},${shadowRgb[2]})`);
+    vGrad.addColorStop(0.28, `rgb(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]})`);
+    vGrad.addColorStop(0.78, `rgb(${tipRgb[0]},${tipRgb[1]},${tipRgb[2]})`);
+    vGrad.addColorStop(1.0, `rgb(${Math.min(255, tipRgb[0] + 10)},${Math.min(255, tipRgb[1] + 9)},${Math.min(255, tipRgb[2] + 7)})`);
+    bg.fillStyle = vGrad;
+    bg.fillRect(0, 0, 256, 256);
+
+    bbg.fillStyle = '#808080';
+    bbg.fillRect(0, 0, 256, 256);
+
+    // 32 Fine individual nylon filaments packed around each sculpted tuft bundle!
+    const STRANDS = 32;
+    const sw = 256 / STRANDS;
+    for (let i = 0; i < STRANDS; i++) {
+      const x = i * sw;
+      const h = Math.sin(i * 19.7 + 4.2) * 0.5 + 0.5;
+      // Dark crevice groove between adjacent micro-filaments
+      bg.fillStyle = `rgba(22, 18, 12, ${0.24 + h * 0.16})`;
+      bg.fillRect(x, 0, 1.8, 256);
+      bbg.fillStyle = 'rgb(34,34,34)';
+      bbg.fillRect(x, 0, 2.0, 256);
+
+      // Raised cylindrical nylon hair spine highlight
+      bg.fillStyle = `rgba(255, 252, 244, ${0.14 + (1.0 - h) * 0.16})`;
+      bg.fillRect(x + sw * 0.34, 24, sw * 0.36, 232);
+      bbg.fillStyle = `rgb(${Math.round(188 + h * 46)},${Math.round(188 + h * 46)},${Math.round(188 + h * 46)})`;
+      bbg.fillRect(x + sw * 0.28, 0, sw * 0.44, 256);
+    }
+
+    // Extra deep root shadow band hugging y=0..68 so bristles emerge organically from the dark bumper shadow
+    const aoGrad = bg.createLinearGradient(0, 0, 0, 96);
+    aoGrad.addColorStop(0.0, 'rgba(18, 15, 11, 0.56)');
+    aoGrad.addColorStop(0.55, 'rgba(18, 15, 11, 0.18)');
+    aoGrad.addColorStop(1.0, 'rgba(18, 15, 11, 0.0)');
+    bg.fillStyle = aoGrad;
+    bg.fillRect(0, 0, 256, 96);
+
+    const map = new THREE.CanvasTexture(bc);
+    map.flipY = false;
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.ClampToEdgeWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+
+    const bump = new THREE.CanvasTexture(bb);
+    bump.flipY = false;
+    bump.wrapS = THREE.RepeatWrapping;
+    bump.wrapT = THREE.ClampToEdgeWrapping;
+    bump.anisotropy = 8;
+
+    return { map, bump };
+  };
+
+  const creamBristle = mkBristleMaps([222, 212, 186], [244, 236, 214], [118, 108, 92]);
+  const tealBristle = mkBristleMaps([38, 110, 106], [62, 146, 138], [18, 52, 50]);
+
   return {
     absBump, brushedBump, rubberBump, steelPerfMap, steelPerfBump,
-    radialSteelMap, radialSteelBump, oakWoodMap, oakWoodBump
+    radialSteelMap, radialSteelBump, oakWoodMap, oakWoodBump,
+    bristleCreamMap: creamBristle.map,
+    bristleCreamBump: creamBristle.bump,
+    bristleTealMap: tealBristle.map,
+    bristleTealBump: tealBristle.bump
   };
 }
 
@@ -680,19 +752,27 @@ export function createWashTools3D(THREE, scene) {
       clearcoatRoughness: 0.22,
       envMapIntensity: 1.75
     }),
-    BristleCreamNylon: new THREE.MeshStandardMaterial({
-      color: 0xe2d8be,
-      roughness: 0.78,
-      metalness: 0.0,
-      bumpMap: pbrMaps.absBump,
-      bumpScale: 0.006,
-      envMapIntensity: 0.85
-    }),
-    BristleTealNylon: new THREE.MeshStandardMaterial({
-      color: 0x266d68,
+    BristleCreamNylon: new THREE.MeshPhysicalMaterial({
+      map: pbrMaps.bristleCreamMap,
+      bumpMap: pbrMaps.bristleCreamBump,
+      bumpScale: 0.016,
       roughness: 0.68,
-      metalness: 0.04,
-      envMapIntensity: 0.95
+      metalness: 0.0,
+      sheen: 0.52,
+      sheenRoughness: 0.48,
+      sheenColor: new THREE.Color(0xfff8ea),
+      envMapIntensity: 0.92
+    }),
+    BristleTealNylon: new THREE.MeshPhysicalMaterial({
+      map: pbrMaps.bristleTealMap,
+      bumpMap: pbrMaps.bristleTealBump,
+      bumpScale: 0.015,
+      roughness: 0.62,
+      metalness: 0.03,
+      sheen: 0.46,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color(0x88dfd4),
+      envMapIntensity: 1.0
     }),
     OakWoodGrip: new THREE.MeshPhysicalMaterial({
       map: pbrMaps.oakWoodMap,
@@ -1065,7 +1145,7 @@ export function createWashTools3D(THREE, scene) {
   let scrubberSpinNode = null;
 
   gltfLoader.load(
-    './models/rotary_scrubber.glb?v=1',
+    './models/rotary_scrubber.glb?v=2',
     gltf => {
       const model = gltf.scene;
       model.name = 'rotaryScrubberGlbModel';
