@@ -49,10 +49,10 @@ export const WASH_TOOLS = {
   rinse: {
     id: 'rinse',
     label: '🚿 冲水',
-    radiusWorld: 0.34,
-    acrossScale: 1.18,
-    alongScale: 0.52,
-    hint: '🚿 高压扇形水枪冲走满毯脏泡与泥水，露出清澈洁净的湿润绒面'
+    radiusWorld: 0.42,
+    acrossScale: 1.32,
+    alongScale: 0.58,
+    hint: '🚿 高压扇形水枪冲走满毯脏泡与泥水，清澈水流漫过毯面并顺边缘流向地板'
   },
   squeegee: {
     id: 'squeegee',
@@ -60,7 +60,7 @@ export const WASH_TOOLS = {
     radiusWorld: 0.56,
     acrossScale: 1.38,
     alongScale: 0.34,
-    hint: '🪒 一刀推刮挤净积水与残泡！推起晶莹水浪排向地漏，刮完即洁净半干（无需再冲水）'
+    hint: '🪒 一刀推刮挤净积水与残泡！推起晶莹立体水浪滚向毯边排走，刮过即现清爽绒面'
   },
   dryer: {
     id: 'dryer',
@@ -74,6 +74,10 @@ export const WASH_TOOLS = {
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function clampSigned(v) {
+  return v < -1 ? -1 : v > 1 ? 1 : v;
 }
 
 function fbm2(x, y, seed = 0) {
@@ -91,7 +95,7 @@ function hash1(n) {
 }
 
 /**
- * Create a self-contained multi-layer dirt + 2D wash/fluid simulation surface for a rug.
+ * Create a self-contained multi-layer dirt + 2D wash/fluid + shallow-water flow simulation surface for a rug.
  */
 export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = null) {
   const S = WASH_TEX_SIZE;
@@ -111,16 +115,32 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   const fGrime = new Float32Array(count);
   const fTintVar = new Float32Array(count);
 
-  // Scratch buffers for gentle fluid diffusion
+  // Texture 4 (Topic 2): Free flowing liquid water sheet, turbidity & 2D horizontal flow velocity!
+  //   R = fWater      (0..1): Standing/flowing glossy water film & thick squeegee bow-wave ridge
+  //   G = fWaterDirty (0..1): Water turbidity (0 = crystal clear aqua, 1 = muddy soapy latte runoff)
+  //   B = fFlowX      (0.5 ± 0.5): Horizontal velocity in +X (right)
+  //   A = fFlowZ      (0.5 ± 0.5): Horizontal velocity in +Z (toward viewer)
+  const waterRgba = new Uint8Array(count * 4);
+  const fWater = new Float32Array(count);
+  const fWaterDirty = new Float32Array(count);
+  const fFlowX = new Float32Array(count);
+  const fFlowZ = new Float32Array(count);
+
+  // Scratch buffers for fluid diffusion & semi-Lagrangian water advection
   const tmpFoam = new Float32Array(count);
   const tmpSlurry = new Float32Array(count);
   const tmpWet = new Float32Array(count);
+  const tmpWater = new Float32Array(count);
+  const tmpWaterDirty = new Float32Array(count);
+  const tmpFlowX = new Float32Array(count);
+  const tmpFlowZ = new Float32Array(count);
 
   const extW = widthWorld * WASH_SPAN_MULT;
   const extD = depthWorld * WASH_SPAN_MULT;
 
   // Valid rug mask (respects die-cut Bear / custom silhouettes AND excludes the outer floor spillover apron!)
   const validMask = new Uint8Array(count);
+  const rugElev = new Float32Array(count);
   let validCount = 0;
   for (let y = 0; y < S; y++) {
     const vC = y / (S - 1);
@@ -130,11 +150,37 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       const uRug = (uC - WASH_PAD) / WASH_INNER_SPAN;
       const inRug = uRug >= 0 && uRug <= 1 && vRug >= 0 && vRug <= 1;
       const ok = inRug && (!alphaSampler || alphaSampler(uRug, vRug) >= 0.45);
-      validMask[y * S + x] = ok ? 1 : 0;
+      const idx = y * S + x;
+      validMask[idx] = ok ? 1 : 0;
+      rugElev[idx] = ok ? 1.0 : 0.0;
       if (ok) validCount++;
     }
   }
   if (validCount < 16) validCount = count;
+
+  // Blur rug elevation 3x to compute downhill gravity vectors right at the rug-to-floor drop-off!
+  const tmpElev = new Float32Array(count);
+  for (let pass = 0; pass < 3; pass++) {
+    tmpElev.set(rugElev);
+    for (let y = 1; y < S - 1; y++) {
+      const row = y * S;
+      for (let x = 1; x < S - 1; x++) {
+        const i = row + x;
+        rugElev[i] = (tmpElev[i] * 2.0 + tmpElev[i - 1] + tmpElev[i + 1] + tmpElev[i - S] + tmpElev[i + S]) / 6.0;
+      }
+    }
+  }
+  const edgeSlopeX = new Float32Array(count);
+  const edgeSlopeZ = new Float32Array(count);
+  for (let y = 1; y < S - 1; y++) {
+    const row = y * S;
+    for (let x = 1; x < S - 1; x++) {
+      const i = row + x;
+      // Downhill direction: -grad(rugElev). Note texel +y = +v = -worldZ, so downhill +Z = +(elev[y+1] - elev[y-1])
+      edgeSlopeX[i] = -(rugElev[i + 1] - rugElev[i - 1]);
+      edgeSlopeZ[i] = (rugElev[i + S] - rugElev[i - S]);
+    }
+  }
 
   const makeTex = buf => {
     const t = new THREE.DataTexture(buf, S, S, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -157,6 +203,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   const texture = makeTex(rgba);
   const dirtTexture = makeTex(dirtRgba);
   const grooveTexture = makeTex(grooveRgba);
+  const waterTexture = makeTex(waterRgba);
 
   const state = {
     size: S,
@@ -169,9 +216,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     texture,
     dirtTexture,
     grooveTexture,
+    waterTexture,
     rgba,
     dirtRgba,
     grooveRgba,
+    waterRgba,
     fMud,
     fFoam,
     fSlurry,
@@ -182,6 +231,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fTintVar,
     fGrooveRidge,
     fGrooveStr,
+    fWater,
+    fWaterDirty,
+    fFlowX,
+    fFlowZ,
     dirtyRatio: 0,
     cleanPct: 100,
     dryPct: 100,
@@ -191,6 +244,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     grimeAvg: 0,
     wetAvg: 0,
     foamAvg: 0,
+    waterAvg: 0,
     runoffEnergy: 0,
     runoffSlurry: 0,
     completedNotified: false,
@@ -218,13 +272,19 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       grooveRgba[o + 1] = Math.round(clamp01(fGrooveStr[i]) * 255);
       grooveRgba[o + 2] = Math.round(clamp01(fGrooveDx[i] * 0.5 + 0.5) * 255);
       grooveRgba[o + 3] = Math.round(clamp01(fGrooveDz[i] * 0.5 + 0.5) * 255);
+
+      waterRgba[o]     = Math.round(clamp01(fWater[i]) * 255);
+      waterRgba[o + 1] = Math.round(clamp01(fWaterDirty[i]) * 255);
+      waterRgba[o + 2] = Math.round(clamp01(fFlowX[i] * 0.5 + 0.5) * 255);
+      waterRgba[o + 3] = Math.round(clamp01(fFlowZ[i] * 0.5 + 0.5) * 255);
     }
     texture.needsUpdate = true;
     dirtTexture.needsUpdate = true;
     grooveTexture.needsUpdate = true;
+    waterTexture.needsUpdate = true;
   }
 
-  function syncRegion(x0, y0, x1, y1, dirtyWash = true, dirtyDirt = true, dirtyGroove = false) {
+  function syncRegion(x0, y0, x1, y1, dirtyWash = true, dirtyDirt = true, dirtyGroove = false, dirtyWater = false) {
     const cx0 = Math.max(0, x0 | 0);
     const cy0 = Math.max(0, y0 | 0);
     const cx1 = Math.min(S - 1, x1 | 0);
@@ -251,15 +311,22 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           grooveRgba[o + 2] = Math.round(clamp01(fGrooveDx[idx] * 0.5 + 0.5) * 255);
           grooveRgba[o + 3] = Math.round(clamp01(fGrooveDz[idx] * 0.5 + 0.5) * 255);
         }
+        if (dirtyWater) {
+          waterRgba[o]     = Math.round(clamp01(fWater[idx]) * 255);
+          waterRgba[o + 1] = Math.round(clamp01(fWaterDirty[idx]) * 255);
+          waterRgba[o + 2] = Math.round(clamp01(fFlowX[idx] * 0.5 + 0.5) * 255);
+          waterRgba[o + 3] = Math.round(clamp01(fFlowZ[idx] * 0.5 + 0.5) * 255);
+        }
       }
     }
     if (dirtyWash) texture.needsUpdate = true;
     if (dirtyDirt) dirtTexture.needsUpdate = true;
     if (dirtyGroove) grooveTexture.needsUpdate = true;
+    if (dirtyWater) waterTexture.needsUpdate = true;
   }
 
   function recomputeStats(debrisRemaining = 0, debrisTotal = 0) {
-    let mudSum = 0, foamSum = 0, slurrySum = 0, wetSum = 0;
+    let mudSum = 0, foamSum = 0, slurrySum = 0, wetSum = 0, waterSum = 0;
     let dustSum = 0, stainSum = 0, grimeSum = 0;
     let samples = 0;
     for (let y = 0; y < S; y += 2) {
@@ -271,6 +338,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         foamSum += fFoam[idx];
         slurrySum += fSlurry[idx] * Math.max(fFoam[idx], fWet[idx] * 0.6);
         wetSum += fWet[idx];
+        waterSum += fWater[idx];
         dustSum += fDust[idx];
         stainSum += fStain[idx];
         grimeSum += fGrime[idx];
@@ -282,6 +350,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const foamAvg = foamSum / denom;
     const slurryAvg = slurrySum / denom;
     const wetAvg = wetSum / denom;
+    const waterAvg = waterSum / denom;
     const dustAvg = dustSum / denom;
     const stainAvg = stainSum / denom;
     const grimeAvg = grimeSum / denom;
@@ -307,7 +376,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.grimeAvg = grimeAvg;
     state.wetAvg = wetAvg;
     state.foamAvg = foamAvg;
-    state.dryPct = Math.round(clamp01(1.0 - wetAvg) * 100);
+    state.waterAvg = waterAvg;
+    state.dryPct = Math.round(clamp01(1.0 - Math.max(wetAvg, waterAvg * 0.85)) * 100);
     return state;
   }
 
@@ -324,6 +394,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fGrooveStr.fill(0);
     fGrooveDx.fill(0);
     fGrooveDz.fill(0);
+    fWater.fill(0);
+    fWaterDirty.fill(0);
+    fFlowX.fill(0);
+    fFlowZ.fill(0);
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = true;
@@ -345,6 +419,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fFoam.fill(0);
     fSlurry.fill(0);
     fWet.fill(0);
+    fWater.fill(0);
+    fWaterDirty.fill(0);
+    fFlowX.fill(0);
+    fFlowZ.fill(0);
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = false;
@@ -502,8 +580,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const baseR = tool.radiusWorld * sizeMult;
     const rAcross = baseR * tool.acrossScale;
     const rAlong = baseR * tool.alongScale;
-    const isHaloTool = toolKey === 'foam' || toolKey === 'scrub';
-    const boundR = Math.max(rAcross, rAlong) * (isHaloTool ? 1.48 : 1.35);
+    const isHaloTool = toolKey === 'foam' || toolKey === 'scrub' || toolKey === 'rinse';
+    const boundR = Math.max(rAcross, rAlong) * (isHaloTool ? 1.54 : 1.35);
 
     const stepWorld = Math.max(0.018, Math.min(rAcross, rAlong) * 0.28);
     const steps = distWorld > 0.002 ? Math.max(1, Math.min(36, Math.ceil(distWorld / stepWorld))) : 1;
@@ -521,9 +599,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     let touchedWash = false;
     let touchedDirt = false;
     let touchedGroove = false;
+    let touchedWater = false;
 
-    const pushTexX = dirX * (rAlong * 1.45 / Math.max(0.1, extW)) * S;
-    const pushTexY = -dirZ * (rAlong * 1.45 / Math.max(0.1, extD)) * S;
+    const pushTexX = dirX * (rAlong * 1.60 / Math.max(0.1, extW)) * S;
+    const pushTexY = -dirZ * (rAlong * 1.60 / Math.max(0.1, extD)) * S;
 
     for (let st = 1; st <= steps; st++) {
       const t = st / steps;
@@ -616,33 +695,50 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           const idx = rowBase + px;
 
           // Physical outer rim:
-          // - Foam cannon: water wicks slightly beyond + wispy translucent edge suds
-          // - Rotary brush: PLOWS displaced thick foam outward into a plump billowing 3D foam wall (spilling freely onto floor!)
-          // - Vacuum nozzle: rubber side skirts gently push a subtle bead of displaced foam along left/right edges of the suction lane
+          // - Foam cannon: water wicks slightly beyond + wispy translucent edge suds + thin soapy sheen
+          // - Rotary brush: PLOWS displaced thick foam outward + glossy wet perimeter film
+          // - High-pressure rinse: expanding radial water-flood apron + outward flow impulse!
+          // - Vacuum nozzle: rubber side skirts gently push a subtle bead of displaced foam along left/right edges
           if (r2 >= 1.0) {
             if (toolKey === 'foam' && r2 < 1.92) {
               const haloF = 1.0 - (r2 - 1.0) / 0.92;
               const haloRate = haloF * haloF * Math.min(1.0, subDt * 8.5 + 0.14);
               fWet[idx] = clamp01(fWet[idx] + haloRate * 0.85);
+              fWater[idx] = clamp01(Math.max(fWater[idx], haloF * 0.20) + haloRate * 0.08);
               if (r2 < 1.48) {
                 const mistF = 1.0 - (r2 - 1.0) / 0.48;
                 const mistNoise = 0.55 + 0.45 * fbm2(pu * 14.0, pv * 14.0, 2.3);
                 fFoam[idx] = clamp01(fFoam[idx] + mistF * mistF * haloRate * 0.38 * mistNoise);
               }
               touchedWash = true;
+              touchedWater = true;
             } else if (toolKey === 'scrub' && r2 < 2.08 && scrubSoapCarry > 0.06) {
-              const rimT = (r2 - 1.0) / 1.08; // 0 right at brush rim -> 1 outer bank
-              const rimBell = Math.sin(rimT * Math.PI); // Peaks smoothly as a plush billowing cloud bank!
+              const rimT = (r2 - 1.0) / 1.08;
+              const rimBell = Math.sin(rimT * Math.PI);
               const rimRate = rimBell * rimBell * Math.min(1.0, subDt * 10.5 + 0.18);
               const wallNoise = 0.78 + 0.34 * fbm2(pu * 9.5, pv * 9.5, 3.7);
               const plowPush = rimRate * scrubSoapCarry * 0.82 * wallNoise;
               fFoam[idx] = clamp01(fFoam[idx] + plowPush);
               fWet[idx] = clamp01(fWet[idx] + rimRate * scrubWetCarry * 0.62);
-              // Keep outer pushed cloud wall fresher & fluffier than the churned slurry wake
+              fWater[idx] = clamp01(fWater[idx] + rimRate * scrubWetCarry * 0.22);
+              fWaterDirty[idx] = clamp01(fWaterDirty[idx] * 0.82 + scrubSlurryCarry * 0.18);
               fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - plowPush * 0.35) + scrubSlurryCarry * plowPush * 0.35);
               fGrooveStr[idx] *= (1.0 - rimRate * 0.55);
               touchedWash = true;
               touchedGroove = true;
+              touchedWater = true;
+            } else if (toolKey === 'rinse' && r2 < 2.35) {
+              const floodT = 1.0 - (r2 - 1.0) / 1.35;
+              const floodRate = floodT * floodT * Math.min(1.0, subDt * 11.5 + 0.18);
+              const invLen = 1.0 / Math.max(0.05, Math.hypot(dxW, dzW));
+              const outX = dxW * invLen;
+              const outZ = dzW * invLen;
+              fWater[idx] = clamp01(fWater[idx] + floodRate * 0.58);
+              fWet[idx] = clamp01(fWet[idx] + floodRate * 0.72);
+              fFlowX[idx] = clampSigned(fFlowX[idx] * 0.76 + (outX * 0.68 + dirX * 0.32) * floodT * 0.65);
+              fFlowZ[idx] = clampSigned(fFlowZ[idx] * 0.76 + (outZ * 0.68 + dirZ * 0.32) * floodT * 0.65);
+              touchedWash = true;
+              touchedWater = true;
             } else if (toolKey === 'vacuum' && r2 < 1.56 && vacFoamLocal > 0.16 && Math.abs(nxA) > 0.52) {
               const edgeT = (r2 - 1.0) / 0.56;
               const edgeBell = Math.sin(edgeT * Math.PI);
@@ -808,90 +904,164 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           } else if (toolKey === 'squeegee') {
             touchedWash = true;
             touchedGroove = true;
-            const scrape = falloff * 0.95;
+            touchedWater = true;
+            const scrape = falloff * 0.96;
             const takeFoam = fFoam[idx] * scrape;
             const takeSlurry = fSlurry[idx];
-            const excessWet = Math.max(0, fWet[idx] - 0.34) * falloff * 0.88;
+            const takeWater = fWater[idx] * falloff * 0.94;
+            const takeWaterDirty = fWaterDirty[idx];
+            // Squeezing the heavy rubber blade presses deep trapped moisture right out of the wool pile!
+            const pressedFiberWater = Math.max(0, fWet[idx] - 0.22) * falloff * 0.90;
             const takeMud = fMud[idx] * (0.06 + fWet[idx] * 0.22 + fFoam[idx] * 0.16) * falloff * 0.32;
 
             fFoam[idx] = clamp01(fFoam[idx] - takeFoam);
             fMud[idx] = clamp01(fMud[idx] - takeMud);
-            fWet[idx] = clamp01(fWet[idx] - excessWet);
+            fWet[idx] = clamp01(fWet[idx] - pressedFiberWater);
+            fWater[idx] = clamp01(fWater[idx] - takeWater);
             fGrooveStr[idx] *= (1.0 - scrape);
+            // Smooth forward wake velocity along the freshly scraped path
+            fFlowX[idx] = clampSigned(fFlowX[idx] * 0.4 + dirX * falloff * 0.55);
+            fFlowZ[idx] = clampSigned(fFlowZ[idx] * 0.4 + dirZ * falloff * 0.55);
             if (fFoam[idx] < 0.08) {
               fSlurry[idx] *= (1.0 - scrape * 0.92);
             }
-            if ((fDust[idx] > 0.01 || fGrime[idx] > 0.01) && fWet[idx] > 0.22) {
+            if ((fDust[idx] > 0.01 || fGrime[idx] > 0.01) && fWet[idx] > 0.20) {
               fDust[idx] *= (1.0 - falloff * 0.58);
-              fGrime[idx] *= (1.0 - falloff * 0.05);
+              fGrime[idx] *= (1.0 - falloff * 0.06);
               touchedDirt = true;
             }
 
             const foamWave = takeFoam + takeMud * 0.85;
-            const waveMass = foamWave + excessWet * 0.85;
+            const liquidWave = takeWater + pressedFiberWater * 0.92;
+            const waveMass = foamWave + liquidWave;
             if (waveMass > 0.002) {
               pushedAccum += waveMass;
-              dirtyAccum += takeSlurry * (takeFoam + excessWet * 0.45) + takeMud;
+              const incomingDirt = clamp01(
+                takeSlurry * (takeFoam > 0.02 ? 0.85 : 0.35) +
+                takeWaterDirty * 0.72 +
+                takeMud * 1.45
+              );
+              dirtyAccum += incomingDirt * waveMass;
+
               const destX = Math.round(px + pushTexX);
               const destY = Math.round(py + pushTexY);
 
-              if (destX >= 0 && destX < S && destY >= 0 && destY < S) {
+              if (destX >= 1 && destX < S - 1 && destY >= 1 && destY < S - 1) {
+                // Distribute wave slightly across 3 lateral taps so pushed 3D liquid bow-wave is silky smooth!
                 const dIdx = destY * S + destX;
                 if (foamWave > 0.001) {
                   const oldF = fFoam[dIdx];
-                  const newF = clamp01(oldF + foamWave * 0.96);
-                  const incomingSlurry = clamp01(takeSlurry + takeMud * 1.4);
+                  const addF = foamWave * 0.94;
+                  const newF = clamp01(oldF + addF);
                   fSlurry[dIdx] = clamp01(
-                    (fSlurry[dIdx] * oldF + incomingSlurry * foamWave * 0.96) / Math.max(0.01, oldF + foamWave * 0.96)
+                    (fSlurry[dIdx] * oldF + incomingDirt * addF) / Math.max(0.01, oldF + addF)
                   );
                   fFoam[dIdx] = newF;
-                  fGrooveStr[dIdx] *= 0.35;
+                  fGrooveStr[dIdx] *= 0.30;
                 }
-                fWet[dIdx] = clamp01(fWet[dIdx] + excessWet * 0.72);
+                if (liquidWave > 0.001) {
+                  const oldL = fWater[dIdx];
+                  const addL = liquidWave * 1.06;
+                  fWater[dIdx] = clamp01(oldL + addL);
+                  fWaterDirty[dIdx] = clamp01(
+                    (fWaterDirty[dIdx] * oldL + incomingDirt * addL) / Math.max(0.01, oldL + addL)
+                  );
+                  // Strong surging forward velocity drives the 3D rolling liquid wave off the rug onto the floor!
+                  fFlowX[dIdx] = clampSigned(fFlowX[dIdx] * 0.45 + dirX * Math.min(1.0, 0.55 + waveMass * 0.8));
+                  fFlowZ[dIdx] = clampSigned(fFlowZ[dIdx] * 0.45 + dirZ * Math.min(1.0, 0.55 + waveMass * 0.8));
+                }
+                fWet[dIdx] = clamp01(fWet[dIdx] + pressedFiberWater * 0.75);
+                if (!validMask[dIdx]) {
+                  // Visually spilling over the rug edge onto the floor also drives floor runoff energy!
+                  state.runoffEnergy = Math.min(1.0, state.runoffEnergy + waveMass * 0.009);
+                  state.runoffSlurry = clamp01(state.runoffSlurry * 0.93 + incomingDirt * 0.07);
+                }
                 if (destX < minX) minX = destX;
                 if (destX > maxX) maxX = destX;
                 if (destY < minY) minY = destY;
                 if (destY > maxY) maxY = destY;
               } else {
-                state.runoffEnergy = Math.min(1.0, state.runoffEnergy + waveMass * 0.018);
-                state.runoffSlurry = clamp01(state.runoffSlurry * 0.90 + Math.max(takeSlurry * (takeFoam > 0.02 ? 1.0 : 0.35), takeMud) * 0.10);
+                state.runoffEnergy = Math.min(1.0, state.runoffEnergy + waveMass * 0.020);
+                state.runoffSlurry = clamp01(state.runoffSlurry * 0.90 + incomingDirt * 0.10);
               }
             }
           } else if (toolKey === 'rinse') {
             touchedWash = true;
             touchedGroove = true;
-            const rate = falloff * Math.min(1.0, subDt * 12.5 + 0.18);
+            touchedWater = true;
+            const rate = falloff * Math.min(1.0, subDt * 13.0 + 0.20);
             const oldFoam = fFoam[idx];
             const oldMud = fMud[idx];
-            fFoam[idx] = clamp01(oldFoam - rate * 1.65);
-            fSlurry[idx] = clamp01(fSlurry[idx] - rate * 1.68);
-            fMud[idx] = clamp01(oldMud - rate * 0.42);
-            fWet[idx] = clamp01(fWet[idx] + rate * 0.95);
-            fGrooveStr[idx] *= (1.0 - rate * 1.4);
+            const oldSlurry = fSlurry[idx];
+
+            // High-pressure crystal-clear fan jet floods clean glistening water & blasts foam/slurry outward!
+            const clearedFoam = Math.min(oldFoam, rate * 1.72);
+            fFoam[idx] = clamp01(oldFoam - clearedFoam);
+            fSlurry[idx] = clamp01(oldSlurry - rate * 1.75);
+            fMud[idx] = clamp01(oldMud - rate * 0.45);
+            fWet[idx] = clamp01(fWet[idx] + rate * 1.05);
+            fGrooveStr[idx] *= (1.0 - rate * 1.45);
+
+            // Flood rich shimmering clean liquid water sheet (diluting turbidity rapidly toward crystal-clear!)
+            const addCleanWater = rate * 1.18;
+            const oldW = fWater[idx];
+            const mudMix = oldMud * 0.55 + oldSlurry * oldFoam * 0.65;
+            fWater[idx] = clamp01(oldW + addCleanWater);
+            fWaterDirty[idx] = clamp01(
+              (fWaterDirty[idx] * oldW * 0.55 + mudMix * rate * 0.45) / Math.max(0.05, oldW + addCleanWater * 1.35)
+            );
+
+            // Outward radial + forward hydraulic blast velocity!
+            const invLen = 1.0 / Math.max(0.04, Math.hypot(dxW, dzW));
+            const blastX = (dxW * invLen) * 0.62 + dirX * 0.38;
+            const blastZ = (dzW * invLen) * 0.62 + dirZ * 0.38;
+            fFlowX[idx] = clampSigned(fFlowX[idx] * 0.50 + blastX * falloff * 0.95);
+            fFlowZ[idx] = clampSigned(fFlowZ[idx] * 0.50 + blastZ * falloff * 0.95);
+
+            // Push a real fraction of the blasted foam & dirty wash radially outward ahead of the water jet!
+            if (clearedFoam > 0.015 || oldMud > 0.02) {
+              const bx = Math.round(px + blastX * 5.0);
+              const by = Math.round(py - blastZ * 5.0);
+              if (bx >= 1 && bx < S - 1 && by >= 1 && by < S - 1) {
+                const bIdx = by * S + bx;
+                fFoam[bIdx] = clamp01(fFoam[bIdx] + clearedFoam * 0.34);
+                fWater[bIdx] = clamp01(fWater[bIdx] + rate * 0.38);
+                fWaterDirty[bIdx] = clamp01(fWaterDirty[bIdx] * 0.72 + Math.max(oldSlurry, oldMud) * 0.28);
+                fFlowX[bIdx] = clampSigned(fFlowX[bIdx] * 0.6 + blastX * 0.55);
+                fFlowZ[bIdx] = clampSigned(fFlowZ[bIdx] * 0.6 + blastZ * 0.55);
+                if (bx < minX) minX = bx;
+                if (bx > maxX) maxX = bx;
+                if (by < minY) minY = by;
+                if (by > maxY) maxY = by;
+              }
+            }
+
             if (fDust[idx] > 0.005 || fStain[idx] > 0.005 || fGrime[idx] > 0.005) {
-              fDust[idx]  = clamp01(fDust[idx] - rate * 1.30);
-              fStain[idx] = clamp01(fStain[idx] - rate * 0.12);
-              fGrime[idx] = clamp01(fGrime[idx] - rate * 0.16);
+              fDust[idx]  = clamp01(fDust[idx] - rate * 1.35);
+              fStain[idx] = clamp01(fStain[idx] - rate * 0.14);
+              fGrime[idx] = clamp01(fGrime[idx] - rate * 0.18);
               touchedDirt = true;
             }
             dirtyAccum += oldFoam + oldMud * 0.55;
-            if (oldFoam + oldMud * 0.55 > 0.06) {
-              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0011);
-              state.runoffSlurry = clamp01(state.runoffSlurry * 0.96 + (fSlurry[idx] * 0.72 + oldMud * 0.45) * 0.04);
+            if (oldFoam + oldMud * 0.55 > 0.04 || fWater[idx] > 0.35) {
+              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0014);
+              state.runoffSlurry = clamp01(state.runoffSlurry * 0.96 + (oldSlurry * 0.72 + oldMud * 0.45) * 0.04);
             }
           } else if (toolKey === 'dryer') {
             touchedWash = true;
+            touchedWater = true;
             const rate = falloff * Math.min(1.0, subDt * 9.5 + 0.10);
             fWet[idx] = clamp01(fWet[idx] - rate * 0.95);
+            fWater[idx] = clamp01(fWater[idx] - rate * 1.75);
             fFoam[idx] = clamp01(fFoam[idx] - rate * 0.25);
-            pushedAccum += fWet[idx] * rate;
+            pushedAccum += (fWet[idx] + fWater[idx]) * rate;
           }
         }
       }
     }
 
     if (maxX >= minX && maxY >= minY) {
-      syncRegion(minX, minY, maxX, maxY, touchedWash, touchedDirt, touchedGroove);
+      syncRegion(minX, minY, maxX, maxY, touchedWash, touchedDirt, touchedGroove, touchedWater);
     }
 
     return {
@@ -907,26 +1077,35 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.runoffEnergy = Math.max(0, state.runoffEnergy - dt * 0.075);
 
     state.simAccum += dt;
-    if (state.simAccum < 0.055) return false;
-    const stepDt = Math.min(0.12, state.simAccum);
+    // Tick at ~30 Hz for smooth, real-time living water flow & gravity floor runoff!
+    if (state.simAccum < 0.033) return false;
+    const stepDt = Math.min(0.08, state.simAccum);
     state.simAccum = 0;
 
     let hasActiveFluid = false;
-    for (let i = 0; i < count; i += 19) {
-      if (fFoam[i] > 0.015 || fWet[i] > 0.015) {
+    for (let i = 0; i < count; i += 17) {
+      if (fFoam[i] > 0.012 || fWet[i] > 0.012 || fWater[i] > 0.008) {
         hasActiveFluid = true;
         break;
       }
     }
     if (!hasActiveFluid) return false;
 
-    const foamDiff = Math.min(0.20, stepDt * 2.2);
-    const wetDiff = Math.min(0.14, stepDt * 1.1);
-    const evap = stepDt * 0.008;
+    const foamDiff = Math.min(0.16, stepDt * 1.9);
+    const wetDiff = Math.min(0.11, stepDt * 0.95);
+    const waterDiffRug = Math.min(0.24, stepDt * 4.4);
+    const waterDiffFloor = Math.min(0.38, stepDt * 7.8);
+    const evap = stepDt * 0.006;
+    const advScale = stepDt * 34.0; // texels per unit velocity
+    const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.4);
 
     tmpFoam.set(fFoam);
     tmpSlurry.set(fSlurry);
     tmpWet.set(fWet);
+    tmpWater.set(fWater);
+    tmpWaterDirty.set(fWaterDirty);
+    tmpFlowX.set(fFlowX);
+    tmpFlowZ.set(fFlowZ);
 
     for (let y = 1; y < S - 1; y++) {
       const row = y * S;
@@ -935,27 +1114,75 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const i = row + x;
         const cF = tmpFoam[i];
         const cW = tmpWet[i];
-        if (cF < 0.004 && cW < 0.004) continue;
+        const cL = tmpWater[i];
+        if (cF < 0.004 && cW < 0.004 && cL < 0.004) {
+          // Check if neighbors carry flowing water into this cell
+          if (tmpWater[i - 1] + tmpWater[i + 1] + tmpWater[i - S] + tmpWater[i + S] < 0.012) continue;
+        }
 
         const avgF = (tmpFoam[i - 1] + tmpFoam[i + 1] + tmpFoam[i - S] + tmpFoam[i + S]) * 0.25;
         const avgS = (tmpSlurry[i - 1] + tmpSlurry[i + 1] + tmpSlurry[i - S] + tmpSlurry[i + S]) * 0.25;
         const avgW = (tmpWet[i - 1] + tmpWet[i + 1] + tmpWet[i - S] + tmpWet[i + S]) * 0.25;
+        const avgL = (tmpWater[i - 1] + tmpWater[i + 1] + tmpWater[i - S] + tmpWater[i + S]) * 0.25;
+        const avgLD = (tmpWaterDirty[i - 1] + tmpWaterDirty[i + 1] + tmpWaterDirty[i - S] + tmpWaterDirty[i + S]) * 0.25;
 
         const onFloor = !validMask[i];
-        const localDiff = onFloor ? Math.min(0.28, foamDiff * 1.38) : foamDiff;
+        const localDiff = onFloor ? Math.min(0.24, foamDiff * 1.35) : foamDiff;
         const floorMelt = onFloor ? (cF < 0.14 ? stepDt * 0.045 : stepDt * 0.012) : 0;
 
-        // Soft outer-canvas fade so even extreme floor spillover dissolves smoothly instead of hitting a straight edge
+        // Soft outer-canvas fade so floor puddles & spillover drain away gracefully toward room edges
         const borderDist = Math.min(borderY, Math.min(x, S - 1 - x));
-        const edgeFade = borderDist < 7 ? (borderDist / 7.0) : 1.0;
+        const edgeFade = borderDist < 9 ? (borderDist / 9.0) : 1.0;
+
+        // --- Semi-Lagrangian Liquid Water Advection + Rug-to-Floor Gravity Cascade! ---
+        // Add gentle downhill gravity push right along the rug border so water naturally pours onto the studio floor
+        const vx = clampSigned(tmpFlowX[i] * flowDamp + edgeSlopeX[i] * stepDt * 3.8 * (cL > 0.05 ? 1.0 : 0.2));
+        const vz = clampSigned(tmpFlowZ[i] * flowDamp + edgeSlopeZ[i] * stepDt * 3.8 * (cL > 0.05 ? 1.0 : 0.2));
+
+        let advL = cL;
+        let advLD = tmpWaterDirty[i];
+        if (Math.abs(vx) > 0.015 || Math.abs(vz) > 0.015) {
+          // Trace upwind: texel +x = +worldX, texel +y = -worldZ
+          const srcX = Math.max(1, Math.min(S - 2, x - vx * advScale));
+          const srcY = Math.max(1, Math.min(S - 2, y + vz * advScale));
+          const ix = srcX | 0;
+          const iy = srcY | 0;
+          const fx = srcX - ix;
+          const fy = srcY - iy;
+          const j00 = iy * S + ix;
+          const j10 = j00 + 1;
+          const j01 = j00 + S;
+          const j11 = j01 + 1;
+          const sampleL =
+            (tmpWater[j00] * (1 - fx) + tmpWater[j10] * fx) * (1 - fy) +
+            (tmpWater[j01] * (1 - fx) + tmpWater[j11] * fx) * fy;
+          const sampleLD =
+            (tmpWaterDirty[j00] * (1 - fx) + tmpWaterDirty[j10] * fx) * (1 - fy) +
+            (tmpWaterDirty[j01] * (1 - fx) + tmpWaterDirty[j11] * fx) * fy;
+          advL = cL * 0.42 + sampleL * 0.58;
+          advLD = tmpWaterDirty[i] * 0.45 + sampleLD * 0.55;
+        }
+
+        const wDiff = onFloor ? waterDiffFloor : waterDiffRug;
+        // Standing liquid gently drains/settles on floor & slowly soaks into rug pile when calm
+        const liquidDrain = onFloor ? (stepDt * 0.048) : (stepDt * 0.022);
+        const nextL = clamp01((advL + (avgL - advL) * wDiff - liquidDrain) * edgeFade);
+        const nextLD = clamp01(advLD + (avgLD - advLD) * (wDiff * 0.85));
+
+        fWater[i] = nextL;
+        fWaterDirty[i] = nextLD;
+        fFlowX[i] = vx;
+        fFlowZ[i] = vz;
 
         fFoam[i] = clamp01((cF + (avgF - cF) * localDiff - floorMelt) * edgeFade);
         fSlurry[i] = clamp01(tmpSlurry[i] + (avgS - tmpSlurry[i]) * localDiff);
-        fWet[i] = clamp01((cW + (avgW - cW) * wetDiff - evap) * edgeFade);
+        // Standing liquid water keeps carpet pile visibly saturated underneath
+        const wetBase = onFloor ? (cW + (avgW - cW) * wetDiff - evap * 2.5) : Math.max(cW + (avgW - cW) * wetDiff - evap, nextL * 0.72);
+        fWet[i] = clamp01(wetBase * edgeFade);
       }
     }
 
-    syncRegion(0, 0, S - 1, S - 1, true, false);
+    syncRegion(0, 0, S - 1, S - 1, true, false, false, true);
     return true;
   }
 
@@ -963,6 +1190,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     texture.dispose();
     dirtTexture.dispose();
     grooveTexture.dispose();
+    waterTexture.dispose();
   }
 
   return {
@@ -970,6 +1198,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     texture,
     dirtTexture,
     grooveTexture,
+    waterTexture,
     resetClean,
     applyDirtyPreset,
     applyTool,

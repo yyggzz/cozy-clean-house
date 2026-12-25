@@ -1206,11 +1206,12 @@ export function createWashTools3D(THREE, scene) {
   sqPole.castShadow = true;
   squeegeeGroup.add(sqPole);
 
-  // Live 3D Water Bow-Wave riding right in front (+Z) of the rubber blade when squeezing water or foam!
+  // Live 3D Optical Translucent Water Bow-Wave riding right in front (+Z) of the rubber blade when squeezing water or foam!
   const sqWaveGroup = new THREE.Group();
   sqWaveGroup.visible = false;
 
-  const waveCrestGeo = new THREE.CylinderGeometry(0.085, 0.115, 2.48, 20, 22);
+  // Sculpted asymmetric curling hydraulic water-roll geometry along blade width (-1.28..+1.28)
+  const waveCrestGeo = new THREE.CylinderGeometry(0.095, 0.125, 2.54, 24, 32);
   waveCrestGeo.rotateZ(Math.PI / 2);
   {
     const pos = waveCrestGeo.attributes.position;
@@ -1218,85 +1219,195 @@ export function createWashTools3D(THREE, scene) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      const ripple = 1.0 + 0.14 * Math.sin(x * 7.5) + 0.08 * Math.cos(x * 16.0);
-      const taper = 1.0 - Math.pow(Math.abs(x) / 1.28, 4) * 0.45;
-      pos.setY(i, y * ripple * taper);
-      pos.setZ(i, z * (0.9 + 0.18 * Math.cos(x * 9.0)));
+      const nx = Math.abs(x) / 1.27;
+      // Smooth hydro-taper toward ends with natural rolling wave swell across center
+      const taper = Math.max(0.18, 1.0 - Math.pow(nx, 3.2) * 0.78);
+      const swell = 1.0 + 0.12 * Math.sin(x * 6.8) + 0.06 * Math.cos(x * 15.2);
+      // Forward hydraulic curl: upper crest leans gently forward (+Z), bottom hugs the carpet flat
+      const yCurled = y < 0 ? y * 0.58 : y * 1.18;
+      const zCurl = z * (0.95 + 0.16 * Math.cos(x * 8.4)) + Math.max(0, y) * 0.52;
+      pos.setY(i, yCurled * swell * taper);
+      pos.setZ(i, zCurl * taper);
     }
     waveCrestGeo.computeVertexNormals();
   }
-  const sqWaveMat = new THREE.MeshStandardMaterial({
-    color: 0xdff5ff,
-    roughness: 0.06,
-    metalness: 0.10,
+
+  const sqWaveMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uEnergy: { value: 0 },
+      uDirty: { value: 0 }
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uEnergy;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      varying float vLocalX;
+      varying float vLocalY;
+
+      void main() {
+        vUv = uv;
+        vLocalX = position.x;
+        vLocalY = position.y;
+        vec3 p = position;
+        float endFade = 1.0 - smoothstep(0.95, 1.27, abs(p.x));
+        float churn = sin(p.x * 11.5 + uTime * 8.5) * 0.011
+                    + cos(p.x * 19.0 - uTime * 11.2 + p.z * 14.0) * 0.007;
+        p.y += churn * uEnergy * endFade;
+        p.z += cos(p.x * 9.0 + uTime * 6.8) * 0.009 * uEnergy * endFade;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uEnergy;
+      uniform float uDirty;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      varying float vLocalX;
+      varying float vLocalY;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      void main() {
+        float endMask = 1.0 - smoothstep(0.96, 1.27, abs(vLocalX));
+        if (endMask < 0.01 || uEnergy < 0.01) discard;
+
+        // Rolling liquid surface micro-ripples tumbling over the curling wave barrel
+        float n1 = vNoise(vec2(vLocalX * 8.5, vUv.x * 12.0 - uTime * 3.8));
+        float n2 = vNoise(vec2(vLocalX * 19.0 + 3.1, vUv.x * 22.0 - uTime * 5.6));
+        vec3 N = normalize(vNormalW + vec3((n1 - 0.5) * 0.34, (n2 - 0.5) * 0.24, (n1 - n2) * 0.30));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(vec3(0.45, 0.84, 0.32));
+        vec3 H = normalize(L + V);
+
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 3.6);
+        float specSharp = pow(max(dot(N, H), 0.0), 140.0);
+        float specBroad = pow(max(dot(N, H), 0.0), 26.0);
+
+        // Crystal-clear sparkling glacier-aqua (with cool refraction depth) -> translucent milky-latte soapy dirty wash wave!
+        vec3 cleanCol = mix(vec3(0.46, 0.74, 0.86), vec3(0.76, 0.93, 0.99), clamp(N.y * 0.65 + 0.35, 0.0, 1.0));
+        vec3 dirtyCol = vec3(0.52, 0.43, 0.33);
+        vec3 bodyCol = mix(cleanCol, dirtyCol, clamp(uDirty * 0.92, 0.0, 1.0));
+        vec3 skyEnv = mix(vec3(0.76, 0.90, 0.99), vec3(1.0, 0.99, 0.95), clamp(N.y * 0.65 + 0.35, 0.0, 1.0));
+
+        // Aerated white frothy micro-foam lace curling along top crest of the rolling wave!
+        float crestBand = smoothstep(0.005, 0.085, vLocalY);
+        float frothLace = smoothstep(0.32, 0.76, n1 * 0.6 + n2 * 0.4) * crestBand;
+
+        vec3 col = mix(bodyCol, skyEnv, fresnel * 0.72);
+        col += vec3(1.0, 0.99, 0.96) * (specSharp * 2.45 + specBroad * 0.52);
+        col = mix(col, vec3(0.98, 0.99, 1.0), frothLace * (0.72 - uDirty * 0.16));
+
+        float alpha = (0.42 + uDirty * 0.32 + fresnel * 0.38 + frothLace * 0.34 + specSharp * 0.58)
+                    * endMask * clamp(uEnergy * 1.18, 0.0, 0.94);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
     transparent: true,
-    opacity: 0.0,
     depthWrite: false
   });
   const sqWaveCrest = new THREE.Mesh(waveCrestGeo, sqWaveMat);
-  sqWaveCrest.position.set(0, 0.055, 0.14);
+  sqWaveCrest.position.set(0, 0.055, 0.15);
+  sqWaveCrest.renderOrder = 4;
   sqWaveGroup.add(sqWaveCrest);
 
-  // Sparkling white-aqua frothy leading crest highlight along top of the pushed water roll
-  const sqFoamHighlightMat = new THREE.MeshBasicMaterial({
-    color: 0xf4fbff,
+  // Live Animated Glistening Leading Water Surge Apron rushing out ahead of the rolling bow-wave!
+  const sqApronMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uEnergy: { value: 0 },
+      uDirty: { value: 0 }
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uEnergy;
+      uniform float uDirty;
+      varying vec2 vUv;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      void main() {
+        // vUv.y = 1 near blade -> 0 leading front edge (PlaneGeometry rotated -PI/2 X has +Z at v=0)
+        float along = 1.0 - vUv.y; // 0 right at blade -> 1 far forward surge tip
+        float xNorm = (vUv.x - 0.5) * 2.0; // -1..1 across blade width
+        float sideFade = 1.0 - smoothstep(0.68, 1.0, abs(xNorm));
+        // Natural curved scalloped leading water tongue surging faster in the middle
+        float tongueLen = 0.86 - abs(xNorm) * 0.24 + (vNoise(vec2(vUv.x * 8.0, uTime * 2.2)) - 0.5) * 0.14;
+        float frontFade = 1.0 - smoothstep(tongueLen * 0.45, tongueLen, along);
+        float backFade = smoothstep(0.0, 0.12, along);
+        float mask = sideFade * frontFade * backFade;
+        if (mask < 0.01 || uEnergy < 0.01) discard;
+
+        // Animated rushing forward water streaks & sparkling leading meniscus lip
+        float streak1 = vNoise(vec2(vUv.x * 26.0, along * 7.5 - uTime * 5.8));
+        float streak2 = vNoise(vec2(vUv.x * 42.0 + 4.1, along * 12.0 - uTime * 8.2));
+        float glints = smoothstep(0.62, 0.90, streak1 * 0.6 + streak2 * 0.4);
+        float leadingLip = smoothstep(tongueLen * 0.55, tongueLen * 0.86, along) * frontFade;
+
+        vec3 cleanCol = vec3(0.84, 0.96, 1.0);
+        vec3 dirtyCol = vec3(0.62, 0.53, 0.42);
+        vec3 col = mix(cleanCol, dirtyCol, clamp(uDirty * 0.78, 0.0, 1.0));
+        col = mix(col, vec3(0.99, 1.0, 1.0), clamp(glints * 0.72 + leadingLip * 0.55, 0.0, 1.0));
+
+        float alpha = mask * (0.28 + uDirty * 0.24 + glints * 0.34 + leadingLip * 0.25) * clamp(uEnergy * 1.1, 0.0, 0.82);
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
     transparent: true,
-    opacity: 0.0,
     depthWrite: false
   });
-  const sqFoamHighlight = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, 2.38, 14, 1), sqFoamHighlightMat);
-  sqFoamHighlight.rotation.z = Math.PI / 2;
-  sqFoamHighlight.position.set(0, 0.098, 0.17);
-  sqWaveGroup.add(sqFoamHighlight);
-
-  // Procedural rushing wet sheen apron sliding ahead of the squeegee blade
-  const sqApronCanvas = document.createElement('canvas');
-  sqApronCanvas.width = 128;
-  sqApronCanvas.height = 128;
-  const ag = sqApronCanvas.getContext('2d');
-  ag.clearRect(0, 0, 128, 128);
-  const aGrad = ag.createLinearGradient(0, 4, 0, 124);
-  aGrad.addColorStop(0.0, 'rgba(225, 246, 255, 0.88)');
-  aGrad.addColorStop(0.28, 'rgba(200, 236, 255, 0.48)');
-  aGrad.addColorStop(0.68, 'rgba(185, 228, 255, 0.14)');
-  aGrad.addColorStop(1.0, 'rgba(185, 228, 255, 0.0)');
-  ag.fillStyle = aGrad;
-  ag.fillRect(6, 4, 116, 120);
-  // Subtle shimmering water streaks surging forward
-  for (let i = 0; i < 24; i++) {
-    const sx = 10 + (i / 23) * 108;
-    const len = 34 + ((i * 37) % 58);
-    ag.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-    ag.lineWidth = 2.0;
-    ag.beginPath();
-    ag.moveTo(sx, 6);
-    ag.lineTo(sx + ((i % 2 === 0 ? 1 : -1) * 4), 6 + len);
-    ag.stroke();
-  }
-  // Soft horizontal edge fade so ends never clip sharply
-  ag.globalCompositeOperation = 'destination-in';
-  const hMask = ag.createLinearGradient(0, 0, 128, 0);
-  hMask.addColorStop(0.0, 'rgba(0,0,0,0)');
-  hMask.addColorStop(0.12, 'rgba(0,0,0,1)');
-  hMask.addColorStop(0.88, 'rgba(0,0,0,1)');
-  hMask.addColorStop(1.0, 'rgba(0,0,0,0)');
-  ag.fillStyle = hMask;
-  ag.fillRect(0, 0, 128, 128);
-  ag.globalCompositeOperation = 'source-over';
-  const sqApronTex = new THREE.CanvasTexture(sqApronCanvas);
-  sqApronTex.colorSpace = THREE.SRGBColorSpace;
-
-  const sqApronMat = new THREE.MeshBasicMaterial({
-    map: sqApronTex,
-    color: 0xe6f7ff,
-    transparent: true,
-    opacity: 0.0,
-    depthWrite: false
-  });
-  const sqApronGeo = new THREE.PlaneGeometry(2.58, 0.78);
+  const sqApronGeo = new THREE.PlaneGeometry(2.66, 0.90);
   sqApronGeo.rotateX(-Math.PI / 2);
   const sqApron = new THREE.Mesh(sqApronGeo, sqApronMat);
-  sqApron.position.set(0, 0.015, 0.45);
+  sqApron.position.set(0, 0.016, 0.50);
+  sqApron.renderOrder = 3;
   sqWaveGroup.add(sqApron);
   squeegeeGroup.add(sqWaveGroup);
   root.add(squeegeeGroup);
@@ -1358,83 +1469,153 @@ export function createWashTools3D(THREE, scene) {
   gunRig.add(rHoseCoupler);
   rinseGroup.add(gunRig);
 
-  // Procedural Feathered Triangular High-Pressure Water-Jet Fan Sheet (zero hard box edges!)
-  const jetCanvas = document.createElement('canvas');
-  jetCanvas.width = 128;
-  jetCanvas.height = 128;
-  const jg = jetCanvas.getContext('2d');
-  jg.clearRect(0, 0, 128, 128);
-  jg.save();
-  jg.beginPath();
-  jg.moveTo(60, 0);
-  jg.lineTo(68, 0);
-  jg.lineTo(126, 128);
-  jg.lineTo(2, 128);
-  jg.closePath();
-  jg.clip();
+  // Animated Dual-Sheet Volumetric High-Pressure Crystal Water Fan Curtain (GLSL rushing micro-streams!)
+  const jetFanMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0 }
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
 
-  const jetGrad = jg.createLinearGradient(0, 0, 0, 128);
-  jetGrad.addColorStop(0.0, 'rgba(245, 252, 255, 0.96)');
-  jetGrad.addColorStop(0.28, 'rgba(220, 245, 255, 0.72)');
-  jetGrad.addColorStop(0.75, 'rgba(205, 240, 255, 0.42)');
-  jetGrad.addColorStop(1.0, 'rgba(235, 250, 255, 0.18)');
-  jg.fillStyle = jetGrad;
-  jg.fillRect(0, 0, 128, 128);
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
 
-  // Pressurized radial water streaks fanning cleanly out of the nozzle orifice!
-  for (let i = 0; i < 28; i++) {
-    const frac = i / 27;
-    const xEnd = 6 + frac * 116;
-    jg.strokeStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.62)' : 'rgba(200, 238, 255, 0.34)';
-    jg.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
-    jg.beginPath();
-    jg.moveTo(64, 0);
-    jg.lineTo(xEnd, 128);
-    jg.stroke();
-  }
-  jg.restore();
-  const jetTex = new THREE.CanvasTexture(jetCanvas);
-  jetTex.colorSpace = THREE.SRGBColorSpace;
+      void main() {
+        if (uOpacity < 0.01) discard;
+        // t = 0 at brass nozzle orifice (vUv.y = 1) -> t = 1 at carpet impact line (vUv.y = 0)
+        float t = 1.0 - vUv.y;
+        float halfW = mix(0.032, 0.49, pow(t, 0.92));
+        float dx = abs(vUv.x - 0.5);
+        float fanMask = 1.0 - smoothstep(halfW * 0.72, halfW, dx);
+        if (fanMask < 0.01) discard;
 
-  const jetFanMat = new THREE.MeshBasicMaterial({
-    map: jetTex,
-    color: 0xeaf8ff,
+        // Fan-angle coordinate radiating cleanly out from the nozzle tip!
+        float rayCoord = (vUv.x - 0.5) / max(0.035, halfW);
+        float streamA = vNoise(vec2(rayCoord * 18.0, t * 5.2 - uTime * 21.0));
+        float streamB = vNoise(vec2(rayCoord * 34.0 + 3.7, t * 9.0 - uTime * 29.0));
+        float streak = smoothstep(0.24, 0.82, streamA * 0.56 + streamB * 0.44);
+        // Subtle crisp optical refraction border edges so the pressurized crystal fan pops cleanly over bright cream rugs!
+        float edgeRim = smoothstep(0.62, 0.94, abs(rayCoord)) * fanMask;
+
+        // Bright pressurized aerated core near nozzle -> crisp translucent aqua-silver sheet -> frothy mist impact!
+        float coreBright = (1.0 - smoothstep(0.0, 0.45, t)) * (1.0 - smoothstep(0.0, 0.72, abs(rayCoord)));
+        vec3 baseSheet = mix(vec3(0.56, 0.82, 0.94), vec3(0.84, 0.95, 1.0), streak);
+        vec3 col = mix(baseSheet, vec3(1.0, 1.0, 1.0), clamp(coreBright * 0.82 + streak * 0.45, 0.0, 1.0));
+        col = mix(col, vec3(0.46, 0.76, 0.90), edgeRim * 0.45);
+
+        float topFade = smoothstep(0.0, 0.03, t);
+        float botFade = 1.0 - smoothstep(0.90, 1.0, t) * 0.25;
+        float alpha = fanMask * topFade * botFade * (0.42 + coreBright * 0.52 + streak * 0.44 + edgeRim * 0.28) * uOpacity;
+
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
     transparent: true,
-    opacity: 0.0,
     depthWrite: false,
     side: THREE.DoubleSide
   });
-  const jetFanGeo = new THREE.PlaneGeometry(1.78, 0.56);
+
+  const jetFanGeo = new THREE.PlaneGeometry(2.18, 0.72);
   const jetFan = new THREE.Mesh(jetFanGeo, jetFanMat);
-  jetFan.position.set(0, 0.24, -0.02);
-  jetFan.rotation.x = -0.28;
+  jetFan.position.set(0, 0.27, -0.02);
+  jetFan.rotation.x = -0.32;
+  jetFan.renderOrder = 4;
   rinseGroup.add(jetFan);
 
-  // Frothy horizontal water-impact splash mist strip right along the rug contact line
-  const mistCanvas = document.createElement('canvas');
-  mistCanvas.width = 128;
-  mistCanvas.height = 64;
-  const mg = mistCanvas.getContext('2d');
-  const mGrad = mg.createRadialGradient(64, 32, 4, 64, 32, 60);
-  mGrad.addColorStop(0.0, 'rgba(245, 252, 255, 0.82)');
-  mGrad.addColorStop(0.55, 'rgba(210, 242, 255, 0.35)');
-  mGrad.addColorStop(1.0, 'rgba(210, 242, 255, 0.0)');
-  mg.fillStyle = mGrad;
-  mg.fillRect(0, 0, 128, 64);
-  const mistTex = new THREE.CanvasTexture(mistCanvas);
-  mistTex.colorSpace = THREE.SRGBColorSpace;
+  // Second gently angled translucent mist plane giving true 3D thickness to the pressurized fan from side angles!
+  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.72), jetFanMat);
+  jetFanB.position.set(0, 0.27, 0.00);
+  jetFanB.rotation.x = -0.22;
+  jetFanB.renderOrder = 4;
+  rinseGroup.add(jetFanB);
 
-  const impactMistMat = new THREE.MeshBasicMaterial({
-    map: mistTex,
-    color: 0xeaf8ff,
+  // Animated High-Pressure Impact Hydro-Splash Collar dancing right where the water fan strikes the rug!
+  const impactMistMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0 }
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      void main() {
+        if (uOpacity < 0.01) discard;
+        vec2 p = (vUv - 0.5) * 2.0;
+        float dist = length(vec2(p.x, p.y * 1.15));
+        float env = 1.0 - smoothstep(0.24, 1.0, dist);
+        if (env < 0.01) discard;
+
+        // Energetic outward-dancing hydro-splash spray rings & white micro-mist!
+        float n1 = vNoise(vec2(vUv.x * 16.0, vUv.y * 8.0 - uTime * 9.0));
+        float n2 = vNoise(vec2(vUv.x * 28.0 + 4.3, vUv.y * 14.0 + uTime * 11.5));
+        float spray = smoothstep(0.22, 0.80, n1 * 0.55 + n2 * 0.45);
+        float coreLine = exp(-p.y * p.y * 6.0) * (1.0 - smoothstep(0.62, 1.0, abs(p.x)));
+
+        vec3 col = mix(vec3(0.66, 0.88, 0.97), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.78 + spray * 0.52, 0.0, 1.0));
+        float alpha = (env * spray * 0.74 + coreLine * 0.68) * uOpacity;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
     transparent: true,
-    opacity: 0.0,
     depthWrite: false
   });
-  const impactMistGeo = new THREE.PlaneGeometry(1.88, 0.34);
+  const impactMistGeo = new THREE.PlaneGeometry(2.26, 0.62);
   impactMistGeo.rotateX(-Math.PI / 2);
   const impactMist = new THREE.Mesh(impactMistGeo, impactMistMat);
-  impactMist.position.set(0, 0.016, 0.06);
+  impactMist.position.set(0, 0.020, 0.08);
+  impactMist.renderOrder = 4;
   rinseGroup.add(impactMist);
   root.add(rinseGroup);
 
@@ -1697,10 +1878,17 @@ export function createWashTools3D(THREE, scene) {
           pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
           pVel[i * 3 + 2] = Math.sin(a) * (0.35 + Math.random() * 0.45);
           pGravity[i] = -0.35;
-        } else if (toolKey === 'foam' || toolKey === 'rinse') {
-          const spd = toolKey === 'rinse' ? 1.65 : 0.9;
+        } else if (toolKey === 'rinse') {
+          // Authentic high-pressure bounce-back splash & glistening water spray arcs off the carpet!
+          pPos[i * 3 + 1] = wy + 0.025 + Math.random() * 0.04;
+          const outSpd = 0.55 + Math.random() * 1.15;
+          pVel[i * 3]     = Math.cos(a) * outSpd + dirX * 0.35;
+          pVel[i * 3 + 1] = 0.65 + Math.random() * 0.85;
+          pVel[i * 3 + 2] = Math.sin(a) * outSpd + dirZ * 0.35;
+          pGravity[i] = 3.6;
+        } else if (toolKey === 'foam') {
           pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.65);
-          pVel[i * 3 + 1] = -spd * (0.5 + Math.random() * 0.5);
+          pVel[i * 3 + 1] = -0.9 * (0.5 + Math.random() * 0.5);
           pVel[i * 3 + 2] = Math.sin(a) * (0.28 + Math.random() * 0.65);
           pGravity[i] = 2.8;
         } else if (toolKey === 'dryer') {
@@ -1899,24 +2087,26 @@ export function createWashTools3D(THREE, scene) {
       scrubHeroRig.position.y += ((scrubActive ? -0.012 : 0.0) - scrubHeroRig.position.y) * Math.min(1, dt * 14);
       scrubShadowMat.opacity += ((scrubActive ? 0.88 : 0.70) - scrubShadowMat.opacity) * Math.min(1, dt * 12);
     }
-    // Live 3D Squeegee Water Bow-Wave Surge!
+    // Live 3D Optical Squeegee Water Bow-Wave Surge!
     const targetE = toolKey === 'squeegee' && pressing ? sqWaveTarget : 0;
-    sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 7.5));
-    sqWaveTarget = Math.max(0, sqWaveTarget - dt * 2.8);
+    sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 6.8));
+    sqWaveTarget = Math.max(0, sqWaveTarget - dt * 2.5);
     if (sqWaveEnergy > 0.015 && toolKey === 'squeegee') {
       sqWaveGroup.visible = true;
-      const pulse = 1.0 + 0.08 * Math.sin(sqWavePhase);
-      sqWaveCrest.scale.set(1.0, (0.42 + sqWaveEnergy * 0.95) * pulse, 0.65 + sqWaveEnergy * 0.65);
-      sqWaveCrest.position.y = 0.035 + sqWaveEnergy * 0.045;
-      sqFoamHighlight.position.y = 0.065 + sqWaveEnergy * 0.065;
-      sqApron.scale.set(1.0, 1.0, 0.55 + sqWaveEnergy * 0.85);
-      sqWaveMat.color.copy(sqCleanCol).lerp(sqDirtyCol, sqWaveDirty * 0.85);
-      sqApronMat.color.copy(sqCleanCol).lerp(sqDirtyCol, sqWaveDirty * 0.65);
-      sqWaveMat.opacity = Math.min(0.84, sqWaveEnergy * 0.92);
-      sqFoamHighlightMat.opacity = Math.min(0.86, sqWaveEnergy * 0.88);
-      sqApronMat.opacity = Math.min(0.72, sqWaveEnergy * 0.78);
+      const pulse = 1.0 + 0.06 * Math.sin(sqWavePhase);
+      sqWaveCrest.scale.set(1.0, (0.48 + sqWaveEnergy * 1.15) * pulse, 0.72 + sqWaveEnergy * 0.78);
+      sqWaveCrest.position.y = 0.042 + sqWaveEnergy * 0.052;
+      sqApron.scale.set(1.0, 1.0, 0.58 + sqWaveEnergy * 0.92);
+      sqWaveMat.uniforms.uTime.value = sqWavePhase * 0.12;
+      sqWaveMat.uniforms.uEnergy.value = sqWaveEnergy;
+      sqWaveMat.uniforms.uDirty.value = sqWaveDirty;
+      sqApronMat.uniforms.uTime.value = sqWavePhase * 0.12;
+      sqApronMat.uniforms.uEnergy.value = sqWaveEnergy;
+      sqApronMat.uniforms.uDirty.value = sqWaveDirty;
     } else {
       sqWaveGroup.visible = false;
+      sqWaveMat.uniforms.uEnergy.value = 0;
+      sqApronMat.uniforms.uEnergy.value = 0;
     }
 
     // Flagship Foam Cannon Live Trigger Squeeze, Pump Prime Bounce, Recoil & Aerated Wide-Fan Jet!
@@ -1980,11 +2170,13 @@ export function createWashTools3D(THREE, scene) {
     }
 
     const rinseActive = toolKey === 'rinse' && pressing;
-    const jetShimmer = rinseActive ? (0.82 + 0.14 * Math.sin(sqWavePhase * 2.4)) : 0;
-    jetFanMat.opacity += (jetShimmer - jetFanMat.opacity) * Math.min(1, dt * 20);
-    impactMistMat.opacity += ((rinseActive ? 0.72 : 0) - impactMistMat.opacity) * Math.min(1, dt * 18);
+    const jetTarget = rinseActive ? (0.90 + 0.08 * Math.sin(sqWavePhase * 2.4)) : 0;
+    jetFanMat.uniforms.uOpacity.value += (jetTarget - jetFanMat.uniforms.uOpacity.value) * Math.min(1, dt * 20);
+    impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.86 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
+    jetFanMat.uniforms.uTime.value = sqWavePhase * 0.08;
+    impactMistMat.uniforms.uTime.value = sqWavePhase * 0.08;
     if (rinseActive) {
-      impactMist.scale.set(0.96 + 0.08 * Math.sin(sqWavePhase * 1.9), 1.0, 0.9 + 0.2 * Math.cos(sqWavePhase * 2.7));
+      impactMist.scale.set(0.95 + 0.09 * Math.sin(sqWavePhase * 1.9), 1.0, 0.90 + 0.22 * Math.cos(sqWavePhase * 2.7));
     }
     const dryerActive = toolKey === 'dryer' && pressing;
     if (dryerActive) {

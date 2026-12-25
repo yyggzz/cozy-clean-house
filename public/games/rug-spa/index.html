@@ -1387,10 +1387,11 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=5';
-    import { createWashTools3D } from './wash-tools-3d.js?v=6';
+    } from './wash-sim-engine.js?v=6';
+    import { createWashTools3D } from './wash-tools-3d.js?v=7';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
+    import { createWaterSheet } from './water-3d-engine.js?v=1';
     import { createAsmrAudioEngine } from './asmr-audio.js?v=2';
 
     // =========================================================
@@ -3167,6 +3168,7 @@
     let activeWashSurface = null;
     let activeDebrisField = null;
     let activeFoamBlanket = null;
+    let activeWaterSheet = null;
     let uvInspectEnabled = false;
     let uvInspectSmooth = 0.0;
     let activeAlphaSampler = null;
@@ -3591,7 +3593,21 @@
       activeRugMesh = rugMesh;
       rugRoot.add(rugMesh);
 
-      // Dedicated Continuous 3D Volumetric Soap-Foam Blanket (real macro bubble PBR + plowed snowdrifts + curved comb grooves!)
+      // Dedicated 3D Flowing Liquid Water Sheet, Ripples, Caustics & Floor Spillover Puddles (Topic 2!)
+      activeWaterSheet = createWaterSheet(THREE, {
+        widthWorld: topW,
+        depthWorld: topD,
+        washSurface,
+        alphaTex: assets.alpha || dummyWhiteTex,
+        isShaped: Boolean(rug.isShaped),
+        aspect: topW / topD,
+        cornerRadius: rug.cornerRadius,
+        pileBaseY: 0.002 + rug.thickness * reliefMult * 0.87,
+        sharedUniforms
+      });
+      rugRoot.add(activeWaterSheet.mesh);
+
+      // Dedicated Continuous 3D Volumetric Soap-Foam Blanket (floats cleanly ON TOP of the flowing water sheet!)
       activeFoamBlanket = createFoamBlanket(THREE, {
         widthWorld: topW,
         depthWorld: topD,
@@ -5050,6 +5066,9 @@
       sharedUniforms.uReliefMult.value = reliefMult;
       if (activeDebrisField) {
         activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
+      }
+      if (activeWaterSheet) {
+        activeWaterSheet.setPileBaseY(0.002 + activeRugThickness * reliefMult * 0.87);
       }
       if (activeFoamBlanket) {
         activeFoamBlanket.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.88);
