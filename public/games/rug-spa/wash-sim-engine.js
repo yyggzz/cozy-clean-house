@@ -515,6 +515,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     let minX = S - 1, minY = S - 1, maxX = 0, maxY = 0;
     let dirtyAccum = 0;
     let pushedAccum = 0;
+    let wetFoamAccum = 0;
     let hitCells = 0;
     let dryScrubHits = 0;
     let touchedWash = false;
@@ -542,6 +543,28 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       if (x1 > maxX) maxX = x1;
       if (y0 < minY) minY = y0;
       if (y1 > maxY) maxY = y1;
+
+      // Sample surface foam under vacuum nozzle so rolling over thick foam can push subtle side-flank beads
+      let vacFoamLocal = 0;
+      if (toolKey === 'vacuum') {
+        let sumF = 0, nSamp = 0;
+        for (let py = y0; py <= y1; py += 2) {
+          const pvC = py / (S - 1);
+          const dzW = -(pvC - cvC) * extD;
+          const rowBase = py * S;
+          for (let px = x0; px <= x1; px += 2) {
+            const puC = px / (S - 1);
+            const dxW = (puC - cuC) * extW;
+            const la = (dxW * perpX + dzW * perpZ) / rAcross;
+            const lb = (dxW * dirX + dzW * dirZ) / rAlong;
+            if (la * la + lb * lb < 1.0) {
+              sumF += fFoam[rowBase + px];
+              nSamp++;
+            }
+          }
+        }
+        if (nSamp > 0) vacFoamLocal = sumF / nSamp;
+      }
 
       // For rotary scrubber: sample soap/water currently under the spinning bristles so the brush
       // physically picks up detergent & spreads it freely outward (and right over the rug edge onto the floor!)
@@ -595,6 +618,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           // Physical outer rim:
           // - Foam cannon: water wicks slightly beyond + wispy translucent edge suds
           // - Rotary brush: PLOWS displaced thick foam outward into a plump billowing 3D foam wall (spilling freely onto floor!)
+          // - Vacuum nozzle: rubber side skirts gently push a subtle bead of displaced foam along left/right edges of the suction lane
           if (r2 >= 1.0) {
             if (toolKey === 'foam' && r2 < 1.92) {
               const haloF = 1.0 - (r2 - 1.0) / 0.92;
@@ -619,6 +643,14 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               fGrooveStr[idx] *= (1.0 - rimRate * 0.55);
               touchedWash = true;
               touchedGroove = true;
+            } else if (toolKey === 'vacuum' && r2 < 1.56 && vacFoamLocal > 0.16 && Math.abs(nxA) > 0.52) {
+              const edgeT = (r2 - 1.0) / 0.56;
+              const edgeBell = Math.sin(edgeT * Math.PI);
+              const flankMask = clamp01((Math.abs(nxA) - 0.52) / 0.48);
+              const edgeRate = edgeBell * edgeBell * flankMask * Math.min(1.0, subDt * 9.0 + 0.14);
+              const sideNoise = 0.80 + 0.30 * fbm2(pu * 11.5, pv * 11.5, 6.1);
+              fFoam[idx] = clamp01(fFoam[idx] + edgeRate * vacFoamLocal * 0.30 * sideNoise);
+              touchedWash = true;
             }
             continue;
           }
@@ -639,6 +671,29 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             if (fMud[idx] > 0.05 && fWet[idx] < 0.25) {
               fMud[idx] = clamp01(fMud[idx] - vacRate * 0.04);
               touchedWash = true;
+            }
+            // Realistic domestic cordless vacuum vs. wet foam (Option A):
+            // Sucks away a large portion of surface fluffy foam (carving a clear thinned suction lane)
+            // down to a damp residual froth film, while leaving deep moisture/soap for rinse + squeegee!
+            const oldFoam = fFoam[idx];
+            if (oldFoam > 0.08) {
+              const foamResidualFloor = 0.14 + 0.08 * fbm2(pu * 13.0, pv * 13.0, 4.1);
+              if (oldFoam > foamResidualFloor) {
+                const excessFoam = oldFoam - foamResidualFloor;
+                const suckedFoam = excessFoam * vacRate * 1.18;
+                fFoam[idx] = clamp01(oldFoam - suckedFoam);
+                wetFoamAccum += suckedFoam;
+                dirtyAccum += suckedFoam * 0.45;
+                touchedWash = true;
+              }
+              if (fGrooveStr[idx] > 0.01) {
+                fGrooveStr[idx] *= (1.0 - vacRate * 0.85);
+                touchedGroove = true;
+              }
+              if (fWet[idx] > 0.28) {
+                fWet[idx] = clamp01(fWet[idx] - (fWet[idx] - 0.28) * vacRate * 0.24);
+                touchedWash = true;
+              }
             }
           } else if (toolKey === 'foam') {
             touchedWash = true;
@@ -842,6 +897,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     return {
       pushedAmount: pushedAccum / Math.max(1, hitCells),
       dirtyLoad: dirtyAccum / Math.max(1, hitCells),
+      wetFoamLoad: wetFoamAccum / Math.max(1, hitCells),
       contact: hitCells > 0,
       needsFoam: toolKey === 'scrub' && hitCells > 0 && dryScrubHits > hitCells * 0.70
     };

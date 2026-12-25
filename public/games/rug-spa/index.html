@@ -1387,11 +1387,11 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=4';
+    } from './wash-sim-engine.js?v=5';
     import { createWashTools3D } from './wash-tools-3d.js?v=6';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
-    import { createAsmrAudioEngine } from './asmr-audio.js';
+    import { createAsmrAudioEngine } from './asmr-audio.js?v=2';
 
     // =========================================================
     // 1. DATA-DRIVEN MATERIAL PRESETS & RUG CATALOG
@@ -4180,6 +4180,10 @@
                   } else if (res.needsFoam) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
+                  } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
+                    const hintEl = document.getElementById('brushHintPill');
+                    if (hintEl) hintEl.textContent = '🧹 吸尘器吸走了表层浮沫与碎屑；残留湿泡与深层污渍请用 💦 冲水 或 🪒 刮水 彻底清理哦';
+                    washTools3D.spawnParticles('foam', hit.x, pileY, hit.z, -dirX, -dirZ, 1);
                   } else {
                     washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
                   }
@@ -4187,6 +4191,7 @@
                     toolKey: activeTool,
                     speed,
                     intensity: Math.max(res.pushedAmount * 4.5, res.dirtyLoad),
+                    wetLoad: Math.min(1.0, (res.wetFoamLoad || 0) * 4.2),
                     panX
                   });
                 } else {
@@ -5148,6 +5153,7 @@
           toolKey: activeTool,
           speed: 1.2,
           intensity: res.dirtyLoad,
+          wetLoad: Math.min(1.0, (res.wetFoamLoad || 0) * 4.2),
           panX
         });
       }

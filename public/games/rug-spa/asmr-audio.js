@@ -193,7 +193,7 @@ export function createAsmrAudioEngine() {
    * Step 3: Drive continuous wash-spa ASMR (foam hiss, wet rotary scrub, squeegee glush,
    * high-pressure fan rinse, or cozy warm blow-dryer whoosh!).
    */
-  function updateWashTool({ toolKey = 'foam', speed = 0, intensity = 0.5, panX = 0 }) {
+  function updateWashTool({ toolKey = 'foam', speed = 0, intensity = 0.5, panX = 0, wetLoad = 0 }) {
     if (!enabled || !ensureContext()) return;
     const now = ctx.currentTime;
     lastMoveTime = performance.now();
@@ -202,15 +202,17 @@ export function createAsmrAudioEngine() {
     const vNorm = Math.min(1.0, Math.pow(Math.max(0, speed) / 5.0, 0.65));
 
     if (toolKey === 'vacuum') {
-      // Authentic dry cordless vacuum: smooth turbine hum + crisp steady dry airflow (ZERO watery bandpass!)
-      mainBandpass.frequency.setTargetAtTime(1680 + vNorm * 320, now, 0.04);
-      mainBandpass.Q.setTargetAtTime(0.42, now, 0.05);
-      bodyLowpass.frequency.setTargetAtTime(260 + vNorm * 55, now, 0.04);
-      mainGain.gain.setTargetAtTime(0.11 + vNorm * 0.04, now, 0.04);
-      bodyGain.gain.setTargetAtTime(0.18, now, 0.04);
-      motorOsc.frequency.setTargetAtTime(184 + vNorm * 14, now, 0.04);
-      motorGain.gain.setTargetAtTime(0.048, now, 0.04);
-      tickDepth.gain.setTargetAtTime(0.0, now, 0.04);
+      // Authentic dry cordless vacuum: crisp dry airflow when dry; subtly muffled damp suction when pulling wet foam!
+      const w = Math.max(0, Math.min(1, wetLoad));
+      mainBandpass.frequency.setTargetAtTime(1680 + vNorm * 320 - w * 680, now, 0.04);
+      mainBandpass.Q.setTargetAtTime(0.42 + w * 0.58, now, 0.05);
+      bodyLowpass.frequency.setTargetAtTime(260 + vNorm * 55 + w * 85, now, 0.04);
+      mainGain.gain.setTargetAtTime(0.11 + vNorm * 0.04 + w * 0.04, now, 0.04);
+      bodyGain.gain.setTargetAtTime(0.18 + w * 0.06, now, 0.04);
+      motorOsc.frequency.setTargetAtTime(184 + vNorm * 14 - w * 26, now, 0.04);
+      motorGain.gain.setTargetAtTime(0.048 + w * 0.014, now, 0.04);
+      tickOsc.frequency.setTargetAtTime(26 + vNorm * 12, now, 0.04);
+      tickDepth.gain.setTargetAtTime(w * 0.032, now, 0.04);
     } else if (toolKey === 'foam') {
       // Pressurized bubbly soap spray hiss + delicate fizzy crackle
       mainBandpass.frequency.setTargetAtTime(2550 + vNorm * 620, now, 0.03);
