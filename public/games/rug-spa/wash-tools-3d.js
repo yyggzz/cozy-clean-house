@@ -642,19 +642,19 @@ export function createWashTools3D(THREE, scene) {
     opacity: 0.72,
     depthWrite: false
   });
-  const foamShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), foamShadowMat);
+  const foamShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.95), foamShadowMat);
   foamShadowPlane.rotation.x = -Math.PI / 2;
-  foamShadowPlane.position.set(0, 0.010, -1.24);
+  foamShadowPlane.position.set(0, 0.010, -1.92);
   foamGroup.add(foamShadowPlane);
 
-  // Ergonomic Handheld Aiming Rig: bottle sits cleanly above carpet, duckbill nozzle aims directly at (0, 0.02, 0)!
+  // Larger, heroic Handheld Aiming Rig: bottle sits cleanly above foam, duckbill nozzle aims dead-center at (0, 0.02, 0)!
   const FOAM_RIG_BASE_Y = 0.36;
-  const FOAM_RIG_BASE_Z = -1.726;
-  const FOAM_RIG_PITCH = 0.78; // ~44.7 deg comfortable downward spray tilt
+  const FOAM_RIG_BASE_Z = -2.410;
+  const FOAM_RIG_PITCH = 0.66; // ~37.8 deg sleek ergonomic downward spray angle
   const foamHeroRig = new THREE.Group();
   foamHeroRig.position.set(0, FOAM_RIG_BASE_Y, FOAM_RIG_BASE_Z);
   foamHeroRig.rotation.x = FOAM_RIG_PITCH;
-  foamHeroRig.scale.setScalar(0.82);
+  foamHeroRig.scale.setScalar(1.02);
   foamGroup.add(foamHeroRig);
 
   // Lightweight fallback while foam_cannon.glb downloads (<60ms)
@@ -670,6 +670,7 @@ export function createWashTools3D(THREE, scene) {
 
   let foamTriggerNode = null;
   let foamPlungerNode = null;
+  let foamPlungerBaseZ = -1.34;
   let foamTriggerPull = 0;
   let foamPlungerPrime = 0;
 
@@ -680,7 +681,10 @@ export function createWashTools3D(THREE, scene) {
       model.name = 'foamCannonGlbModel';
       model.traverse(obj => {
         if (obj.name === 'FoamTrigger') foamTriggerNode = obj;
-        if (obj.name === 'FoamPlunger') foamPlungerNode = obj;
+        if (obj.name === 'FoamPlunger') {
+          foamPlungerNode = obj;
+          foamPlungerBaseZ = obj.position.z;
+        }
         if (obj.isMesh) {
           const mName = obj.material ? obj.material.name : '';
           const upgraded = upgradedVacMats[mName];
@@ -700,27 +704,27 @@ export function createWashTools3D(THREE, scene) {
     }
   );
 
-  // Animated Wide-Fan Pressurized Aerated Foam Curtain emerging right from the duckbill orifice!
+  // High-Flow Animated Wide-Fan Pressurized Snow-Foam Curtain emerging right from the duckbill brass orifice!
   const foamJetCvs = document.createElement('canvas');
   foamJetCvs.width = 128;
   foamJetCvs.height = 256;
   const fjCtx = foamJetCvs.getContext('2d');
   fjCtx.clearRect(0, 0, 128, 256);
-  // Soft luminous snow-foam core curtain + dynamic aerated white streaks
+  // Dense luminous snow-foam core curtain + rich high-flow aerated white foam plumes
   const fjGrad = fjCtx.createLinearGradient(0, 0, 0, 256);
   fjGrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-  fjGrad.addColorStop(0.10, 'rgba(255,255,255,0.92)');
-  fjGrad.addColorStop(0.70, 'rgba(248,252,255,0.72)');
-  fjGrad.addColorStop(1.0, 'rgba(245,250,255,0.0)');
+  fjGrad.addColorStop(0.08, 'rgba(255,255,255,0.96)');
+  fjGrad.addColorStop(0.76, 'rgba(250,253,255,0.88)');
+  fjGrad.addColorStop(1.0, 'rgba(246,251,255,0.0)');
   fjCtx.fillStyle = fjGrad;
-  fjCtx.fillRect(10, 0, 108, 256);
-  // Crisp streaming frothy aerated streaks shooting down the fan
-  for (let i = 0; i < 42; i++) {
-    const sx = 14 + Math.random() * 100;
+  fjCtx.fillRect(6, 0, 116, 256);
+  // Crisp streaming frothy snow-foam ribbons & droplets shooting down the wide fan!
+  for (let i = 0; i < 64; i++) {
+    const sx = 8 + Math.random() * 112;
     const sy = Math.random() * 256;
-    const len = 34 + Math.random() * 68;
-    const w = 1.6 + Math.random() * 3.4;
-    fjCtx.fillStyle = `rgba(255,255,255,${0.28 + Math.random() * 0.55})`;
+    const len = 36 + Math.random() * 76;
+    const w = 2.4 + Math.random() * 5.2;
+    fjCtx.fillStyle = `rgba(255,255,255,${0.42 + Math.random() * 0.55})`;
     fjCtx.fillRect(sx, sy, w, len);
   }
   const foamFanTex = new THREE.CanvasTexture(foamJetCvs);
@@ -736,9 +740,9 @@ export function createWashTools3D(THREE, scene) {
     side: THREE.DoubleSide
   });
 
-  // Tapered wide-fan jet ribbon connecting duckbill orifice (0, 0.694, -0.682) directly to carpet (0, 0.02, 0)!
+  // 3-layer volumetric wide-fan jet curtain connecting duckbill orifice (0, 0.952, -1.201) straight to carpet (0, 0.02, 0)!
   const foamJetGroup = new THREE.Group();
-  const fanLen = 0.96;
+  const fanLen = 1.52;
   const makeFanRibbon = (topW, botW) => {
     const g = new THREE.PlaneGeometry(1, fanLen, 1, 1);
     const pos = g.attributes.position;
@@ -750,24 +754,24 @@ export function createWashTools3D(THREE, scene) {
     pos.needsUpdate = true;
     return g;
   };
-  const fanSheetMain = new THREE.Mesh(makeFanRibbon(0.20, 0.96), foamConeMat);
-  const fanSheetCross = new THREE.Mesh(makeFanRibbon(0.11, 0.42), foamConeMat);
-  fanSheetCross.rotation.y = Math.PI / 2;
-  foamJetGroup.add(fanSheetMain, fanSheetCross);
-  // Midpoint between nozzle tip (0, 0.694, -0.682) and carpet hit (0, 0.02, 0)
-  foamJetGroup.position.set(0, 0.357, -0.341);
-  // Tilt ribbon axis (-Y along plane) to point along (0, -0.703, +0.711)
+  const fanSheetMain = new THREE.Mesh(makeFanRibbon(0.34, 1.75), foamConeMat);
+  const fanSheetDiagA = new THREE.Mesh(makeFanRibbon(0.24, 1.25), foamConeMat);
+  fanSheetDiagA.rotation.y = Math.PI / 3;
+  const fanSheetDiagB = new THREE.Mesh(makeFanRibbon(0.24, 1.25), foamConeMat);
+  fanSheetDiagB.rotation.y = -Math.PI / 3;
+  foamJetGroup.add(fanSheetMain, fanSheetDiagA, fanSheetDiagB);
+  foamJetGroup.position.set(0, 0.486, -0.600);
   foamJetGroup.rotation.x = -(Math.PI / 2 - FOAM_RIG_PITCH);
   foamGroup.add(foamJetGroup);
 
-  // Soft aerated splash ring right where the pressurized foam curtain hits the rug!
+  // Abundant aerated impact splash cloud right where the high-flow foam fan blasts onto the rug!
   const foamSplashCvs = document.createElement('canvas');
   foamSplashCvs.width = 128;
   foamSplashCvs.height = 128;
   const fspCtx = foamSplashCvs.getContext('2d');
-  const fspGrad = fspCtx.createRadialGradient(64, 64, 8, 64, 64, 60);
-  fspGrad.addColorStop(0.0, 'rgba(255,255,255,0.68)');
-  fspGrad.addColorStop(0.55, 'rgba(250,253,255,0.34)');
+  const fspGrad = fspCtx.createRadialGradient(64, 64, 10, 64, 64, 60);
+  fspGrad.addColorStop(0.0, 'rgba(255,255,255,0.85)');
+  fspGrad.addColorStop(0.55, 'rgba(250,253,255,0.48)');
   fspGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
   fspCtx.fillStyle = fspGrad;
   fspCtx.fillRect(0, 0, 128, 128);
@@ -777,7 +781,7 @@ export function createWashTools3D(THREE, scene) {
     opacity: 0.0,
     depthWrite: false
   });
-  const foamSplashMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.72), foamSplashMat);
+  const foamSplashMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.90, 1.15), foamSplashMat);
   foamSplashMesh.rotation.x = -Math.PI / 2;
   foamSplashMesh.position.set(0, 0.024, 0.0);
   foamGroup.add(foamSplashMesh);
@@ -1603,24 +1607,27 @@ export function createWashTools3D(THREE, scene) {
     if (foamPlungerPrime > 0.001) {
       foamPlungerPrime = Math.max(0, foamPlungerPrime - dt * 2.6);
       if (foamPlungerNode) {
-        foamPlungerNode.position.y = 1.34 - Math.sin(foamPlungerPrime * Math.PI) * 0.085;
+        // Inside FoamCannonRoot (+90X), local -Z is UP; adding +Z smoothly presses the plunger DOWN into the neck!
+        foamPlungerNode.position.z = foamPlungerBaseZ + Math.sin(foamPlungerPrime * Math.PI) * 0.095;
       }
+    } else if (foamPlungerNode) {
+      foamPlungerNode.position.z = foamPlungerBaseZ;
     }
     if (toolKey === 'foam') {
-      const recoilY = foamActive ? Math.sin(sqWavePhase * 2.6) * 0.006 - 0.025 : 0.0;
-      const recoilPitch = foamActive ? 0.045 + Math.cos(sqWavePhase * 2.2) * 0.008 : 0.0;
+      const recoilY = foamActive ? Math.sin(sqWavePhase * 2.6) * 0.007 - 0.025 : 0.0;
+      const recoilPitch = foamActive ? 0.042 + Math.cos(sqWavePhase * 2.2) * 0.008 : 0.0;
       foamHeroRig.position.y += (FOAM_RIG_BASE_Y + recoilY - foamHeroRig.position.y) * Math.min(1, dt * 16);
       foamHeroRig.rotation.x += (FOAM_RIG_PITCH + recoilPitch - foamHeroRig.rotation.x) * Math.min(1, dt * 14);
       foamShadowMat.opacity += ((foamActive ? 0.84 : 0.68) - foamShadowMat.opacity) * Math.min(1, dt * 12);
       if (foamActive) {
-        foamFanTex.offset.y -= dt * 7.2;
-        const sPulse = 0.94 + 0.12 * Math.sin(sqWavePhase * 2.1);
-        foamSplashMesh.scale.set(sPulse, 0.92 + 0.12 * Math.cos(sqWavePhase * 2.5), 1);
+        foamFanTex.offset.y -= dt * 8.4;
+        const sPulse = 0.94 + 0.14 * Math.sin(sqWavePhase * 2.2);
+        foamSplashMesh.scale.set(sPulse, 0.92 + 0.14 * Math.cos(sqWavePhase * 2.6), 1);
       }
     }
-    const foamFanTarget = foamActive ? (0.74 + 0.10 * Math.sin(sqWavePhase * 2.8)) : 0.0;
+    const foamFanTarget = foamActive ? (0.88 + 0.10 * Math.sin(sqWavePhase * 2.8)) : 0.0;
     foamConeMat.opacity += (foamFanTarget - foamConeMat.opacity) * Math.min(1, dt * 18);
-    foamSplashMat.opacity += ((foamActive ? 0.62 : 0.0) - foamSplashMat.opacity) * Math.min(1, dt * 16);
+    foamSplashMat.opacity += ((foamActive ? 0.78 : 0.0) - foamSplashMat.opacity) * Math.min(1, dt * 16);
 
     const rinseActive = toolKey === 'rinse' && pressing;
     const jetShimmer = rinseActive ? (0.82 + 0.14 * Math.sin(sqWavePhase * 2.4)) : 0;

@@ -33,8 +33,8 @@ export const WASH_TOOLS = {
   foam: {
     id: 'foam',
     label: '🫧 泡沫',
-    radiusWorld: 0.44,
-    acrossScale: 1.0,
+    radiusWorld: 0.56,
+    acrossScale: 1.08,
     alongScale: 1.0,
     hint: '🫧 喷淋绵密泡沫：软化干裂泥壳、乳化咖啡渍与油垢（未吸的干灰遇水会变泥浆哦）'
   },
@@ -643,13 +643,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           } else if (toolKey === 'foam') {
             touchedWash = true;
             touchedGroove = true;
-            const rate = falloff * Math.min(1.0, subDt * 9.2 + 0.14);
+            const rate = falloff * Math.min(1.0, subDt * 15.0 + 0.24);
             const prevFoam = fFoam[idx];
-            // Rich, lush, thick billowy cloud-foam right from the foam cannon (organic puffy edge, NEVER thin grey mist!)
-            const puffNoise = 0.84 + 0.24 * fbm2(pu * 10.5, pv * 10.5, 1.9);
-            const sprayTarget = clamp01(0.84 * puffNoise);
+            // High-flow lush billowy snow-foam cannon output
+            const puffNoise = 0.86 + 0.22 * fbm2(pu * 10.5, pv * 10.5, 1.9);
+            const sprayTarget = clamp01(0.94 * puffNoise);
             if (prevFoam < sprayTarget) {
-              fFoam[idx] = clamp01(prevFoam + (sprayTarget - prevFoam) * rate * 1.05);
+              fFoam[idx] = clamp01(prevFoam + (sprayTarget - prevFoam) * rate * 1.18);
             }
             // Fresh thick sprayed foam gently blankets over any old brush grooves
             fGrooveStr[idx] *= (1.0 - rate * 0.65);
