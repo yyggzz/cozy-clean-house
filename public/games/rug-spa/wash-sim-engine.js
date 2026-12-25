@@ -678,30 +678,31 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                 touchedDirt = true;
               }
 
-              // Center of rotary brush carves creamy swirled latte paste (~0.52..0.70), while pushing excess
-              // foam outward onto the outer rim snowdrift wall (creating the exact sculpted bowl + thick wall look!)
+              // Center of rotary brush whips creamy frothy lather (~0.42..0.64), while plowing excess thick
+              // snowy foam outward onto the rim bank — soft irregular organic turbulence, ZERO rigid bullseyes!
               const rDist = Math.sqrt(r2);
-              const bowlFactor = rDist < 0.72 ? (0.50 + rDist * 0.24) : (0.76 + (rDist - 0.72) * 0.85);
-              const latherTarget = clamp01(bowlFactor * (0.48 + moisture * 0.52));
+              const organicEdge = 0.85 + 0.25 * fbm2(pu * 13.0, pv * 13.0, 4.1);
+              const bowlFactor = rDist < 0.72 ? (0.44 + rDist * 0.26) : (0.70 + (rDist - 0.72) * 0.90);
+              const latherTarget = clamp01(bowlFactor * (0.48 + moisture * 0.52) * organicEdge);
               const latherStep = rate * 0.85 * moisture;
               fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.24);
 
-              // Stamp REAL curved parallel silky bristle-comb ridges perpendicular to travel direction (frame_06!)
-              if (distWorld > 0.003) {
-                const combFreq = 64.0 / Math.max(0.5, sizeMult);
-                const wobble = fbm2(pu * 14.0, pv * 14.0, 5.1) * 0.85;
-                const ridgeVal = 0.5 + 0.5 * Math.sin(localAcross * combFreq + wobble);
-                const gBlend = Math.min(1.0, falloff * 1.15);
-                fGrooveRidge[idx] = fGrooveRidge[idx] * (1.0 - gBlend) + ridgeVal * gBlend;
-                fGrooveStr[idx] = clamp01(Math.max(fGrooveStr[idx], falloff * 1.15));
+              // Soft organic fluid-swirl streaking ONLY when actively dragging (ZERO concentric bullseye rings!)
+              if (distWorld > 0.006) {
+                const nA = fbm2(localAcross * 18.0 + cu * 19.0, localAlong * 3.5 + cv * 19.0, 2.7);
+                const nB = fbm2(localAcross * 32.0 - cu * 11.0, localAlong * 5.0 + cv * 13.0, 6.3);
+                const organicStreak = clamp01(0.5 + nA * 0.34 + nB * 0.22);
+                const gBlend = Math.min(1.0, falloff * 0.55);
+                fGrooveRidge[idx] = fGrooveRidge[idx] * (1.0 - gBlend) + organicStreak * gBlend;
+                fGrooveStr[idx] = clamp01(fGrooveStr[idx] * (1.0 - gBlend * 0.3) + falloff * 0.75 * gBlend);
                 fGrooveDx[idx] = fGrooveDx[idx] * (1.0 - gBlend) + dirX * gBlend;
                 fGrooveDz[idx] = fGrooveDz[idx] * (1.0 - gBlend) + dirZ * gBlend;
               } else {
-                // Stationary rotary spin carves concentric circular swirl grooves!
-                const swirlVal = 0.5 + 0.5 * Math.sin(rDist * 36.0);
-                const gBlend = Math.min(1.0, falloff * 0.85);
-                fGrooveRidge[idx] = fGrooveRidge[idx] * (1.0 - gBlend) + swirlVal * gBlend;
-                fGrooveStr[idx] = clamp01(Math.max(fGrooveStr[idx], falloff * 1.0));
+                // Stationary spin softly whips & smooths bubbles instead of stamping bullseye targets!
+                const softWhip = clamp01(0.5 + fbm2(pu * 24.0, pv * 24.0, 8.2) * 0.35);
+                const gBlend = Math.min(1.0, falloff * 0.25);
+                fGrooveRidge[idx] = fGrooveRidge[idx] * (1.0 - gBlend) + softWhip * gBlend;
+                fGrooveStr[idx] *= (1.0 - falloff * 0.25);
               }
 
               // Blend local slurry with carried bristle slurry + 4-neighbors so creamy mocha mud-foam swirls smoothly!
