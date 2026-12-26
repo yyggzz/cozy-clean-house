@@ -438,6 +438,9 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     ? sharedUniforms.uResolution
     : { value: new THREE.Vector2(1024, 768) };
   const hasRefractUniform = { value: (sharedUniforms && sharedUniforms.uSceneTex) ? 1.0 : 0.0 };
+  const lightDirUniform = sharedUniforms && sharedUniforms.uLightDir
+    ? sharedUniforms.uLightDir
+    : { value: new THREE.Vector3(0.6, 0.72, 0.45).normalize() };
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.26, metalness: 0.86 });
   const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.65, metalness: 0.08 });
@@ -1633,15 +1636,16 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         float env = 1.0 - smoothstep(0.22, 1.0, dist);
         if (env < 0.01) discard;
 
-        // Crisp high-energy outward splash bursts & fine sunlit mist right at impact!
-        float n1 = vNoise(vec2(vUv.x * 20.0, vUv.y * 10.0 - uTime * 14.0));
-        float n2 = vNoise(vec2(vUv.x * 38.0 + 4.3, vUv.y * 18.0 + uTime * 17.5));
-        float spray = smoothstep(0.30, 0.84, n1 * 0.52 + n2 * 0.48);
-        float coreLine = exp(-p.y * p.y * 8.5) * (1.0 - smoothstep(0.66, 1.0, abs(p.x)));
+        // Crisp high-energy aerated impact line & ultra-fine micro-spray sparkle right where the fan strikes the rug
+        float n1 = vNoise(vec2(vUv.x * 38.0, vUv.y * 14.0 - uTime * 18.0));
+        float n2 = vNoise(vec2(vUv.x * 74.0 + 4.3, vUv.y * 26.0 + uTime * 23.0));
+        float spray = smoothstep(0.36, 0.88, n1 * 0.48 + n2 * 0.52);
+        float sparkle = pow(max(0.0, n1 * n2), 2.2) * 1.4;
+        float coreLine = exp(-p.y * p.y * 16.5) * (1.0 - smoothstep(0.72, 1.0, abs(p.x)));
 
-        vec3 col = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.8 + spray * 0.6, 0.0, 1.0));
-        float alpha = (env * spray * 0.62 + coreLine * 0.72) * uOpacity;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+        vec3 col = mix(vec3(0.90, 0.96, 1.0), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.82 + spray * 0.55 + sparkle, 0.0, 1.0));
+        float alpha = (env * spray * 0.34 + coreLine * (0.48 + spray * 0.24) + env * sparkle * 0.28) * uOpacity;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1649,86 +1653,435 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     transparent: true,
     depthWrite: false
   });
-  const impactMistGeo = new THREE.PlaneGeometry(2.34, 0.68);
+  const impactMistGeo = new THREE.PlaneGeometry(2.30, 0.54);
   impactMistGeo.rotateX(-Math.PI / 2);
   const impactMist = new THREE.Mesh(impactMistGeo, impactMistMat);
-  impactMist.position.set(0, 0.020, 0.08);
+  impactMist.position.set(0, 0.018, 0.07);
   impactMist.renderOrder = 4;
   rinseGroup.add(impactMist);
 
-  // 180 Live Animated High-Velocity Sparkling Water Splash Crown Droplets exploding from impact line!
-  const RINSE_SPRAY_COUNT = 180;
-  const rSprayPos = new Float32Array(RINSE_SPRAY_COUNT * 3);
-  const rSpraySize = new Float32Array(RINSE_SPRAY_COUNT);
-  const rSprayAlpha = new Float32Array(RINSE_SPRAY_COUNT);
-  const rSprayMeta = [];
-  for (let i = 0; i < RINSE_SPRAY_COUNT; i++) {
-    const h1 = (Math.sin(i * 127.1 + 3.1) * 43758.5453) % 1;
-    const h2 = (Math.sin(i * 269.5 + 7.7) * 43758.5453) % 1;
-    const h3 = (Math.sin(i * 419.2 + 1.3) * 43758.5453) % 1;
-    const r1 = h1 < 0 ? h1 + 1 : h1;
-    const r2 = h2 < 0 ? h2 + 1 : h2;
-    const r3 = h3 < 0 ? h3 + 1 : h3;
-    const xLine = (r1 - 0.5) * 2.08;
-    const isMist = i % 3 === 0;
-    rSprayMeta.push({
-      t: r2,
-      spd: isMist ? (2.2 + r3 * 1.8) : (3.1 + r3 * 2.6),
-      x0: xLine,
-      vx: xLine * (0.45 + r3 * 0.55) + (r2 - 0.5) * 0.55,
-      vy: isMist ? (0.48 + r3 * 0.55) : (0.72 + r3 * 0.95),
-      vz: 0.35 + r2 * 0.95,
-      baseSize: isMist ? (0.19 + r3 * 0.16) : (0.045 + r3 * 0.045),
-      alphaScale: isMist ? 0.36 : 0.85
-    });
+  // =========================================================
+  // World-Space Photorealistic Optical Water Droplet System (540 Instanced Velocity-Stretched Glass Beads!)
+  // - True 2D screen-velocity teardrop stretching (fast liquid needles -> crisp round beads at arc apex!)
+  // - Optical glass-lens shading: Snell screen-space micro-refraction, dark TIR rim, Fresnel ring,
+  //   sun-aligned diamond specular glint, and opposing internal caustic exit crescent!
+  // - True world-space ballistic inertia, air drag, gravity, and carpet micro-rebound!
+  // =========================================================
+  const MAX_WATER_DROPS = 720;
+  const wDropPos = new Float32Array(MAX_WATER_DROPS * 3);
+  const wDropVel = new Float32Array(MAX_WATER_DROPS * 3);
+  const wDropMeta = new Float32Array(MAX_WATER_DROPS * 4); // [radius, alpha, kind(0=bead,1=mist), seed]
+  const wDropLife = new Float32Array(MAX_WATER_DROPS);
+  const wDropMaxLife = new Float32Array(MAX_WATER_DROPS);
+  const wDropDrag = new Float32Array(MAX_WATER_DROPS);
+  const wDropGrav = new Float32Array(MAX_WATER_DROPS);
+  const wDropFloorY = new Float32Array(MAX_WATER_DROPS);
+  const wDropBounced = new Uint8Array(MAX_WATER_DROPS);
+  const wDropBaseRad = new Float32Array(MAX_WATER_DROPS);
+  const wDropBaseAlpha = new Float32Array(MAX_WATER_DROPS);
+  for (let i = 0; i < MAX_WATER_DROPS; i++) {
+    wDropLife[i] = 1.0;
+    wDropMaxLife[i] = 0.0;
+    wDropPos[i * 3 + 1] = -99.0;
+    wDropMeta[i * 4 + 1] = 0.0;
   }
-  const rSprayGeo = new THREE.BufferGeometry();
-  rSprayGeo.setAttribute('position', new THREE.BufferAttribute(rSprayPos, 3));
-  rSprayGeo.setAttribute('aSize', new THREE.BufferAttribute(rSpraySize, 1));
-  rSprayGeo.setAttribute('aAlpha', new THREE.BufferAttribute(rSprayAlpha, 1));
-  const rSprayMat = new THREE.ShaderMaterial({
+
+  const baseQuad = new THREE.PlaneGeometry(2.0, 2.0);
+  const wDropGeo = new THREE.InstancedBufferGeometry();
+  wDropGeo.index = baseQuad.index;
+  wDropGeo.attributes.position = baseQuad.attributes.position;
+  wDropGeo.instanceCount = MAX_WATER_DROPS;
+
+  const wDropPosAttr = new THREE.InstancedBufferAttribute(wDropPos, 3);
+  const wDropVelAttr = new THREE.InstancedBufferAttribute(wDropVel, 3);
+  const wDropMetaAttr = new THREE.InstancedBufferAttribute(wDropMeta, 4);
+  wDropPosAttr.setUsage(THREE.DynamicDrawUsage);
+  wDropVelAttr.setUsage(THREE.DynamicDrawUsage);
+  wDropMetaAttr.setUsage(THREE.DynamicDrawUsage);
+  wDropGeo.setAttribute('aDropPos', wDropPosAttr);
+  wDropGeo.setAttribute('aDropVel', wDropVelAttr);
+  wDropGeo.setAttribute('aDropMeta', wDropMetaAttr);
+
+  const waterDropletsMat = new THREE.ShaderMaterial({
     uniforms: {
-      uOpacity: { value: 0 },
-      uScale: { value: 0.42 }
+      uSceneTex: refractSceneUniform,
+      uResolution: refractResUniform,
+      uHasRefract: hasRefractUniform,
+      uLightDir: lightDirUniform
     },
     vertexShader: /* glsl */ `
-      attribute float aSize;
-      attribute float aAlpha;
-      uniform float uScale;
+      attribute vec3 aDropPos;
+      attribute vec3 aDropVel;
+      attribute vec4 aDropMeta;
+
+      uniform vec3 uLightDir;
+
+      varying vec2 vLocal;
       varying float vAlpha;
+      varying float vKind;
+      varying float vStretch;
+      varying float vSeed;
+      varying vec2 vAxisY;
+      varying vec2 vLight2D;
+
       void main() {
-        vAlpha = aAlpha;
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = clamp(aSize * uScale * (340.0 / max(0.35, -mvPos.z)), 2.0, 44.0);
+        float rad = aDropMeta.x;
+        float alpha = aDropMeta.y;
+        if (alpha < 0.005 || rad <= 0.0001) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          vLocal = vec2(0.0);
+          vAlpha = 0.0;
+          vKind = 0.0;
+          vStretch = 1.0;
+          vSeed = 0.0;
+          vAxisY = vec2(0.0, 1.0);
+          vLight2D = vec2(-0.5, 0.8);
+          return;
+        }
+
+        vec4 mvCenter = viewMatrix * vec4(aDropPos, 1.0);
+        vec3 velView = mat3(viewMatrix) * aDropVel;
+        vec2 vel2D = velView.xy;
+        float speed2D = length(vel2D);
+        vec2 axisY = speed2D > 0.04 ? (vel2D / speed2D) : vec2(0.0, 1.0);
+        vec2 axisX = vec2(axisY.y, -axisY.x);
+
+        // Enforce a delicate anti-aliased minimum screen size (~2.15px radius) so fine beads gleam crisply at overview zoom
+        float dist = max(0.35, -mvCenter.z);
+        float pxWorld = dist * 0.00150;
+        float effRad = max(rad, pxWorld * (aDropMeta.z > 0.5 ? 2.8 : 2.15));
+
+        // Authentic shutter-speed teardrop motion stretch: fast droplets elongate into slender liquid needles,
+        // then smoothly relax back into tiny jewel-like spherical water beads near their parabolic apex!
+        float stretch = (aDropMeta.z < 0.5)
+          ? (1.0 + clamp(speed2D * 1.15, 0.0, 2.8))
+          : (1.0 + clamp(speed2D * 0.38, 0.0, 1.0));
+        float widthScale = 1.0 / sqrt(mix(1.0, stretch, 0.42));
+
+        vec2 localPos = position.xy;
+        vec2 viewOffset = axisX * (localPos.x * effRad * widthScale) + axisY * (localPos.y * effRad * stretch);
+
+        vec4 mvPos = mvCenter;
+        mvPos.xy += viewOffset;
         gl_Position = projectionMatrix * mvPos;
+
+        vec3 lView = normalize(mat3(viewMatrix) * normalize(uLightDir));
+        vLight2D = normalize(lView.xy + vec2(0.0001, 0.0001));
+        vLocal = localPos;
+        vAlpha = alpha;
+        vKind = aDropMeta.z;
+        vStretch = stretch;
+        vSeed = aDropMeta.w;
+        vAxisY = axisY;
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uOpacity;
+      uniform sampler2D uSceneTex;
+      uniform vec2 uResolution;
+      uniform float uHasRefract;
+
+      varying vec2 vLocal;
       varying float vAlpha;
+      varying float vKind;
+      varying float vStretch;
+      varying float vSeed;
+      varying vec2 vAxisY;
+      varying vec2 vLight2D;
+
       void main() {
-        vec2 p = gl_PointCoord - 0.5;
-        float d = length(p);
-        if (d > 0.5) discard;
-        // Crisp glistening water droplet core with soft sunlit specular halo
-        float core = 1.0 - smoothstep(0.06, 0.50, d);
-        float glint = smoothstep(0.18, 0.0, length(p - vec2(-0.12, -0.12)));
-        vec3 col = mix(vec3(0.84, 0.95, 1.0), vec3(1.0, 1.0, 1.0), clamp(core * 0.65 + glint * 0.8, 0.0, 1.0));
-        float a = core * core * vAlpha * uOpacity;
+        if (vAlpha < 0.005) discard;
+        vec2 p = vLocal;
+
+        if (vKind > 0.5) {
+          // Tier C: Ultra-fine sunlit atomized micro-mist (delicate gossamer glint, never milky smoke)
+          float d = length(p);
+          if (d > 1.0) discard;
+          float soft = pow(1.0 - d, 2.2);
+          float glint = smoothstep(0.45, 0.0, length(p - vec2(-0.18, 0.22)));
+          vec3 mistCol = mix(vec3(0.92, 0.97, 1.0), vec3(1.0, 1.0, 1.0), glint * 0.72);
+          float a = soft * vAlpha * 0.26;
+          if (a < 0.008) discard;
+          gl_FragColor = vec4(mistCol, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
+
+        // Tier A & B: Crisp optical water bead / velocity-stretched teardrop needle!
+        float stretchAmt = clamp((vStretch - 1.0) / 2.2, 0.0, 1.0);
+        // Taper the trailing tail (p.y < 0) so fast-moving water forms aerodynamic liquid teardrops
+        float taper = mix(1.0, mix(0.52, 1.12, smoothstep(-1.0, 0.42, p.y)), stretchAmt * 0.78);
+        vec2 q = vec2(p.x / max(0.30, taper), p.y);
+        float d = length(q);
+        if (d > 1.0) discard;
+
+        // Razor-crisp liquid meniscus edge (zero fuzzy cotton-ball halo!)
+        float bodyMask = 1.0 - smoothstep(0.72, 0.99, d);
+
+        // Convex liquid lens normal in droplet local space
+        float nz = sqrt(max(0.02, 1.0 - d * d));
+        vec3 N = normalize(vec3(q.x, q.y, nz));
+
+        // Rotate studio sun direction into droplet's velocity-aligned screen frame
+        vec2 axisY = normalize(vAxisY);
+        vec2 axisX = vec2(axisY.y, -axisY.x);
+        vec2 lLocal2D = vec2(dot(vLight2D, axisX), dot(vLight2D, axisY));
+        vec3 L = normalize(vec3(lLocal2D * 0.74, 0.67));
+        vec3 V = vec3(0.0, 0.0, 1.0);
+        vec3 H = normalize(L + V);
+
+        // Physical clear-water sphere optics (IOR 1.333):
+        // 1. Crisp sky Fresnel rim reflection (catches studio skylight around grazing meniscus)
+        float fresnel = pow(1.0 - max(0.0, N.z), 2.2);
+        // 2. Brilliant diamond sun specular glint on upper sun-facing dome
+        float spec = pow(max(0.0, dot(N, H)), 26.0) * 2.85 + pow(max(0.0, dot(N, H)), 8.0) * 0.55;
+        // 3. Opposing internal caustic lens exit crescent (light refracted through bead focuses at opposite rim!)
+        vec3 Lopp = normalize(vec3(-lLocal2D * 0.65, 0.76));
+        float causticExit = pow(max(0.0, dot(N, Lopp)), 7.5) * 0.85;
+        // 4. Crisp dark total-internal-reflection meniscus rim (makes clear droplets pop cleanly over bright wool/oak!)
+        float darkRim = smoothstep(0.42, 0.92, d) * (0.48 + 0.52 * max(0.0, -dot(q, lLocal2D)));
+
+        // Live screen-space convex micro-lens refraction through each droplet
+        vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+        vec2 refrOffset = (axisX * q.x + axisY * q.y) * (0.0065 + 0.0040 * (1.0 - stretchAmt));
+        vec3 bgCol = texture2D(uSceneTex, clamp(screenUv - refrOffset, vec2(0.002), vec2(0.998))).rgb;
+
+        // Crisp dark-aqua TIR contrast rim + bright caustic exit + brilliant silver-white sunlit Fresnel/glint
+        vec3 refrTint = bgCol * mix(0.96, 0.42, darkRim * 0.88) + vec3(0.24, 0.34, 0.42) * causticExit;
+        vec3 skyReflect = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.99, 0.96), 0.55 + 0.25 * sin(vSeed * 19.3));
+        vec3 refrGlass = mix(refrTint, skyReflect, clamp(fresnel * 0.82 + 0.14, 0.0, 0.92));
+        refrGlass += vec3(1.0, 0.99, 0.96) * (spec + causticExit * 0.52);
+
+        vec3 fallbackGlass = mix(vec3(0.76, 0.89, 0.98), vec3(1.0, 1.0, 1.0), clamp(fresnel * 0.88 + spec + causticExit * 0.6, 0.0, 1.0));
+        vec3 col = mix(fallbackGlass, refrGlass, uHasRefract);
+
+        // Crystal-clear readable liquid: transparent center with unmistakable dark meniscus, caustic & diamond glint!
+        float glassVis = clamp(0.42 + fresnel * 0.85 + darkRim * 0.68 + spec * 0.92 + causticExit * 0.62, 0.0, 0.98);
+        float stretchFade = mix(1.0, 0.86, stretchAmt * 0.35);
+        float a = bodyMask * glassVis * stretchFade * vAlpha;
         if (a < 0.01) discard;
+
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
     transparent: true,
+    depthTest: true,
     depthWrite: false
   });
-  const rinseSprayMesh = new THREE.Points(rSprayGeo, rSprayMat);
-  rinseSprayMesh.frustumCulled = false;
-  rinseSprayMesh.renderOrder = 5;
-  rinseGroup.add(rinseSprayMesh);
-  let rinseSprayFade = 0;
+  const waterDropletsMesh = new THREE.Mesh(wDropGeo, waterDropletsMat);
+  waterDropletsMesh.frustumCulled = false;
+  waterDropletsMesh.renderOrder = 6;
+  waterDropletsMesh.visible = false;
+  scene.add(waterDropletsMesh);
+
+  let wDropCursor = 0;
+  let wDropAliveAny = false;
+  let rinseDropEmitAcc = 0;
+  let hasPrevRinsePos = false;
+  const prevRinseWorldPos = new THREE.Vector3();
+  const tmpDropOrigin = new THREE.Vector3();
+  const tmpDropVelLocal = new THREE.Vector3();
+  const tmpDropDirMat = new THREE.Matrix3();
+
+  function emitWaterDroplet(x, y, z, vx, vy, vz, radius, maxLife, kind = 0, drag = 1.6, gravity = 4.4, floorY = 0.016, alphaScale = 0.95) {
+    const i = wDropCursor;
+    wDropCursor = (wDropCursor + 1) % MAX_WATER_DROPS;
+    wDropPos[i * 3] = x;
+    wDropPos[i * 3 + 1] = y;
+    wDropPos[i * 3 + 2] = z;
+    wDropVel[i * 3] = vx;
+    wDropVel[i * 3 + 1] = vy;
+    wDropVel[i * 3 + 2] = vz;
+    wDropBaseRad[i] = radius;
+    wDropBaseAlpha[i] = alphaScale;
+    wDropMeta[i * 4] = radius;
+    wDropMeta[i * 4 + 1] = 0.0;
+    wDropMeta[i * 4 + 2] = kind;
+    wDropMeta[i * 4 + 3] = Math.random();
+    wDropLife[i] = 0.0;
+    wDropMaxLife[i] = maxLife;
+    wDropDrag[i] = drag;
+    wDropGrav[i] = gravity;
+    wDropFloorY[i] = floorY;
+    wDropBounced[i] = 0;
+    wDropAliveAny = true;
+    waterDropletsMesh.visible = true;
+  }
+
+  function emitRinseImpactSpray(dt) {
+    root.updateMatrixWorld(true);
+    const curWPos = root.position;
+    let sweepVx = 0;
+    let sweepVz = 0;
+    if (hasPrevRinsePos && dt > 0.0005) {
+      sweepVx = Math.max(-2.6, Math.min(2.6, (curWPos.x - prevRinseWorldPos.x) / dt));
+      sweepVz = Math.max(-2.6, Math.min(2.6, (curWPos.z - prevRinseWorldPos.z) / dt));
+    }
+    prevRinseWorldPos.copy(curWPos);
+    hasPrevRinsePos = true;
+
+    const scale = Math.max(0.18, root.scale.x || 0.42);
+    tmpDropDirMat.setFromMatrix4(rinseGroup.matrixWorld);
+    // Normalize rotation columns by removing uniform root scale so velocities are in true m/s
+    const invS = 1.0 / scale;
+    const floorY = Math.max(0.012, curWPos.y - 0.028);
+
+    rinseDropEmitAcc += Math.min(0.05, dt) * 980.0;
+    const count = Math.min(42, Math.floor(rinseDropEmitAcc));
+    rinseDropEmitAcc -= count;
+
+    for (let k = 0; k < count; k++) {
+      const rRoll = Math.random();
+      const xLine = (Math.random() - 0.5) * 2.15;
+      if (rRoll < 0.48) {
+        // Tier A: Hero glistening splash-crown water beads leaping in crisp parabolic arcs above & outward from impact!
+        tmpDropOrigin.set(xLine, 0.022 + Math.random() * 0.028, 0.04 + Math.random() * 0.07);
+        tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
+
+        const spreadX = xLine * (0.62 + Math.random() * 0.85) + (Math.random() - 0.5) * 0.72;
+        const speedY = 0.88 + Math.random() * 1.25;
+        const speedZ = 0.55 + Math.random() * 1.65 - (Math.random() < 0.22 ? 1.1 : 0.0);
+        tmpDropVelLocal.set(spreadX, speedY, speedZ).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
+
+        // Power-law size distribution: lots of delicate 4.4-6.8mm beads + occasional 7-9.6mm gleaming crown drops
+        const uSize = Math.random();
+        const rad = 0.0044 + uSize * uSize * 0.0052;
+        emitWaterDroplet(
+          tmpDropOrigin.x,
+          tmpDropOrigin.y,
+          tmpDropOrigin.z,
+          tmpDropVelLocal.x + sweepVx * 0.32,
+          Math.max(0.52, tmpDropVelLocal.y),
+          tmpDropVelLocal.z + sweepVz * 0.32,
+          rad,
+          0.32 + Math.random() * 0.34,
+          0,
+          1.1 + Math.random() * 0.9,
+          4.4,
+          floorY,
+          0.90 + Math.random() * 0.10
+        );
+      } else if (rRoll < 0.85) {
+        // Tier B: Ultra-fine high-velocity atomized spray needles fanning widely off the fan shear edge & impact!
+        const fromFan = Math.random() < 0.45;
+        const fanH = fromFan ? (0.04 + Math.random() * 0.22) : (0.02 + Math.random() * 0.04);
+        const xShear = fromFan
+          ? ((0.40 + Math.random() * 0.68) * (Math.random() < 0.5 ? -1 : 1) * (1.0 - fanH * 0.7))
+          : xLine;
+        tmpDropOrigin.set(xShear, fanH, 0.02 + Math.random() * 0.08);
+        tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
+
+        const vxL = xShear * (1.05 + Math.random() * 1.25) + (Math.random() - 0.5) * 0.65;
+        const vyL = 0.55 + Math.random() * 1.35;
+        const vzL = 0.75 + Math.random() * 1.85;
+        tmpDropVelLocal.set(vxL, vyL, vzL).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
+
+        const rad = 0.0028 + Math.random() * 0.0028;
+        emitWaterDroplet(
+          tmpDropOrigin.x,
+          tmpDropOrigin.y,
+          tmpDropOrigin.z,
+          tmpDropVelLocal.x + sweepVx * 0.24,
+          tmpDropVelLocal.y,
+          tmpDropVelLocal.z + sweepVz * 0.24,
+          rad,
+          0.22 + Math.random() * 0.28,
+          0,
+          2.2 + Math.random() * 1.3,
+          3.9,
+          floorY,
+          0.84 + Math.random() * 0.16
+        );
+      } else {
+        // Tier C: Delicate sunlit micro-mist motes hovering softly above the splash zone
+        tmpDropOrigin.set(xLine * 1.10, 0.035 + Math.random() * 0.055, 0.06 + Math.random() * 0.12);
+        tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
+
+        tmpDropVelLocal.set(
+          xLine * 0.45 + (Math.random() - 0.5) * 0.50,
+          0.34 + Math.random() * 0.55,
+          0.38 + Math.random() * 0.72
+        ).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
+
+        const rad = 0.013 + Math.random() * 0.012;
+        emitWaterDroplet(
+          tmpDropOrigin.x,
+          tmpDropOrigin.y,
+          tmpDropOrigin.z,
+          tmpDropVelLocal.x + sweepVx * 0.18,
+          tmpDropVelLocal.y,
+          tmpDropVelLocal.z + sweepVz * 0.18,
+          rad,
+          0.26 + Math.random() * 0.26,
+          1,
+          4.4,
+          0.75,
+          floorY,
+          0.55 + Math.random() * 0.28
+        );
+      }
+    }
+  }
+
+  function updateWaterDroplets(dt) {
+    if (!wDropAliveAny) return;
+    let anyAlive = false;
+    for (let i = 0; i < MAX_WATER_DROPS; i++) {
+      const maxL = wDropMaxLife[i];
+      if (maxL <= 0 || wDropLife[i] >= maxL) continue;
+
+      wDropLife[i] += dt;
+      if (wDropLife[i] >= maxL) {
+        wDropPos[i * 3 + 1] = -99.0;
+        wDropMeta[i * 4 + 1] = 0.0;
+        continue;
+      }
+
+      anyAlive = true;
+      const u = wDropLife[i] / maxL;
+      const airDamp = Math.exp(-wDropDrag[i] * dt);
+      wDropVel[i * 3] *= airDamp;
+      wDropVel[i * 3 + 2] *= airDamp;
+      wDropVel[i * 3 + 1] = wDropVel[i * 3 + 1] * (1.0 - (1.0 - airDamp) * 0.35) - wDropGrav[i] * dt;
+
+      wDropPos[i * 3]     += wDropVel[i * 3] * dt;
+      wDropPos[i * 3 + 1] += wDropVel[i * 3 + 1] * dt;
+      wDropPos[i * 3 + 2] += wDropVel[i * 3 + 2] * dt;
+
+      // Authentic micro-rebound when a water droplet lands back on the wet wool carpet!
+      const floorY = wDropFloorY[i];
+      if (wDropPos[i * 3 + 1] <= floorY) {
+        wDropPos[i * 3 + 1] = floorY;
+        if (wDropMeta[i * 4 + 2] < 0.5 && wDropBounced[i] === 0 && wDropVel[i * 3 + 1] < -0.35 && wDropMeta[i * 4 + 3] < 0.52) {
+          wDropBounced[i] = 1;
+          wDropVel[i * 3] *= 0.48;
+          wDropVel[i * 3 + 1] = -wDropVel[i * 3 + 1] * (0.20 + wDropMeta[i * 4 + 3] * 0.16);
+          wDropVel[i * 3 + 2] *= 0.48;
+          wDropBaseRad[i] *= 0.68;
+        } else {
+          // Absorb cleanly into wet carpet surface on impact
+          wDropLife[i] = maxL;
+          wDropPos[i * 3 + 1] = -99.0;
+          wDropMeta[i * 4 + 1] = 0.0;
+          continue;
+        }
+      }
+
+      const fadeIn = Math.min(1.0, u * 10.0);
+      const fadeOut = 1.0 - Math.max(0.0, (u - 0.62) / 0.38);
+      const isMist = wDropMeta[i * 4 + 2] > 0.5;
+      wDropMeta[i * 4] = wDropBaseRad[i] * (isMist ? (0.80 + u * 0.85) : (0.94 + 0.12 * (1.0 - u)));
+      wDropMeta[i * 4 + 1] = fadeIn * fadeOut * wDropBaseAlpha[i];
+    }
+
+    wDropPosAttr.needsUpdate = true;
+    wDropVelAttr.needsUpdate = true;
+    wDropMetaAttr.needsUpdate = true;
+    wDropAliveAny = anyAlive;
+    waterDropletsMesh.visible = anyAlive;
+  }
 
   root.add(rinseGroup);
 
@@ -1917,6 +2270,35 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   }
 
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
+    // Route all clear-water spray / splash bursts to our world-space optical glass droplet system (zero fuzzy sprites!)
+    if (toolKey === 'rinse') {
+      const burstCount = Math.min(20, Math.max(2, count * 3));
+      const floorY = Math.max(0.012, wy - 0.008);
+      for (let k = 0; k < burstCount; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const rOff = 0.04 + Math.random() * 0.24;
+        const outSpd = 0.42 + Math.random() * 1.15;
+        const uSize = Math.random();
+        const rad = 0.0038 + uSize * uSize * 0.0048;
+        emitWaterDroplet(
+          wx + Math.cos(a) * rOff,
+          wy + 0.018 + Math.random() * 0.025,
+          wz + Math.sin(a) * rOff,
+          Math.cos(a) * outSpd + dirX * 0.55,
+          0.68 + Math.random() * 0.98,
+          Math.sin(a) * outSpd + dirZ * 0.55,
+          rad,
+          0.26 + Math.random() * 0.28,
+          0,
+          1.4 + Math.random() * 1.1,
+          4.4,
+          floorY,
+          0.88 + Math.random() * 0.12
+        );
+      }
+      return;
+    }
+
     if (toolKey === 'vacuum') {
       // Emerald-gold micro dust motes illuminated by the Dyson optical green LED beam zipping into the roller!
       pMat.color.setHex(0xd8f5dc);
@@ -1924,9 +2306,6 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     } else if (toolKey === 'foam') {
       pMat.color.setHex(0xffffff);
       pMat.size = 0.16;
-    } else if (toolKey === 'rinse') {
-      pMat.color.setHex(0xdcf4ff);
-      pMat.size = 0.13;
     } else if (toolKey === 'scrub') {
       pMat.color.setHex(0xeadfd2);
       pMat.size = 0.13;
@@ -1954,7 +2333,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       const i = pCursor;
       pCursor = (pCursor + 1) % MAX_P;
       const a = Math.random() * Math.PI * 2;
-      const spread = toolKey === 'vacuum' ? 0.44 : (toolKey === 'steam' ? 0.42 : (toolKey === 'rinse' ? 0.28 : 0.30));
+      const spread = toolKey === 'vacuum' ? 0.44 : (toolKey === 'steam' ? 0.42 : 0.30);
 
       if (toolKey === 'squeegee') {
         const alongBlade = (Math.random() - 0.5) * 1.15;
@@ -1977,7 +2356,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         const ox = Math.cos(a) * (0.12 + Math.random() * spread);
         const oz = Math.sin(a) * (0.12 + Math.random() * spread);
         pPos[i * 3]     = wx + ox;
-        pPos[i * 3 + 1] = wy + (toolKey === 'foam' || toolKey === 'rinse' ? 0.22 : 0.025);
+        pPos[i * 3 + 1] = wy + (toolKey === 'foam' ? 0.22 : 0.025);
         pPos[i * 3 + 2] = wz + oz;
 
         if (toolKey === 'vacuum') {
@@ -1991,14 +2370,6 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
           pVel[i * 3 + 1] = 0.65 + Math.random() * 0.55;
           pVel[i * 3 + 2] = Math.sin(a) * (0.35 + Math.random() * 0.45);
           pGravity[i] = -0.35;
-        } else if (toolKey === 'rinse') {
-          // Authentic high-pressure bounce-back splash & glistening water spray arcs off the carpet!
-          pPos[i * 3 + 1] = wy + 0.025 + Math.random() * 0.04;
-          const outSpd = 0.55 + Math.random() * 1.15;
-          pVel[i * 3]     = Math.cos(a) * outSpd + dirX * 0.35;
-          pVel[i * 3 + 1] = 0.65 + Math.random() * 0.85;
-          pVel[i * 3 + 2] = Math.sin(a) * outSpd + dirZ * 0.35;
-          pGravity[i] = 3.6;
         } else if (toolKey === 'foam') {
           pVel[i * 3]     = Math.cos(a) * (0.28 + Math.random() * 0.65);
           pVel[i * 3 + 1] = -0.9 * (0.5 + Math.random() * 0.5);
@@ -2044,6 +2415,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     if (anyAlive) {
       pGeo.attributes.position.needsUpdate = true;
     }
+    updateWaterDroplets(dt);
   }
 
   // Continuous 3D volumetric foam is now rendered by dedicated foam-3d-engine.js (zero isolated popcorn meshes!)
@@ -2285,32 +2657,15 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     const rinseActive = toolKey === 'rinse' && pressing;
     const jetTarget = rinseActive ? (0.94 + 0.06 * Math.sin(sqWavePhase * 2.4)) : 0;
     jetFanMat.uniforms.uOpacity.value += (jetTarget - jetFanMat.uniforms.uOpacity.value) * Math.min(1, dt * 20);
-    impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.88 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
+    impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.84 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
     jetFanMat.uniforms.uTime.value = sqWavePhase * 0.08;
     impactMistMat.uniforms.uTime.value = sqWavePhase * 0.08;
     if (rinseActive) {
-      impactMist.scale.set(0.95 + 0.09 * Math.sin(sqWavePhase * 1.9), 1.0, 0.90 + 0.22 * Math.cos(sqWavePhase * 2.7));
-    }
-    rinseSprayFade += ((rinseActive ? 1.0 : 0.0) - rinseSprayFade) * Math.min(1, dt * (rinseActive ? 20.0 : 14.0));
-    rinseSprayMesh.visible = toolKey === 'rinse' && rinseSprayFade > 0.015;
-    if (rinseSprayMesh.visible) {
-      rSprayMat.uniforms.uOpacity.value = rinseSprayFade;
-      rSprayMat.uniforms.uScale.value = root.scale.x || 0.42;
-      for (let i = 0; i < RINSE_SPRAY_COUNT; i++) {
-        const d = rSprayMeta[i];
-        d.t = (d.t + dt * d.spd) % 1.0;
-        const u = d.t;
-        rSprayPos[i * 3]     = d.x0 + d.vx * u;
-        rSprayPos[i * 3 + 1] = Math.max(0.012, 0.024 + d.vy * u - 1.35 * u * u);
-        rSprayPos[i * 3 + 2] = 0.06 + d.vz * u;
-        const fadeIn = Math.min(1.0, u * 8.0);
-        const fadeOut = 1.0 - Math.max(0.0, (u - 0.55) / 0.45);
-        rSpraySize[i] = d.baseSize * (0.75 + u * 0.95);
-        rSprayAlpha[i] = fadeIn * fadeOut * d.alphaScale;
-      }
-      rSprayGeo.attributes.position.needsUpdate = true;
-      rSprayGeo.attributes.aSize.needsUpdate = true;
-      rSprayGeo.attributes.aAlpha.needsUpdate = true;
+      impactMist.scale.set(0.96 + 0.07 * Math.sin(sqWavePhase * 1.9), 1.0, 0.92 + 0.18 * Math.cos(sqWavePhase * 2.7));
+      emitRinseImpactSpray(dt);
+    } else {
+      hasPrevRinsePos = false;
+      rinseDropEmitAcc = 0;
     }
     const dryerActive = toolKey === 'dryer' && pressing;
     if (dryerActive) {
@@ -2326,6 +2681,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
   return {
     root,
+    waterDropletsMesh,
     setActiveWashTool,
     setSqueegeeWave,
     notifyVacuumIngest,

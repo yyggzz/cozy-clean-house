@@ -1388,7 +1388,7 @@
       WASH_TOOLS,
       WASH_TEX_SIZE
     } from './wash-sim-engine.js?v=10';
-    import { createWashTools3D } from './wash-tools-3d.js?v=8';
+    import { createWashTools3D } from './wash-tools-3d.js?v=9';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
     import { createWaterSheet } from './water-3d-engine.js?v=4';
@@ -5293,10 +5293,12 @@
       washTools3D.updateParticles(dt);
       asmrAudio.tickIdle();
 
-      // Screen-Space Optical Water Refraction Pass (only runs when liquid water or rinse/squeegee is active!)
+      // Screen-Space Optical Water Refraction Pass (only runs when liquid water, droplets, or rinse/squeegee is active!)
+      const hasAirborneDrops = Boolean(washTools3D.waterDropletsMesh && washTools3D.waterDropletsMesh.visible);
       const needWaterRefract = Boolean(
         activeWaterSheet && (
           (activeWashSurface && activeWashSurface.state.hasActiveWater) ||
+          hasAirborneDrops ||
           (isActivelyPressing && (activeTool === 'rinse' || activeTool === 'squeegee'))
         )
       );
@@ -5305,15 +5307,18 @@
         const prevWaterVis = activeWaterSheet.mesh.visible;
         const prevFoamVis = activeFoamBlanket ? activeFoamBlanket.mesh.visible : false;
         const prevToolsVis = washTools3D.root.visible;
+        const prevDropsVis = washTools3D.waterDropletsMesh ? washTools3D.waterDropletsMesh.visible : false;
         activeWaterSheet.mesh.visible = false;
         if (activeFoamBlanket) activeFoamBlanket.mesh.visible = false;
         washTools3D.root.visible = false;
+        if (washTools3D.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = false;
         renderer.setRenderTarget(waterRefractRT);
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);
         activeWaterSheet.mesh.visible = prevWaterVis;
         if (activeFoamBlanket) activeFoamBlanket.mesh.visible = prevFoamVis;
         washTools3D.root.visible = prevToolsVis;
+        if (washTools3D.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
       }
 
       renderer.render(scene, camera);
