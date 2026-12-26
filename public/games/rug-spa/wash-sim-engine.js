@@ -1234,7 +1234,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const waterDiffFloor = Math.min(0.42, stepDt * 9.0);
     const evap = stepDt * 0.006;
     const advScale = stepDt * 38.0; // texels per unit velocity
-    const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.2);
+    const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.8);
 
     tmpFoam.set(fFoam);
     tmpSlurry.set(fSlurry);
@@ -1269,8 +1269,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const borderDist = Math.min(borderY, Math.min(x, S - 1 - x));
         const edgeFade = borderDist < 9 ? (borderDist / 9.0) : 1.0;
 
-        const vx = clampSigned(tmpFlowX[i] * flowDamp + edgeSlopeX[i] * stepDt * 4.2 * (cL > 0.04 ? 1.0 : 0.2));
-        const vz = clampSigned(tmpFlowZ[i] * flowDamp + edgeSlopeZ[i] * stepDt * 4.2 * (cL > 0.04 ? 1.0 : 0.2));
+        const vx = clampSigned(tmpFlowX[i] * flowDamp + edgeSlopeX[i] * stepDt * 4.4 * (cL > 0.04 ? 1.0 : 0.2));
+        const vz = clampSigned(tmpFlowZ[i] * flowDamp + edgeSlopeZ[i] * stepDt * 4.4 * (cL > 0.04 ? 1.0 : 0.2));
 
         let advL = cL;
         let advLD = tmpWaterDirty[i];
@@ -1296,7 +1296,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         }
 
         const wDiff = onFloor ? waterDiffFloor : waterDiffRug;
-        const liquidDrain = onFloor ? (stepDt * 0.046) : (stepDt * 0.025);
+        // Porous carpet sponge physics: free surface water rapidly soaks DOWN into carpet fibers (~2s)
+        // leaving sharp, richly dark saturated wet wool (ZERO lingering jelly!), while non-porous oak/slate
+        // floor retains crisp shimmering puddles that slowly spread and drain!
+        const liquidDrain = onFloor ? (stepDt * 0.036) : (stepDt * (0.28 + advL * 0.24));
+        const soakedIntoRug = onFloor ? 0.0 : Math.min(advL, liquidDrain);
         const nextL = clamp01((advL + (avgL - advL) * wDiff - liquidDrain) * edgeFade);
         const nextLD = clamp01(advLD + (avgLD - advLD) * (wDiff * 0.85));
 
@@ -1307,7 +1311,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
         fFoam[i] = clamp01((cF + (avgF - cF) * localDiff - floorMelt) * edgeFade);
         fSlurry[i] = clamp01(tmpSlurry[i] + (avgS - tmpSlurry[i]) * localDiff);
-        const wetBase = onFloor ? (cW + (avgW - cW) * wetDiff - evap * 2.5) : Math.max(cW + (avgW - cW) * wetDiff - evap, nextL * 0.72);
+        const wetBase = onFloor
+          ? (cW + (avgW - cW) * wetDiff - evap * 2.5)
+          : Math.max(cW + (avgW - cW) * wetDiff - evap + soakedIntoRug * 0.85, nextL * 0.78);
         fWet[i] = clamp01(wetBase * edgeFade);
       }
     }
