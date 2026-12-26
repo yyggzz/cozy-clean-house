@@ -1387,7 +1387,7 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=8';
+    } from './wash-sim-engine.js?v=9';
     import { createWashTools3D } from './wash-tools-3d.js?v=8';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
@@ -3268,7 +3268,9 @@
       const st = activeWashSurface.state;
       const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
       const stubbornDirt = st.mudAvg + st.stainAvg * 0.85 + (st.grimeAvg || 0) * 0.95;
-      const isSparkling = st.cleanPct >= 99 && st.dryPct >= 90 && remDebris === 0;
+      const isCleanEnough = st.cleanPct >= 99 && !st.hasVisibleDirt && !st.hasVisibleFoam && remDebris === 0;
+      const isDryEnough = st.dryPct >= 95 && !st.hasVisibleWet;
+      const isSparkling = isCleanEnough && isDryEnough;
       pill.classList.toggle('sparkle', isSparkling);
       if (isSparkling) {
         pill.textContent = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
@@ -3278,11 +3280,11 @@
           const curRug = RUGS[activeRugIndex];
           if (curRug) washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + activeRugThickness * reliefMult);
         }
-      } else if (st.cleanPct >= 98 && remDebris === 0 && st.dryPct < 90) {
-        if (st.wetAvg > 0.45) {
+      } else if (isCleanEnough && !isDryEnough) {
+        if (st.wetAvg > 0.42 || st.waterAvg > 0.12) {
           pill.textContent = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
         } else {
-          pill.textContent = `✨ 已刮净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+          pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
         }
       } else if (remDebris > 18 || st.dustAvg > 0.22) {
         pill.textContent = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
@@ -3292,8 +3294,10 @@
         } else {
           pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
         }
-      } else if (st.foamAvg > 0.04) {
-        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🚿 冲水 冲净脏泡（或直接 🪒 刮水 刮净）`;
+      } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
+        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
+      } else if (st.hasVisibleDirt && st.cleanPct >= 93) {
+        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
       } else if (remDebris > 0) {
         pill.textContent = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
       } else {

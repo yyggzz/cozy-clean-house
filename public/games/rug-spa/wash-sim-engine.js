@@ -400,20 +400,35 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   function recomputeStats(debrisRemaining = 0, debrisTotal = 0) {
     let mudSum = 0, foamSum = 0, slurrySum = 0, wetSum = 0, waterSum = 0;
     let dustSum = 0, stainSum = 0, grimeSum = 0;
+    let visibleDirtSpots = 0, visibleFoamSpots = 0, visibleWetSpots = 0;
     let samples = 0;
     for (let y = 0; y < S; y += 2) {
       const row = y * S;
       for (let x = 0; x < S; x += 2) {
         const idx = row + x;
         if (!validMask[idx]) continue;
-        mudSum += fMud[idx];
-        foamSum += fFoam[idx];
-        slurrySum += fSlurry[idx] * Math.max(fFoam[idx], fWet[idx] * 0.6);
-        wetSum += fWet[idx];
-        waterSum += fWater[idx];
-        dustSum += fDust[idx];
-        stainSum += fStain[idx];
-        grimeSum += fGrime[idx];
+        const m = fMud[idx];
+        const f = fFoam[idx];
+        const sl = fSlurry[idx];
+        const w = fWet[idx];
+        const l = fWater[idx];
+        const du = fDust[idx];
+        const st = fStain[idx];
+        const gr = fGrime[idx];
+
+        mudSum += m;
+        foamSum += f;
+        slurrySum += sl * Math.max(f, w * 0.6);
+        wetSum += w;
+        waterSum += l;
+        dustSum += du;
+        stainSum += st;
+        grimeSum += gr;
+
+        // Track clearly visible local patches so global averaging never hides obvious leftover dirt or white foam blobs
+        if (m > 0.24 || st > 0.26 || gr > 0.24 || du > 0.36) visibleDirtSpots++;
+        if (f > 0.28) visibleFoamSpots++;
+        if (w > 0.32 || l > 0.24) visibleWetSpots++;
         samples++;
       }
     }
@@ -428,20 +443,40 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const grimeAvg = grimeSum / denom;
     const debrisFrac = debrisTotal > 0 ? debrisRemaining / debrisTotal : 0;
 
+    const dirtySpotRatio = visibleDirtSpots / denom;
+    const foamSpotRatio = visibleFoamSpots / denom;
+    const wetSpotRatio = visibleWetSpots / denom;
+    // Balanced cozy thresholds: catches any obvious palm-sized spot/foam blob, while forgiving tiny <0.45% micro-edges
+    const hasVisibleDirt = dirtySpotRatio > 0.0045;
+    const hasVisibleFoam = foamSpotRatio > 0.0055;
+    const hasVisibleWet = wetSpotRatio > 0.035;
+
     // Weighted multi-layer cleanliness (dry debris + dry dust + mud crust + coffee stains + grime + leftover suds!)
     const grimeTotal = Math.min(
       1.0,
-      debrisFrac * 0.22 +
-      dustAvg * 0.72 +
-      mudAvg * 1.45 +
-      stainAvg * 1.15 +
-      grimeAvg * 1.35 +
-      foamAvg * 0.55 +
-      slurryAvg * 0.65
+      debrisFrac * 0.24 +
+      dustAvg * 0.78 +
+      mudAvg * 1.55 +
+      stainAvg * 1.25 +
+      grimeAvg * 1.45 +
+      foamAvg * 0.95 +
+      slurryAvg * 0.75 +
+      dirtySpotRatio * 0.45 +
+      foamSpotRatio * 0.35
     );
 
+    let cleanPct = Math.floor(clamp01(1.0 - grimeTotal) * 100);
+    if ((hasVisibleDirt || hasVisibleFoam || debrisRemaining > 0) && cleanPct >= 99) {
+      cleanPct = 98;
+    }
+
+    let dryPct = Math.floor(clamp01(1.0 - Math.max(wetAvg, waterAvg * 0.85)) * 100);
+    if (hasVisibleWet && dryPct >= 95) {
+      dryPct = 94;
+    }
+
     state.dirtyRatio = grimeTotal;
-    state.cleanPct = Math.round(clamp01(1.0 - grimeTotal) * 100);
+    state.cleanPct = cleanPct;
     state.dustAvg = dustAvg;
     state.mudAvg = mudAvg;
     state.stainAvg = stainAvg;
@@ -449,7 +484,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.wetAvg = wetAvg;
     state.foamAvg = foamAvg;
     state.waterAvg = waterAvg;
-    state.dryPct = Math.round(clamp01(1.0 - Math.max(wetAvg, waterAvg * 0.85)) * 100);
+    state.hasVisibleDirt = hasVisibleDirt;
+    state.hasVisibleFoam = hasVisibleFoam;
+    state.hasVisibleWet = hasVisibleWet;
+    state.dryPct = dryPct;
     return state;
   }
 
