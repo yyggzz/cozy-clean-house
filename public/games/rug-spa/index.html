@@ -1387,7 +1387,7 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=9';
+    } from './wash-sim-engine.js?v=10';
     import { createWashTools3D } from './wash-tools-3d.js?v=8';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
@@ -4214,6 +4214,10 @@
                   } else if (res.needsFoam) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
+                  } else if (res.needsSoap) {
+                    const hintEl = document.getElementById('brushHintPill');
+                    if (hintEl) hintEl.textContent = '💧 清水湿刷可松动泥巴但不会起泡；喷一点 🫧 泡沫 再刷，去渍除油更彻底哦';
+                    washTools3D.spawnParticles('rinse', hit.x, pileY, hit.z, dirX, dirZ, 1);
                   } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '🧹 吸尘器吸走了表层浮沫与碎屑；残留湿泡与深层污渍请用 💦 冲水 或 🪒 刮水 彻底清理哦';
@@ -5185,9 +5189,11 @@
           sizeMult,
           dt
         );
-        if (!res.needsFoam && Math.random() < (activeTool === 'vacuum' ? 0.45 : 0.70)) {
-          const pTool = (activeTool === 'dryer' && res.pushedAmount > 0.0008) ? 'steam' : activeTool;
-          washTools3D.spawnParticles(pTool, brushRuntime.worldX, pileTopY, brushRuntime.worldZ, 0, 0, pTool === 'rinse' ? 3 : (pTool === 'steam' ? 2 : 1));
+        if (!res.needsFoam && Math.random() < (res.needsSoap ? 0.35 : (activeTool === 'vacuum' ? 0.45 : 0.70))) {
+          const pTool = res.needsSoap
+            ? 'rinse'
+            : ((activeTool === 'dryer' && res.pushedAmount > 0.0008) ? 'steam' : activeTool);
+          washTools3D.spawnParticles(pTool, brushRuntime.worldX, pileTopY, brushRuntime.worldZ, 0, 0, pTool === 'rinse' ? (res.needsSoap ? 1 : 3) : (pTool === 'steam' ? 2 : 1));
         }
         const rug = RUGS[activeRugIndex];
         const panX = rug ? brushRuntime.worldX / Math.max(0.8, rug.width * 0.5) : 0;
