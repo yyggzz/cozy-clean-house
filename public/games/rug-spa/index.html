@@ -1387,11 +1387,11 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=6';
-    import { createWashTools3D } from './wash-tools-3d.js?v=7';
+    } from './wash-sim-engine.js?v=7';
+    import { createWashTools3D } from './wash-tools-3d.js?v=8';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
-    import { createWaterSheet } from './water-3d-engine.js?v=1';
+    import { createWaterSheet } from './water-3d-engine.js?v=3';
     import { createAsmrAudioEngine } from './asmr-audio.js?v=2';
 
     // =========================================================
@@ -1587,6 +1587,18 @@
     let sunAngleDeg = 38;
     let reliefMult = 1.0;
 
+    const supportsHalfFloatRT = Boolean(
+      renderer.capabilities.isWebGL2 || renderer.extensions.get('OES_texture_half_float')
+    );
+    const drawBufSize = new THREE.Vector2(1024, 768);
+    const waterRefractRT = new THREE.WebGLRenderTarget(768, 576, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: supportsHalfFloatRT ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      depthBuffer: true
+    });
+
     const sharedUniforms = {
       uLightDir: { value: new THREE.Vector3(0.6, 0.6, 0.5).normalize() },
       uLightColor: { value: new THREE.Color(0xfff1d6) },
@@ -1598,7 +1610,9 @@
       uBrushRadius: { value: 0.34 },
       uBrushPress: { value: 0.0 },
       uInspectMode: { value: 0.0 },
-      uTime: { value: 0.0 }
+      uTime: { value: 0.0 },
+      uSceneTex: { value: waterRefractRT.texture },
+      uResolution: { value: drawBufSize }
     };
 
     function updateLighting() {
@@ -3847,7 +3861,7 @@
     }
 
     const spaToolVis = buildSpaToolVisuals();
-    const washTools3D = createWashTools3D(THREE, scene);
+    const washTools3D = createWashTools3D(THREE, scene, sharedUniforms);
 
     let studioMode = 'wash'; // 'wash' | 'groom'
     let lastWashTool = 'vacuum';
@@ -5099,6 +5113,11 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      renderer.getDrawingBufferSize(drawBufSize);
+      waterRefractRT.setSize(
+        Math.max(2, Math.floor(drawBufSize.x * 0.75)),
+        Math.max(2, Math.floor(drawBufSize.y * 0.75))
+      );
     }
     new ResizeObserver(handleResize).observe(stageWrap);
     handleResize();
@@ -5263,6 +5282,29 @@
       washTools3D.updateToolAnim(activeTool, isActivelyPressing, dt);
       washTools3D.updateParticles(dt);
       asmrAudio.tickIdle();
+
+      // Screen-Space Optical Water Refraction Pass (only runs when liquid water or rinse/squeegee is active!)
+      const needWaterRefract = Boolean(
+        activeWaterSheet && (
+          (activeWashSurface && activeWashSurface.state.hasActiveWater) ||
+          (isActivelyPressing && (activeTool === 'rinse' || activeTool === 'squeegee'))
+        )
+      );
+      if (needWaterRefract) {
+        renderer.getDrawingBufferSize(drawBufSize);
+        const prevWaterVis = activeWaterSheet.mesh.visible;
+        const prevFoamVis = activeFoamBlanket ? activeFoamBlanket.mesh.visible : false;
+        const prevToolsVis = washTools3D.root.visible;
+        activeWaterSheet.mesh.visible = false;
+        if (activeFoamBlanket) activeFoamBlanket.mesh.visible = false;
+        washTools3D.root.visible = false;
+        renderer.setRenderTarget(waterRefractRT);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        activeWaterSheet.mesh.visible = prevWaterVis;
+        if (activeFoamBlanket) activeFoamBlanket.mesh.visible = prevFoamVis;
+        washTools3D.root.visible = prevToolsVis;
+      }
 
       renderer.render(scene, camera);
     }

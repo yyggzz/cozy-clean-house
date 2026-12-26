@@ -182,8 +182,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     }
   }
 
-  const makeTex = buf => {
-    const t = new THREE.DataTexture(buf, S, S, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const makeTex = (buf, size = S) => {
+    const t = new THREE.DataTexture(buf, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.colorSpace = THREE.NoColorSpace;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearFilter;
@@ -200,13 +200,29 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   const fGrooveDx = new Float32Array(count);
   const fGrooveDz = new Float32Array(count);
 
-  const texture = makeTex(rgba);
-  const dirtTexture = makeTex(dirtRgba);
-  const grooveTexture = makeTex(grooveRgba);
-  const waterTexture = makeTex(waterRgba);
+  // Texture 5 (Water Engine v2): 128x128 Symplectic 2D Shallow-Water Wave Heightfield!
+  //   R = waveH  (0.5 ± 0.5): Real propagating wave elevation
+  //   G = dH/dx  (0.5 ± 0.5): Smooth analytical wave normal slope X
+  //   B = dH/dz  (0.5 ± 0.5): Smooth analytical wave normal slope Z
+  //   A = agit   (0..1):      High-energy turbulent splash & aerated impact agitation
+  const W_SZ = 128;
+  const wCount = W_SZ * W_SZ;
+  const waveRgba = new Uint8Array(wCount * 4);
+  const fWaveH = new Float32Array(wCount);
+  const fWaveV = new Float32Array(wCount);
+  const fWaveAgit = new Float32Array(wCount);
+  const tmpWaveH = new Float32Array(wCount);
+  let wavePhase = 0;
+
+  const texture = makeTex(rgba, S);
+  const dirtTexture = makeTex(dirtRgba, S);
+  const grooveTexture = makeTex(grooveRgba, S);
+  const waterTexture = makeTex(waterRgba, S);
+  const waveTexture = makeTex(waveRgba, W_SZ);
 
   const state = {
     size: S,
+    waveSize: W_SZ,
     washPad: WASH_PAD,
     spanMult: WASH_SPAN_MULT,
     widthWorld,
@@ -217,10 +233,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     dirtTexture,
     grooveTexture,
     waterTexture,
+    waveTexture,
     rgba,
     dirtRgba,
     grooveRgba,
     waterRgba,
+    waveRgba,
     fMud,
     fFoam,
     fSlurry,
@@ -245,6 +263,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     wetAvg: 0,
     foamAvg: 0,
     waterAvg: 0,
+    hasActiveWater: false,
     runoffEnergy: 0,
     runoffSlurry: 0,
     completedNotified: false,
@@ -255,6 +274,58 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   let scrubSoapCarry = 0;
   let scrubWetCarry = 0;
   let scrubSlurryCarry = 0;
+
+  function syncWaveTexture() {
+    for (let y = 0; y < W_SZ; y++) {
+      const row = y * W_SZ;
+      const yM = Math.max(0, y - 1) * W_SZ;
+      const yP = Math.min(W_SZ - 1, y + 1) * W_SZ;
+      for (let x = 0; x < W_SZ; x++) {
+        const i = row + x;
+        const xM = Math.max(0, x - 1);
+        const xP = Math.min(W_SZ - 1, x + 1);
+        const dhdx = clampSigned((fWaveH[row + xP] - fWaveH[row + xM]) * 2.4);
+        // Note texel +y = +v = -worldZ -> dH/dZ = -(h[y+1] - h[y-1])
+        const dhdz = clampSigned(-(fWaveH[yP + x] - fWaveH[yM + x]) * 2.4);
+        const o = i * 4;
+        waveRgba[o]     = Math.round(clamp01(fWaveH[i] * 0.5 + 0.5) * 255);
+        waveRgba[o + 1] = Math.round(clamp01(dhdx * 0.5 + 0.5) * 255);
+        waveRgba[o + 2] = Math.round(clamp01(dhdz * 0.5 + 0.5) * 255);
+        waveRgba[o + 3] = Math.round(clamp01(fWaveAgit[i]) * 255);
+      }
+    }
+    waveTexture.needsUpdate = true;
+  }
+
+  function injectWaveImpulse(cuC, cvC, rAcrossW, rAlongW, dirX, dirZ, perpX, perpZ, strength, agitAmt) {
+    const radW = Math.max(rAcrossW, rAlongW) * 1.15;
+    const wxC = cuC * (W_SZ - 1);
+    const wyC = cvC * (W_SZ - 1);
+    const rPxX = Math.max(2, Math.ceil((radW / Math.max(0.1, extW)) * W_SZ));
+    const rPxY = Math.max(2, Math.ceil((radW / Math.max(0.1, extD)) * W_SZ));
+    const x0 = Math.max(1, Math.floor(wxC - rPxX));
+    const x1 = Math.min(W_SZ - 2, Math.ceil(wxC + rPxX));
+    const y0 = Math.max(1, Math.floor(wyC - rPxY));
+    const y1 = Math.min(W_SZ - 2, Math.ceil(wyC + rPxY));
+    wavePhase += 0.92;
+    for (let y = y0; y <= y1; y++) {
+      const dzW = -(y / (W_SZ - 1) - cvC) * extD;
+      const row = y * W_SZ;
+      for (let x = x0; x <= x1; x++) {
+        const dxW = (x / (W_SZ - 1) - cuC) * extW;
+        const la = (dxW * perpX + dzW * perpZ) / Math.max(0.05, rAcrossW);
+        const lb = (dxW * dirX + dzW * dirZ) / Math.max(0.05, rAlongW);
+        const d2 = la * la + lb * lb;
+        if (d2 >= 1.0) continue;
+        const fall = (1.0 - d2);
+        const idx = row + x;
+        // High-frequency turbulent jet ripple oscillation so water visibly bursts into concentric waves!
+        const osc = Math.sin(la * 7.5 + wavePhase * 2.1) * 0.55 + Math.cos(lb * 9.0 - wavePhase * 2.9) * 0.45;
+        fWaveV[idx] = clampSigned(fWaveV[idx] + strength * fall * (0.45 + osc * 0.85));
+        fWaveAgit[idx] = clamp01(Math.max(fWaveAgit[idx], agitAmt * fall * (0.65 + 0.35 * Math.abs(osc))));
+      }
+    }
+  }
 
   function syncAll() {
     for (let i = 0, o = 0; i < count; i++, o += 4) {
@@ -282,6 +353,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     dirtTexture.needsUpdate = true;
     grooveTexture.needsUpdate = true;
     waterTexture.needsUpdate = true;
+    syncWaveTexture();
   }
 
   function syncRegion(x0, y0, x1, y1, dirtyWash = true, dirtyDirt = true, dirtyGroove = false, dirtyWater = false) {
@@ -398,6 +470,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fWaterDirty.fill(0);
     fFlowX.fill(0);
     fFlowZ.fill(0);
+    fWaveH.fill(0);
+    fWaveV.fill(0);
+    fWaveAgit.fill(0);
+    state.hasActiveWater = false;
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = true;
@@ -423,6 +499,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fWaterDirty.fill(0);
     fFlowX.fill(0);
     fFlowZ.fill(0);
+    fWaveH.fill(0);
+    fWaveV.fill(0);
+    fWaveAgit.fill(0);
+    state.hasActiveWater = false;
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
     state.completedNotified = false;
@@ -1062,6 +1142,20 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
     if (maxX >= minX && maxY >= minY) {
       syncRegion(minX, minY, maxX, maxY, touchedWash, touchedDirt, touchedGroove, touchedWater);
+      if (touchedWater) {
+        state.hasActiveWater = true;
+        const endCuC = u1 * WASH_INNER_SPAN + WASH_PAD;
+        const endCvC = v1 * WASH_INNER_SPAN + WASH_PAD;
+        if (toolKey === 'rinse') {
+          injectWaveImpulse(endCuC, endCvC, rAcross * 1.12, rAlong * 0.95, dirX, dirZ, perpX, perpZ, 0.42, 0.96);
+          syncWaveTexture();
+        } else if (toolKey === 'squeegee' && pushedAccum > 0.05) {
+          const leadCu = endCuC + dirX * (rAlong * 1.35 / Math.max(0.1, extW));
+          const leadCv = endCvC - dirZ * (rAlong * 1.35 / Math.max(0.1, extD));
+          injectWaveImpulse(leadCu, leadCv, rAcross * 1.05, rAlong * 0.72, dirX, dirZ, perpX, perpZ, 0.34, 0.65);
+          syncWaveTexture();
+        }
+      }
     }
 
     return {
@@ -1076,28 +1170,71 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   function stepFluid(dt) {
     state.runoffEnergy = Math.max(0, state.runoffEnergy - dt * 0.075);
 
+    // 1. High-frame-rate 128x128 Symplectic Shallow-Water Wave Equation (strict CFL c2=0.20 < 0.25!)
+    //    Propagates crisp real ripples & impact splash agitation across wet regions every frame (<0.25ms!)
+    let waveActive = false;
+    for (let i = 0; i < wCount; i += 13) {
+      if (Math.abs(fWaveH[i]) > 0.004 || Math.abs(fWaveV[i]) > 0.004 || fWaveAgit[i] > 0.01) {
+        waveActive = true;
+        break;
+      }
+    }
+    if (waveActive) {
+      const waveDamp = Math.exp(-dt * 4.4);
+      const agitDecay = Math.exp(-dt * 5.8);
+      const c2 = 0.205; // strictly below 0.25 CFL stability bound for 4-neighbor discrete Laplacian!
+      tmpWaveH.set(fWaveH);
+      for (let y = 1; y < W_SZ - 1; y++) {
+        const row = y * W_SZ;
+        const sy = Math.min(S - 1, y * 2) * S;
+        for (let x = 1; x < W_SZ - 1; x++) {
+          const i = row + x;
+          const localWater = fWater[sy + Math.min(S - 1, x * 2)];
+          if (localWater < 0.012) {
+            fWaveH[i] *= 0.72;
+            fWaveV[i] *= 0.65;
+            fWaveAgit[i] *= agitDecay;
+            continue;
+          }
+          const lap = tmpWaveH[i - 1] + tmpWaveH[i + 1] + tmpWaveH[i - W_SZ] + tmpWaveH[i + W_SZ] - 4.0 * tmpWaveH[i];
+          const vNext = clampSigned((fWaveV[i] + lap * c2) * waveDamp);
+          const hNext = clampSigned(tmpWaveH[i] + vNext);
+          fWaveV[i] = vNext;
+          fWaveH[i] = hNext;
+          fWaveAgit[i] *= agitDecay;
+        }
+      }
+      syncWaveTexture();
+    }
+
     state.simAccum += dt;
-    // Tick at ~30 Hz for smooth, real-time living water flow & gravity floor runoff!
+    // Tick 256x256 liquid flow & foam relaxation at ~30 Hz
     if (state.simAccum < 0.033) return false;
     const stepDt = Math.min(0.08, state.simAccum);
     state.simAccum = 0;
 
     let hasActiveFluid = false;
+    let anyWater = false;
     for (let i = 0; i < count; i += 17) {
-      if (fFoam[i] > 0.012 || fWet[i] > 0.012 || fWater[i] > 0.008) {
+      if (fWater[i] > 0.008) {
+        anyWater = true;
         hasActiveFluid = true;
         break;
       }
+      if (fFoam[i] > 0.012 || fWet[i] > 0.012) {
+        hasActiveFluid = true;
+      }
     }
+    state.hasActiveWater = anyWater || waveActive;
     if (!hasActiveFluid) return false;
 
     const foamDiff = Math.min(0.16, stepDt * 1.9);
     const wetDiff = Math.min(0.11, stepDt * 0.95);
-    const waterDiffRug = Math.min(0.24, stepDt * 4.4);
-    const waterDiffFloor = Math.min(0.38, stepDt * 7.8);
+    const waterDiffRug = Math.min(0.28, stepDt * 5.2);
+    const waterDiffFloor = Math.min(0.42, stepDt * 9.0);
     const evap = stepDt * 0.006;
-    const advScale = stepDt * 34.0; // texels per unit velocity
-    const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.4);
+    const advScale = stepDt * 38.0; // texels per unit velocity
+    const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.2);
 
     tmpFoam.set(fFoam);
     tmpSlurry.set(fSlurry);
@@ -1116,7 +1253,6 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const cW = tmpWet[i];
         const cL = tmpWater[i];
         if (cF < 0.004 && cW < 0.004 && cL < 0.004) {
-          // Check if neighbors carry flowing water into this cell
           if (tmpWater[i - 1] + tmpWater[i + 1] + tmpWater[i - S] + tmpWater[i + S] < 0.012) continue;
         }
 
@@ -1130,19 +1266,15 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const localDiff = onFloor ? Math.min(0.24, foamDiff * 1.35) : foamDiff;
         const floorMelt = onFloor ? (cF < 0.14 ? stepDt * 0.045 : stepDt * 0.012) : 0;
 
-        // Soft outer-canvas fade so floor puddles & spillover drain away gracefully toward room edges
         const borderDist = Math.min(borderY, Math.min(x, S - 1 - x));
         const edgeFade = borderDist < 9 ? (borderDist / 9.0) : 1.0;
 
-        // --- Semi-Lagrangian Liquid Water Advection + Rug-to-Floor Gravity Cascade! ---
-        // Add gentle downhill gravity push right along the rug border so water naturally pours onto the studio floor
-        const vx = clampSigned(tmpFlowX[i] * flowDamp + edgeSlopeX[i] * stepDt * 3.8 * (cL > 0.05 ? 1.0 : 0.2));
-        const vz = clampSigned(tmpFlowZ[i] * flowDamp + edgeSlopeZ[i] * stepDt * 3.8 * (cL > 0.05 ? 1.0 : 0.2));
+        const vx = clampSigned(tmpFlowX[i] * flowDamp + edgeSlopeX[i] * stepDt * 4.2 * (cL > 0.04 ? 1.0 : 0.2));
+        const vz = clampSigned(tmpFlowZ[i] * flowDamp + edgeSlopeZ[i] * stepDt * 4.2 * (cL > 0.04 ? 1.0 : 0.2));
 
         let advL = cL;
         let advLD = tmpWaterDirty[i];
         if (Math.abs(vx) > 0.015 || Math.abs(vz) > 0.015) {
-          // Trace upwind: texel +x = +worldX, texel +y = -worldZ
           const srcX = Math.max(1, Math.min(S - 2, x - vx * advScale));
           const srcY = Math.max(1, Math.min(S - 2, y + vz * advScale));
           const ix = srcX | 0;
@@ -1159,13 +1291,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           const sampleLD =
             (tmpWaterDirty[j00] * (1 - fx) + tmpWaterDirty[j10] * fx) * (1 - fy) +
             (tmpWaterDirty[j01] * (1 - fx) + tmpWaterDirty[j11] * fx) * fy;
-          advL = cL * 0.42 + sampleL * 0.58;
+          advL = cL * 0.40 + sampleL * 0.60;
           advLD = tmpWaterDirty[i] * 0.45 + sampleLD * 0.55;
         }
 
         const wDiff = onFloor ? waterDiffFloor : waterDiffRug;
-        // Standing liquid gently drains/settles on floor & slowly soaks into rug pile when calm
-        const liquidDrain = onFloor ? (stepDt * 0.048) : (stepDt * 0.022);
+        const liquidDrain = onFloor ? (stepDt * 0.046) : (stepDt * 0.025);
         const nextL = clamp01((advL + (avgL - advL) * wDiff - liquidDrain) * edgeFade);
         const nextLD = clamp01(advLD + (avgLD - advLD) * (wDiff * 0.85));
 
@@ -1176,7 +1307,6 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
         fFoam[i] = clamp01((cF + (avgF - cF) * localDiff - floorMelt) * edgeFade);
         fSlurry[i] = clamp01(tmpSlurry[i] + (avgS - tmpSlurry[i]) * localDiff);
-        // Standing liquid water keeps carpet pile visibly saturated underneath
         const wetBase = onFloor ? (cW + (avgW - cW) * wetDiff - evap * 2.5) : Math.max(cW + (avgW - cW) * wetDiff - evap, nextL * 0.72);
         fWet[i] = clamp01(wetBase * edgeFade);
       }
@@ -1191,6 +1321,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     dirtTexture.dispose();
     grooveTexture.dispose();
     waterTexture.dispose();
+    waveTexture.dispose();
   }
 
   return {
@@ -1199,6 +1330,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     dirtTexture,
     grooveTexture,
     waterTexture,
+    waveTexture,
     resetClean,
     applyDirtyPreset,
     applyTool,

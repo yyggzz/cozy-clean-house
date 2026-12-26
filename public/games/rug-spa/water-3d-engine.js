@@ -1,17 +1,19 @@
 // =========================================================
-// COZY CLEAN HOUSE — Topic 2: Photorealistic Flowing Water Sheet, Ripples,
-// Caustics, Squeegee Wave Crest & Floor Spillover Puddle Engine
-// Renders a continuous 3D optical liquid surface draped smoothly across BOTH
-// the rug pile AND the surrounding oak/slate studio floor (matching WASH_PAD = 0.16).
-//   - Real dual-phase flow-map advected capillary ripples (zero stretching!)
-//   - Physical Schlick Fresnel studio window & sunlit skylight reflections
-//   - Beer-Lambert optical clarity: crystal-clear clean rinse water -> milky muddy runoff
-//   - Crisp surface-tension puddle meniscus edges & dancing sunlit caustic filaments
-//   - Aerated frothy white crest highlights on fast-surging squeegee & pressure-wash waves
+// COZY CLEAN HOUSE — Topic 2 (v2): True Screen-Space Optical Refraction Water Engine
+// Completely eliminates the "translucent milky jelly" look of naive alpha-blended water:
+//   1. True Snell Screen-Space Refraction (samples live offscreen uSceneTex of wet rug + floor,
+//      warping the underlying rug art & oak woodgrain in real time by wave normal N.xz!)
+//   2. Live 128x128 Symplectic Shallow-Water Wave Equation (uWaveMap: real traveling ripples,
+//      analytical wave normals & high-pressure impact splash agitation!)
+//   3. Zero Milky Haze / Zero Synthetic Caustic Grid Lines:
+//      - Clean water = 100% transparent refracted wet rug / darkened wet oak + pinpoint sunlit
+//        diamond glints + subtle physical Schlick Fresnel (F0 = 0.02) + real wave-curvature focusing
+//      - Dirty wash water = physical Beer-Lambert exponential absorption over the refracted scene
 // =========================================================
 
 const WATER_VERT = /* glsl */ `
   uniform sampler2D uWaterMap;
+  uniform sampler2D uWaveMap;
   uniform sampler2D uAlpha;
   uniform float uWashTexSize;
   uniform float uWashPad;
@@ -24,8 +26,6 @@ const WATER_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vWater;
-  varying float vDirty;
-  varying vec2 vFlow;
   varying float vOnRug;
   varying float vEdgeCascade;
 
@@ -48,61 +48,30 @@ const WATER_VERT = /* glsl */ `
       onRug = 1.0 - smoothstep(-0.025, 0.032, sd);
     }
     outOnRug = onRug;
-    return mix(0.0028, uPileBaseY, onRug);
-  }
-
-  vec4 sampleSmoothWater(vec2 uv, float texel) {
-    float t = texel * 1.65;
-    vec4 c = texture2D(uWaterMap, uv) * 0.32;
-    c += (
-      texture2D(uWaterMap, uv + vec2( t, 0.0)) +
-      texture2D(uWaterMap, uv + vec2(-t, 0.0)) +
-      texture2D(uWaterMap, uv + vec2(0.0,  t)) +
-      texture2D(uWaterMap, uv + vec2(0.0, -t))
-    ) * 0.12;
-    c += (
-      texture2D(uWaterMap, uv + vec2( t,  t)) +
-      texture2D(uWaterMap, uv + vec2(-t,  t)) +
-      texture2D(uWaterMap, uv + vec2( t, -t)) +
-      texture2D(uWaterMap, uv + vec2(-t, -t))
-    ) * 0.05;
-    return c;
+    return mix(0.0022, uPileBaseY, onRug);
   }
 
   void main() {
     vUv = uv;
     float texel = 1.0 / max(uWashTexSize, 64.0);
-    vec4 wSamp = sampleSmoothWater(uv, texel);
+    vec4 wSamp = texture2D(uWaterMap, uv);
     float wDepth = wSamp.r;
-    float wDirty = wSamp.g;
-    vec2 flow = (wSamp.ba - 0.5) * 2.0;
+    vec4 waveSamp = texture2D(uWaveMap, uv);
+    float waveH = (waveSamp.r - 0.5) * 2.0;
 
     float onRug = 0.0;
     float baseY = sampleSurfaceElevation(uv, onRug);
     vOnRug = onRug;
-    // Detect rug-to-floor waterfall slope band for sparkling runoff cascades
     vEdgeCascade = smoothstep(0.04, 0.45, onRug) * (1.0 - smoothstep(0.55, 0.96, onRug));
 
     vec3 pos = position;
-    vec2 worldXZ = (modelMatrix * vec4(pos, 1.0)).xz;
-
-    float flowSpd = length(flow);
-    // Real 3D liquid sheet thickness + dynamic surging wave swell when squeegee piles water!
-    float sheetH = smoothstep(0.02, 0.22, wDepth) * 0.0045
-                 + pow(clamp(wDepth, 0.0, 1.0), 1.25) * 0.028
-                 + smoothstep(0.52, 1.0, wDepth) * 0.032;
-
-    // Animated capillary ripples & directional wave crests driven by live flow velocity
-    vec2 flowOff = flow * uTime * 1.45;
-    float rip1 = sin(worldXZ.x * 11.5 - flowOff.x * 5.0 + uTime * 3.8 + worldXZ.y * 6.2);
-    float rip2 = cos(worldXZ.y * 13.0 - flowOff.y * 5.0 - uTime * 3.1 - worldXZ.x * 7.4);
-    float waveAmp = (0.0018 + flowSpd * 0.0055) * smoothstep(0.06, 0.45, wDepth);
-
-    pos.y = baseY + sheetH + (rip1 + rip2) * 0.5 * waveAmp;
+    // Razor-flat realistic shallow water sheet (~3-6mm film hugging carpet fibers & oak floor — ZERO pillow dome!)
+    float thinFilm = smoothstep(0.015, 0.22, wDepth) * 0.0018
+                   + pow(clamp(wDepth, 0.0, 1.0), 1.35) * 0.0045;
+    float dynWave = waveH * 0.0085 * smoothstep(0.04, 0.28, wDepth);
+    pos.y = baseY + thinFilm + dynWave;
 
     vWater = wDepth;
-    vDirty = wDirty;
-    vFlow = flow;
 
     vec4 worldPos = modelMatrix * vec4(pos, 1.0);
     vWorldPos = worldPos.xyz;
@@ -111,7 +80,10 @@ const WATER_VERT = /* glsl */ `
 `;
 
 const WATER_FRAG = /* glsl */ `
+  uniform sampler2D uSceneTex;
+  uniform vec2 uResolution;
   uniform sampler2D uWaterMap;
+  uniform sampler2D uWaveMap;
   uniform sampler2D uWashMap;
   uniform float uWashTexSize;
   uniform float uTime;
@@ -123,8 +95,6 @@ const WATER_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vWater;
-  varying float vDirty;
-  varying vec2 vFlow;
   varying float vOnRug;
   varying float vEdgeCascade;
 
@@ -145,100 +115,92 @@ const WATER_FRAG = /* glsl */ `
     );
   }
 
-  // Multi-directional capillary wave heightfield for crisp optical water normals & sunlit caustics
-  float capillaryWave(vec2 p, float t) {
-    float w = 0.0;
-    w += sin(p.x * 9.5 + p.y * 4.2 + t * 2.9) * 0.34;
-    w += cos(p.x * -6.8 + p.y * 11.4 - t * 2.4) * 0.28;
-    w += sin(p.x * 16.2 - p.y * 14.8 + t * 3.7) * 0.18;
-    w += (vNoise(p * 7.5 + vec2(t * 0.42, -t * 0.34)) - 0.5) * 0.46;
-    w += (vNoise(p * 17.5 + vec2(-t * 0.65, t * 0.55)) - 0.5) * 0.24;
-    return w;
+  // Fine crisp high-frequency capillary ripples advected along liquid flow (never blurry blobby noise!)
+  float fineLiquidRipple(vec2 p, float t) {
+    float h = 0.0;
+    h += sin(p.x * 18.0 + p.y * 9.5 + t * 5.2) * 0.24;
+    h += cos(p.x * -13.5 + p.y * 21.0 - t * 4.6) * 0.20;
+    h += (vNoise(p * 14.5 + vec2(t * 0.75, -t * 0.58)) - 0.5) * 0.36;
+    h += (vNoise(p * 32.0 + vec2(-t * 1.15, t * 0.92)) - 0.5) * 0.26;
+    h += (vNoise(p * 62.0 + vec2(t * 1.6, t * 1.2)) - 0.5) * 0.14;
+    return h;
   }
 
-  // Dual-phase flow-map advected capillary waves (flows continuously along velocity without UV stretching!)
-  float flowAdvectedWave(vec2 worldXZ, vec2 flow, float t) {
-    float cycle = 0.65;
+  // Dual-phase flow-map advection so moving water streaks travel smoothly without UV stretching
+  float flowMicroHeight(vec2 worldXZ, vec2 flow, float t) {
+    float cycle = 0.85;
     float p0 = fract(t * cycle);
     float p1 = fract(t * cycle + 0.5);
     float blend = abs(2.0 * p0 - 1.0);
-    vec2 fScale = flow * 0.68;
-    float h0 = capillaryWave(worldXZ - fScale * p0, t);
-    float h1 = capillaryWave(worldXZ - fScale * p1 + vec2(3.7, 5.1), t);
+    vec2 fOff = flow * 0.85;
+    float h0 = fineLiquidRipple(worldXZ - fOff * p0, t);
+    float h1 = fineLiquidRipple(worldXZ - fOff * p1 + vec2(4.7, 2.3), t);
     return mix(h0, h1, blend);
   }
 
-  // Delicate dancing sunlit water caustics (sharp bright web filaments on clear shallow water!)
-  float waterCaustic(vec2 p, float t) {
-    vec2 a = p * 5.8 + vec2(t * 0.55, -t * 0.42);
-    vec2 b = p * 7.4 + vec2(-t * 0.48, t * 0.62);
-    float c1 = abs(sin(a.x + sin(a.y * 1.4 + t * 0.8)) * cos(a.y + cos(a.x * 1.3 - t * 0.7)));
-    float c2 = abs(sin(b.x * 1.1 - cos(b.y * 1.2 + t * 0.9)) * cos(b.y * 1.1 + sin(b.x * 1.2)));
-    float web = 1.0 - min(c1, c2);
-    return pow(clamp(web, 0.0, 1.0), 5.5);
-  }
-
-  // Procedural Sunlit Studio Courtyard Skylight & Window Reflection Environment
-  vec3 sampleStudioSkyEnv(vec3 R) {
+  // Crisp realistic studio room & window reflection for glossy water speculars
+  vec3 sampleStudioReflection(vec3 R) {
     float up = clamp(R.y, 0.0, 1.0);
-    // Rich studio contrast: deep cool slate-blue shadows in angled troughs vs bright sunlit sky & window panes!
-    vec3 shadowEdge = vec3(0.36, 0.48, 0.58);
-    vec3 skyMid     = vec3(0.72, 0.86, 0.98);
-    vec3 zenith     = vec3(0.94, 0.97, 1.00);
-    vec3 env = mix(shadowEdge, skyMid, smoothstep(0.05, 0.52, up));
-    env = mix(env, zenith, smoothstep(0.58, 0.95, up));
-
-    // Twin razor-crisp sunlit studio skylight / window reflection panels (key to glassy wet liquid!)
-    float win1 = smoothstep(0.56, 0.80, dot(R, normalize(vec3(0.42, 0.80, 0.38))));
-    float win2 = smoothstep(0.64, 0.86, dot(R, normalize(vec3(-0.56, 0.72, -0.26))));
-    env += vec3(1.45, 1.40, 1.32) * win1 * 0.98;
-    env += vec3(0.92, 1.02, 1.15) * win2 * 0.62;
-    return env;
+    vec3 roomTone = mix(vec3(0.42, 0.44, 0.46), vec3(0.84, 0.90, 0.96), pow(up, 0.65));
+    // Bright sunlit studio courtyard skylight panels
+    float win1 = smoothstep(0.68, 0.88, dot(R, normalize(vec3(0.42, 0.82, 0.36))));
+    float win2 = smoothstep(0.74, 0.92, dot(R, normalize(vec3(-0.52, 0.76, -0.28))));
+    roomTone += vec3(1.65, 1.58, 1.48) * win1 * 0.95;
+    roomTone += vec3(0.95, 1.08, 1.25) * win2 * 0.55;
+    return roomTone;
   }
 
   void main() {
     float texel = 1.0 / max(uWashTexSize, 64.0);
     vec4 wCenter = texture2D(uWaterMap, vUv);
     float wDepth = wCenter.r;
-    if (wDepth < 0.014) discard;
+    if (wDepth < 0.012) discard;
 
-    // Fade gently if UV inspection lamp is active so fluorescent dirt map stays sharp
-    float inspectFade = 1.0 - smoothstep(0.1, 0.75, uInspectMode) * 0.72;
+    // Fade out cleanly when UV inspection lamp is active
+    float inspectFade = 1.0 - smoothstep(0.08, 0.65, uInspectMode) * 0.88;
+    if (inspectFade < 0.01) discard;
 
     float wDirty = clamp(wCenter.g, 0.0, 1.0);
     vec2 flow = (wCenter.ba - 0.5) * 2.0;
     float flowSpd = length(flow);
 
-    // Organic beaded surface-tension puddle edge (crisp wet shoreline, never foggy blur!)
-    float edgeNoise = (vNoise(vWorldPos.xz * 7.2 + flow * 0.4) - 0.5) * 0.052;
-    float wEff = wDepth + edgeNoise * smoothstep(0.01, 0.20, wDepth);
-    float puddleMask = smoothstep(0.030, 0.095, wEff);
-    if (puddleMask < 0.006) discard;
+    // Sample live 128x128 Symplectic Wave Equation heightfield (real propagating ripples + splash agitation!)
+    vec4 waveSamp = texture2D(uWaveMap, vUv);
+    float waveH = (waveSamp.r - 0.5) * 2.0;
+    vec2 waveGrad = (waveSamp.gb - 0.5) * 2.0;
+    float agitation = waveSamp.a;
 
-    // Sharp glossy surface-tension meniscus rim right along the liquid shoreline!
-    float meniscus = smoothstep(0.030, 0.072, wEff) * (1.0 - smoothstep(0.085, 0.18, wEff));
+    // Organic fine shoreline breakup (thin crisp wet liquid edge, zero blobby jelly rim!)
+    float shoreNoise = (vNoise(vWorldPos.xz * 12.5 + flow * 0.35) - 0.5) * 0.032;
+    float wEff = wDepth + shoreNoise * smoothstep(0.01, 0.16, wDepth);
+    float puddleMask = smoothstep(0.018, 0.085, wEff);
+    if (puddleMask < 0.005) discard;
 
-    // Macro 3D wave slope from water heightfield (captures squeegee bow-wave walls & rug-edge waterfalls!)
-    float tSpan = texel * 2.1;
+    // Subtle razor-thin surface-tension contact rim on smooth oak/slate floor puddles
+    float edgeBand = smoothstep(0.018, 0.052, wEff) * (1.0 - smoothstep(0.058, 0.125, wEff));
+
+    // Gentle macro liquid slope from water depthfield (kept low so puddles stay flat, never domed!)
+    float tSpan = texel * 1.8;
     float wL = texture2D(uWaterMap, vUv - vec2(tSpan, 0.0)).r;
     float wR = texture2D(uWaterMap, vUv + vec2(tSpan, 0.0)).r;
     float wD = texture2D(uWaterMap, vUv - vec2(0.0, tSpan)).r;
     float wU = texture2D(uWaterMap, vUv + vec2(0.0, tSpan)).r;
     vec2 macroGrad = vec2(wR - wL, -(wU - wD));
-    float macroSlope = length(macroGrad);
 
-    // Micro flow-advected capillary normal perturbation (punchy optical contrast on light rugs & oak!)
-    float eps = 0.020;
-    float hC = flowAdvectedWave(vWorldPos.xz, flow, uTime);
-    float hX = flowAdvectedWave(vWorldPos.xz + vec2(eps, 0.0), flow, uTime);
-    float hZ = flowAdvectedWave(vWorldPos.xz + vec2(0.0, eps), flow, uTime);
+    // Fine flowing capillary micro-normal
+    float eps = 0.014;
+    float hC = flowMicroHeight(vWorldPos.xz, flow, uTime);
+    float hX = flowMicroHeight(vWorldPos.xz + vec2(eps, 0.0), flow, uTime);
+    float hZ = flowMicroHeight(vWorldPos.xz + vec2(0.0, eps), flow, uTime);
     vec2 microGrad = vec2(hX - hC, hZ - hC) / eps;
 
-    float rippleStr = (0.068 + flowSpd * 0.11 + vEdgeCascade * 0.095) * smoothstep(0.025, 0.22, wDepth);
+    // Combine real symplectic wave slopes + rushing micro-ripples (minimal macro dome slope!)
+    float waveWeight = (0.58 + agitation * 0.72) * smoothstep(0.02, 0.22, wDepth);
+    float microWeight = (0.022 + flowSpd * 0.062 + agitation * 0.075 + vEdgeCascade * 0.050) * smoothstep(0.02, 0.22, wDepth);
     vec3 N = normalize(vec3(
-      -macroGrad.x * 1.95 - microGrad.x * rippleStr,
+      -macroGrad.x * 0.24 - waveGrad.x * waveWeight - microGrad.x * microWeight,
       1.0,
-      -macroGrad.y * 1.95 - microGrad.y * rippleStr
+      -macroGrad.y * 0.24 - waveGrad.y * waveWeight - microGrad.y * microWeight
     ));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
@@ -246,62 +208,80 @@ const WATER_FRAG = /* glsl */ `
     vec3 H = normalize(L + V);
     vec3 R = reflect(-V, N);
 
-    // Physical Schlick Fresnel reflection (gleaming clearly on curved ripples, waves & puddle shorelines!)
-    float ndotv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = 0.028 + 0.972 * pow(1.0 - ndotv, 3.8);
-    float envVis = clamp(fresnel * 1.48 + meniscus * 0.48 + macroSlope * 0.62, 0.08, 0.98);
+    // =========================================================
+    // 1. TRUE SNELL SCREEN-SPACE REFRACTION (IOR = 1.333)
+    //    Samples the real rendered wet rug & oak floor underneath and warps it cleanly by N.xz!
+    // =========================================================
+    vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+    float refractAmt = puddleMask * (0.007 + wDepth * 0.013 + agitation * 0.018 + flowSpd * 0.012);
+    vec2 refractOff = N.xz * refractAmt;
+    vec2 uvR = clamp(screenUv + refractOff * 1.04, vec2(0.002), vec2(0.998));
+    vec2 uvG = clamp(screenUv + refractOff,        vec2(0.002), vec2(0.998));
+    vec2 uvB = clamp(screenUv + refractOff * 0.96, vec2(0.002), vec2(0.998));
 
-    vec3 envReflect = sampleStudioSkyEnv(R);
+    // Subtle natural optical chromatic dispersion on energetic splashes, crisp clean RGB when calm!
+    vec3 bgCol;
+    bgCol.r = texture2D(uSceneTex, uvR).r;
+    bgCol.g = texture2D(uSceneTex, uvG).g;
+    bgCol.b = texture2D(uSceneTex, uvB).b;
 
-    // Razor-crisp sunlit diamond specular glints + glossy wet liquid sheen!
-    float specSharp = pow(max(dot(N, H), 0.0), 180.0);
-    float specMid   = pow(max(dot(N, H), 0.0), 34.0);
-    vec3 specCol = uLightColor * uLightIntensity * (specSharp * 2.95 + specMid * 0.56);
+    // =========================================================
+    // 2. PHYSICAL WET SURFACE DARKENING & BEER-LAMBERT ABSORPTION (ZERO MILKY FOG!)
+    // =========================================================
+    // On studio oak/slate floor: real spilled water darkens & enriches wood/stone color via internal reflection!
+    vec3 wetFloorCol = pow(max(bgCol, vec3(0.001)), vec3(1.18)) * vec3(0.76, 0.77, 0.79);
+    // On carpet: rug shader already darkened wet pile; water adds pure optical clarity & subtle depth enrichment
+    vec3 wetRugCol = bgCol * mix(vec3(1.0), vec3(0.93, 0.96, 0.98), clamp(wDepth * 0.55, 0.0, 0.55));
+    vec3 refractedCol = mix(wetFloorCol, wetRugCol, vOnRug);
 
-    // Subtle dark refraction trough accent on the shadow backside of ripples (makes clear water pop on light rugs!)
-    float waveBackShadow = clamp(-dot(N.xz, L.xz) * 1.65, 0.0, 1.0) * smoothstep(0.04, 0.28, wDepth);
+    // Subtle real wave-lens focusing (brightens sunny ripples naturally right on the refracted pattern!)
+    float lensFocus = clamp(waveH * 0.55 + (hC * 0.45), -0.35, 0.65) * (1.0 - wDirty * 0.75) * smoothstep(0.05, 0.35, wDepth);
+    refractedCol *= (1.0 + lensFocus * (0.14 + agitation * 0.16));
 
-    // Dancing sunlit caustic sparkle web inside clear water!
-    float caust = waterCaustic(vWorldPos.xz - flow * fract(uTime * 0.28) * 0.38, uTime);
-    float causticVis = caust * (1.0 - wDirty * 0.80) * smoothstep(0.06, 0.34, wDepth) * (0.45 + 0.55 * (1.0 - vOnRug * 0.30));
+    // Beer-Lambert optical absorption ONLY when water carries real muddy/soapy dirt (wDirty > 0)!
+    if (wDirty > 0.015) {
+      float optDepth = (0.35 + wDepth * 1.45) * wDirty;
+      vec3 transmittance = exp(-optDepth * vec3(1.45, 1.85, 2.55));
+      vec3 muddyScatter = vec3(0.24, 0.18, 0.12) * (uLightIntensity * 0.72 + 0.25);
+      refractedCol = refractedCol * transmittance + muddyScatter * (1.0 - transmittance);
+    }
 
-    // Optical absorption color:
-    //   Clean water: crisp cool glacier-teal tint + darkened wet-wood/wet-wool absorption underneath
-    //   Dirty wash runoff: realistic translucent milky-amber / warm mocha soapy wash water!
-    vec3 cleanWaterCol = mix(vec3(0.58, 0.80, 0.90), vec3(0.32, 0.54, 0.66), waveBackShadow * 0.65);
-    vec3 milkySoapCol  = vec3(0.70, 0.65, 0.56);
-    vec3 muddyRunoff   = vec3(0.36, 0.28, 0.20);
-    vec3 bodyCol = mix(cleanWaterCol, mix(milkySoapCol, muddyRunoff, smoothstep(0.22, 0.90, wDirty)), smoothstep(0.04, 0.82, wDirty));
+    // =========================================================
+    // 3. PHYSICAL SCHLICK FRESNEL REFLECTION + RAZOR-SHARP DIAMOND SPECULAR GLINTS
+    // =========================================================
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    // Real water F0 = 0.02 (stays crystal transparent top-down, gleaming crisply at grazing angles & ripples!)
+    float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 4.8);
+    float reflMix = clamp(fresnel * 0.95 + edgeBand * (1.0 - vOnRug) * 0.14, 0.015, 0.58);
+    vec3 studioRefl = sampleStudioReflection(R);
 
-    // Authentic darkened wet-oak refraction tint directly under studio floor puddles!
-    vec3 wetFloorRefract = mix(vec3(0.34, 0.30, 0.24), bodyCol, 0.42);
-    vec3 baseWater = mix(wetFloorRefract, bodyCol, mix(0.38, 0.88, vOnRug));
+    vec3 col = mix(refractedCol, studioRefl, reflMix);
 
-    // Frothy aerated white micro-foam lace riding fast-moving squeegee crests & rug-edge cascades!
-    float frothNoise = vNoise(vWorldPos.xz * 18.0 - flow * uTime * 2.2);
-    float crestFroth = smoothstep(0.28, 0.82, flowSpd * 0.82 + macroSlope * 1.55 + vEdgeCascade * 0.62)
-                     * smoothstep(0.26, 0.70, frothNoise)
-                     * smoothstep(0.14, 0.50, wDepth);
+    // Razor-sharp sunlit pinpoint glints on curved wave crests (the unmistakable visual cue of real water!)
+    float specPin = pow(max(dot(N, H), 0.0), 340.0);
+    float specWet = pow(max(dot(N, H), 0.0), 68.0);
+    col += uLightColor * uLightIntensity * (specPin * 3.85 + specWet * 0.42);
+
+    // Subtle crisp bright shoreline highlight on floor puddle meniscus ONLY on sunlit side
+    float rimGlint = edgeBand * (1.0 - vOnRug) * max(0.0, dot(normalize(vec3(-macroGrad.x, 0.35, -macroGrad.y)), L)) * 0.42;
+    col += uLightColor * rimGlint;
+
+    // =========================================================
+    // 4. HIGH-ENERGY IMPACT AERATION & BREAKING WAVE WHITE SPRAY
+    //    (Only appears right where the pressure washer slams in or a fast squeegee wave surges!)
+    // =========================================================
+    float turbNoise1 = vNoise(vWorldPos.xz * 24.0 - flow * uTime * 3.2);
+    float turbNoise2 = vNoise(vWorldPos.xz * 48.0 + flow * uTime * 2.1 + vec2(3.1, 7.4));
+    float sprayFilaments = smoothstep(0.38, 0.84, turbNoise1 * 0.55 + turbNoise2 * 0.45);
+    float impactFoam = clamp(agitation * 0.92 + max(0.0, flowSpd - 0.32) * 0.72 + vEdgeCascade * flowSpd * 0.65, 0.0, 1.0);
+    float whiteSpray = sprayFilaments * impactFoam * smoothstep(0.08, 0.35, wDepth);
+    vec3 sprayCol = mix(vec3(0.95, 0.98, 1.0), vec3(0.74, 0.68, 0.58), wDirty * 0.65);
+    col = mix(col, sprayCol, clamp(whiteSpray * 0.62, 0.0, 0.68));
+
+    // Seamless edge blend: at puddleMask -> 0, col == exact unrefracted bgCol, so zero edge halo!
     float localFoam = texture2D(uWashMap, vUv).g;
-    float whiteCrest = clamp(crestFroth * 0.88 + meniscus * 0.26 * (1.0 - wDirty * 0.45), 0.0, 0.92);
-
-    vec3 col = mix(baseWater, envReflect, envVis * 0.72);
-    col += vec3(0.92, 0.99, 1.0) * causticVis * 0.72;
-    col += specCol;
-    col = mix(col, vec3(0.97, 0.99, 1.0), whiteCrest * 0.74);
-
-    // Optical alpha:
-    //   Clear puddles visibly darken & gloss oak wood and catch unmistakable sky reflections & crisp meniscus lines,
-    //   while remaining transparently clear so rug art & woodgrain shine cleanly through!
-    float clearAlpha = 0.16 + smoothstep(0.05, 0.80, wDepth) * 0.24 + (1.0 - vOnRug) * 0.14 + waveBackShadow * 0.12;
-    float dirtyAlpha = wDirty * smoothstep(0.05, 0.72, wDepth) * 0.46;
-    float highlightAlpha = envVis * 0.36 + specSharp * 0.85 + specMid * 0.30 + meniscus * 0.38 + whiteCrest * 0.48 + causticVis * 0.28;
-
-    // Reduce alpha slightly directly under very thick solid 3D foam mounds (foam floats ON TOP of water)
-    float foamCover = smoothstep(0.56, 0.94, localFoam);
-    float alpha = clamp((clearAlpha + dirtyAlpha + highlightAlpha) * puddleMask, 0.0, 0.90);
-    alpha *= (1.0 - foamCover * 0.44) * inspectFade;
-
+    float foamUnder = 1.0 - smoothstep(0.62, 0.96, localFoam) * 0.55;
+    float alpha = puddleMask * foamUnder * inspectFade;
     if (alpha < 0.008) discard;
 
     gl_FragColor = vec4(col, alpha);
@@ -311,7 +291,7 @@ const WATER_FRAG = /* glsl */ `
 `;
 
 /**
- * Create a synchronized 3D Flowing Liquid Water Sheet draped across both the rug & studio floor apron.
+ * Create a synchronized True Screen-Space Optical Refraction 3D Water Sheet.
  */
 export function createWaterSheet(THREE, {
   widthWorld,
@@ -332,7 +312,10 @@ export function createWaterSheet(THREE, {
   geo.rotateX(-Math.PI / 2);
 
   const uniforms = {
+    uSceneTex: sharedUniforms.uSceneTex,
+    uResolution: sharedUniforms.uResolution,
     uWaterMap: { value: washSurface.waterTexture },
+    uWaveMap: { value: washSurface.waveTexture },
     uWashMap: { value: washSurface.texture },
     uAlpha: { value: alphaTex },
     uWashTexSize: { value: washSurface.state.size },

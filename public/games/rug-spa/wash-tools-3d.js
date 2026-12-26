@@ -424,11 +424,20 @@ function buildVacuumContactShadowTexture(THREE) {
   return tex;
 }
 
-export function createWashTools3D(THREE, scene) {
+export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   const root = new THREE.Group();
   root.visible = false;
   const gltfLoader = new GLTFLoader();
   const pbrMaps = buildIndustrialPbrMaps(THREE);
+  const fallbackSceneTex = new THREE.DataTexture(new Uint8Array([215, 210, 200, 255]), 1, 1, THREE.RGBAFormat);
+  fallbackSceneTex.needsUpdate = true;
+  const refractSceneUniform = sharedUniforms && sharedUniforms.uSceneTex
+    ? sharedUniforms.uSceneTex
+    : { value: fallbackSceneTex };
+  const refractResUniform = sharedUniforms && sharedUniforms.uResolution
+    ? sharedUniforms.uResolution
+    : { value: new THREE.Vector2(1024, 768) };
+  const hasRefractUniform = { value: (sharedUniforms && sharedUniforms.uSceneTex) ? 1.0 : 0.0 };
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.26, metalness: 0.86 });
   const darkRubberMat = new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.65, metalness: 0.08 });
@@ -1236,7 +1245,10 @@ export function createWashTools3D(THREE, scene) {
     uniforms: {
       uTime: { value: 0 },
       uEnergy: { value: 0 },
-      uDirty: { value: 0 }
+      uDirty: { value: 0 },
+      uSceneTex: refractSceneUniform,
+      uResolution: refractResUniform,
+      uHasRefract: hasRefractUniform
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1267,6 +1279,9 @@ export function createWashTools3D(THREE, scene) {
       uniform float uTime;
       uniform float uEnergy;
       uniform float uDirty;
+      uniform sampler2D uSceneTex;
+      uniform vec2 uResolution;
+      uniform float uHasRefract;
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
       varying vec2 vUv;
@@ -1294,35 +1309,43 @@ export function createWashTools3D(THREE, scene) {
         if (endMask < 0.01 || uEnergy < 0.01) discard;
 
         // Rolling liquid surface micro-ripples tumbling over the curling wave barrel
-        float n1 = vNoise(vec2(vLocalX * 8.5, vUv.x * 12.0 - uTime * 3.8));
-        float n2 = vNoise(vec2(vLocalX * 19.0 + 3.1, vUv.x * 22.0 - uTime * 5.6));
-        vec3 N = normalize(vNormalW + vec3((n1 - 0.5) * 0.34, (n2 - 0.5) * 0.24, (n1 - n2) * 0.30));
+        float n1 = vNoise(vec2(vLocalX * 9.5, vUv.x * 14.0 - uTime * 4.4));
+        float n2 = vNoise(vec2(vLocalX * 22.0 + 3.1, vUv.x * 26.0 - uTime * 6.4));
+        vec3 N = normalize(vNormalW + vec3((n1 - 0.5) * 0.42, (n2 - 0.5) * 0.28, (n1 - n2) * 0.36));
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = normalize(vec3(0.45, 0.84, 0.32));
         vec3 H = normalize(L + V);
 
         float ndv = clamp(dot(N, V), 0.0, 1.0);
-        float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 3.6);
-        float specSharp = pow(max(dot(N, H), 0.0), 140.0);
-        float specBroad = pow(max(dot(N, H), 0.0), 26.0);
+        float fresnel = 0.025 + 0.975 * pow(1.0 - ndv, 4.2);
+        float specSharp = pow(max(dot(N, H), 0.0), 220.0);
+        float specBroad = pow(max(dot(N, H), 0.0), 42.0);
 
-        // Crystal-clear sparkling glacier-aqua (with cool refraction depth) -> translucent milky-latte soapy dirty wash wave!
-        vec3 cleanCol = mix(vec3(0.46, 0.74, 0.86), vec3(0.76, 0.93, 0.99), clamp(N.y * 0.65 + 0.35, 0.0, 1.0));
-        vec3 dirtyCol = vec3(0.52, 0.43, 0.33);
-        vec3 bodyCol = mix(cleanCol, dirtyCol, clamp(uDirty * 0.92, 0.0, 1.0));
-        vec3 skyEnv = mix(vec3(0.76, 0.90, 0.99), vec3(1.0, 0.99, 0.95), clamp(N.y * 0.65 + 0.35, 0.0, 1.0));
+        // True Screen-Space Optical Refraction through the curling liquid wave!
+        vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+        vec2 refrUv = clamp(screenUv + N.xz * 0.045, vec2(0.002), vec2(0.998));
+        vec3 bgRefract = texture2D(uSceneTex, refrUv).rgb;
+        vec3 fallbackCol = mix(vec3(0.48, 0.72, 0.82), vec3(0.50, 0.41, 0.32), clamp(uDirty, 0.0, 1.0));
+
+        // Beer-Lambert optical tinting over the refracted carpet behind the curling wave!
+        vec3 dirtyT = exp(-uDirty * 1.45 * vec3(1.25, 1.65, 2.35));
+        vec3 dirtyScatter = vec3(0.32, 0.25, 0.18);
+        vec3 liquidBody = bgRefract * mix(vec3(0.92, 0.96, 0.99), dirtyT, clamp(uDirty, 0.0, 1.0))
+                        + dirtyScatter * (1.0 - dirtyT) * 0.72;
+        vec3 bodyCol = mix(fallbackCol, liquidBody, uHasRefract);
+
+        vec3 skyEnv = mix(vec3(0.72, 0.84, 0.94), vec3(1.0, 0.99, 0.96), clamp(N.y * 0.65 + 0.35, 0.0, 1.0));
 
         // Aerated white frothy micro-foam lace curling along top crest of the rolling wave!
         float crestBand = smoothstep(0.005, 0.085, vLocalY);
-        float frothLace = smoothstep(0.32, 0.76, n1 * 0.6 + n2 * 0.4) * crestBand;
+        float frothLace = smoothstep(0.34, 0.78, n1 * 0.58 + n2 * 0.42) * crestBand;
 
-        vec3 col = mix(bodyCol, skyEnv, fresnel * 0.72);
-        col += vec3(1.0, 0.99, 0.96) * (specSharp * 2.45 + specBroad * 0.52);
-        col = mix(col, vec3(0.98, 0.99, 1.0), frothLace * (0.72 - uDirty * 0.16));
+        vec3 col = mix(bodyCol, skyEnv, clamp(fresnel * 0.62, 0.02, 0.55));
+        col += vec3(1.0, 0.99, 0.96) * (specSharp * 3.1 + specBroad * 0.46);
+        col = mix(col, vec3(0.96, 0.98, 1.0), frothLace * (0.68 - uDirty * 0.16));
 
-        float alpha = (0.42 + uDirty * 0.32 + fresnel * 0.38 + frothLace * 0.34 + specSharp * 0.58)
-                    * endMask * clamp(uEnergy * 1.18, 0.0, 0.94);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+        float alpha = endMask * clamp(uEnergy * 1.25, 0.0, 0.96);
+        gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1469,11 +1492,14 @@ export function createWashTools3D(THREE, scene) {
   gunRig.add(rHoseCoupler);
   rinseGroup.add(gunRig);
 
-  // Animated Dual-Sheet Volumetric High-Pressure Crystal Water Fan Curtain (GLSL rushing micro-streams!)
+  // Animated Volumetric Refracting High-Pressure Water Fan Sheet (2,000 PSI pressurized crystal streams!)
   const jetFanMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uOpacity: { value: 0 }
+      uOpacity: { value: 0 },
+      uSceneTex: refractSceneUniform,
+      uResolution: refractResUniform,
+      uHasRefract: hasRefractUniform
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -1485,6 +1511,9 @@ export function createWashTools3D(THREE, scene) {
     fragmentShader: /* glsl */ `
       uniform float uTime;
       uniform float uOpacity;
+      uniform sampler2D uSceneTex;
+      uniform vec2 uResolution;
+      uniform float uHasRefract;
       varying vec2 vUv;
 
       float hash21(vec2 p) {
@@ -1507,30 +1536,39 @@ export function createWashTools3D(THREE, scene) {
         if (uOpacity < 0.01) discard;
         // t = 0 at brass nozzle orifice (vUv.y = 1) -> t = 1 at carpet impact line (vUv.y = 0)
         float t = 1.0 - vUv.y;
-        float halfW = mix(0.032, 0.49, pow(t, 0.92));
+        float halfW = mix(0.028, 0.495, pow(t, 0.90));
         float dx = abs(vUv.x - 0.5);
-        float fanMask = 1.0 - smoothstep(halfW * 0.72, halfW, dx);
+        float fanMask = 1.0 - smoothstep(halfW * 0.76, halfW, dx);
         if (fanMask < 0.01) discard;
 
-        // Fan-angle coordinate radiating cleanly out from the nozzle tip!
-        float rayCoord = (vUv.x - 0.5) / max(0.035, halfW);
-        float streamA = vNoise(vec2(rayCoord * 18.0, t * 5.2 - uTime * 21.0));
-        float streamB = vNoise(vec2(rayCoord * 34.0 + 3.7, t * 9.0 - uTime * 29.0));
-        float streak = smoothstep(0.24, 0.82, streamA * 0.56 + streamB * 0.44);
-        // Subtle crisp optical refraction border edges so the pressurized crystal fan pops cleanly over bright cream rugs!
-        float edgeRim = smoothstep(0.62, 0.94, abs(rayCoord)) * fanMask;
+        // High-velocity pressurized water filaments radiating cleanly out of the brass nozzle!
+        float rayCoord = (vUv.x - 0.5) / max(0.032, halfW);
+        float streamA = vNoise(vec2(rayCoord * 22.0, t * 4.5 - uTime * 26.0));
+        float streamB = vNoise(vec2(rayCoord * 46.0 + 3.7, t * 8.5 - uTime * 38.0));
+        float fineFib = vNoise(vec2(rayCoord * 88.0 - 1.9, t * 14.0 - uTime * 48.0));
+        float streak = smoothstep(0.26, 0.84, streamA * 0.46 + streamB * 0.36 + fineFib * 0.18);
 
-        // Bright pressurized aerated core near nozzle -> crisp translucent aqua-silver sheet -> frothy mist impact!
-        float coreBright = (1.0 - smoothstep(0.0, 0.45, t)) * (1.0 - smoothstep(0.0, 0.72, abs(rayCoord)));
-        vec3 baseSheet = mix(vec3(0.56, 0.82, 0.94), vec3(0.84, 0.95, 1.0), streak);
-        vec3 col = mix(baseSheet, vec3(1.0, 1.0, 1.0), clamp(coreBright * 0.82 + streak * 0.45, 0.0, 1.0));
-        col = mix(col, vec3(0.46, 0.76, 0.90), edgeRim * 0.45);
+        // Real Screen-Space Refraction through the rushing water fan sheet!
+        vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+        vec2 jetRefr = vec2((streamA - 0.5) * 0.024 + rayCoord * 0.008, (streamB - 0.5) * 0.020) * (1.0 - t * 0.35);
+        vec3 bgRefr = texture2D(uSceneTex, clamp(screenUv + jetRefr, vec2(0.002), vec2(0.998))).rgb;
 
+        // Crisp pressurized aerated white core near nozzle + glittering sunlit water threads!
+        float coreJet = (1.0 - smoothstep(0.0, 0.48, t)) * (1.0 - smoothstep(0.0, 0.68, abs(rayCoord)));
+        float edgeBevel = smoothstep(0.70, 0.95, abs(rayCoord)) * fanMask;
+        float sparkle = pow(max(0.0, streamB * fineFib), 2.4) * 1.45;
+
+        // Blend refracted carpet smoothly with pressurized aerated crystal water streaks (zero opaque blue sheet!)
+        vec3 waterThread = mix(vec3(0.88, 0.95, 0.99), vec3(1.0, 1.0, 1.0), clamp(coreJet * 0.7 + streak * 0.6, 0.0, 1.0));
+        vec3 refractedFan = mix(bgRefr * 0.96, waterThread, clamp(0.18 + coreJet * 0.64 + streak * 0.46 + edgeBevel * 0.24, 0.0, 0.92));
+        refractedFan += vec3(1.0, 0.99, 0.97) * sparkle * 0.55;
+
+        vec3 col = mix(waterThread, refractedFan, uHasRefract);
         float topFade = smoothstep(0.0, 0.03, t);
-        float botFade = 1.0 - smoothstep(0.90, 1.0, t) * 0.25;
-        float alpha = fanMask * topFade * botFade * (0.42 + coreBright * 0.52 + streak * 0.44 + edgeRim * 0.28) * uOpacity;
+        float botFade = 1.0 - smoothstep(0.92, 1.0, t) * 0.22;
+        float alpha = fanMask * topFade * botFade * (0.48 + coreJet * 0.48 + streak * 0.34) * uOpacity;
 
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1540,15 +1578,15 @@ export function createWashTools3D(THREE, scene) {
     side: THREE.DoubleSide
   });
 
-  const jetFanGeo = new THREE.PlaneGeometry(2.18, 0.72);
+  const jetFanGeo = new THREE.PlaneGeometry(2.22, 0.74);
   const jetFan = new THREE.Mesh(jetFanGeo, jetFanMat);
   jetFan.position.set(0, 0.27, -0.02);
   jetFan.rotation.x = -0.32;
   jetFan.renderOrder = 4;
   rinseGroup.add(jetFan);
 
-  // Second gently angled translucent mist plane giving true 3D thickness to the pressurized fan from side angles!
-  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.72), jetFanMat);
+  // Second gently angled cross-sheet giving true 3D thickness from side & low camera angles
+  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.28, 0.74), jetFanMat);
   jetFanB.position.set(0, 0.27, 0.00);
   jetFanB.rotation.x = -0.22;
   jetFanB.renderOrder = 4;
@@ -1591,19 +1629,19 @@ export function createWashTools3D(THREE, scene) {
       void main() {
         if (uOpacity < 0.01) discard;
         vec2 p = (vUv - 0.5) * 2.0;
-        float dist = length(vec2(p.x, p.y * 1.15));
-        float env = 1.0 - smoothstep(0.24, 1.0, dist);
+        float dist = length(vec2(p.x, p.y * 1.25));
+        float env = 1.0 - smoothstep(0.22, 1.0, dist);
         if (env < 0.01) discard;
 
-        // Energetic outward-dancing hydro-splash spray rings & white micro-mist!
-        float n1 = vNoise(vec2(vUv.x * 16.0, vUv.y * 8.0 - uTime * 9.0));
-        float n2 = vNoise(vec2(vUv.x * 28.0 + 4.3, vUv.y * 14.0 + uTime * 11.5));
-        float spray = smoothstep(0.22, 0.80, n1 * 0.55 + n2 * 0.45);
-        float coreLine = exp(-p.y * p.y * 6.0) * (1.0 - smoothstep(0.62, 1.0, abs(p.x)));
+        // Crisp high-energy outward splash bursts & fine sunlit mist right at impact!
+        float n1 = vNoise(vec2(vUv.x * 20.0, vUv.y * 10.0 - uTime * 14.0));
+        float n2 = vNoise(vec2(vUv.x * 38.0 + 4.3, vUv.y * 18.0 + uTime * 17.5));
+        float spray = smoothstep(0.30, 0.84, n1 * 0.52 + n2 * 0.48);
+        float coreLine = exp(-p.y * p.y * 8.5) * (1.0 - smoothstep(0.66, 1.0, abs(p.x)));
 
-        vec3 col = mix(vec3(0.66, 0.88, 0.97), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.78 + spray * 0.52, 0.0, 1.0));
-        float alpha = (env * spray * 0.74 + coreLine * 0.68) * uOpacity;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+        vec3 col = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.8 + spray * 0.6, 0.0, 1.0));
+        float alpha = (env * spray * 0.62 + coreLine * 0.72) * uOpacity;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1611,12 +1649,87 @@ export function createWashTools3D(THREE, scene) {
     transparent: true,
     depthWrite: false
   });
-  const impactMistGeo = new THREE.PlaneGeometry(2.26, 0.62);
+  const impactMistGeo = new THREE.PlaneGeometry(2.34, 0.68);
   impactMistGeo.rotateX(-Math.PI / 2);
   const impactMist = new THREE.Mesh(impactMistGeo, impactMistMat);
   impactMist.position.set(0, 0.020, 0.08);
   impactMist.renderOrder = 4;
   rinseGroup.add(impactMist);
+
+  // 180 Live Animated High-Velocity Sparkling Water Splash Crown Droplets exploding from impact line!
+  const RINSE_SPRAY_COUNT = 180;
+  const rSprayPos = new Float32Array(RINSE_SPRAY_COUNT * 3);
+  const rSpraySize = new Float32Array(RINSE_SPRAY_COUNT);
+  const rSprayAlpha = new Float32Array(RINSE_SPRAY_COUNT);
+  const rSprayMeta = [];
+  for (let i = 0; i < RINSE_SPRAY_COUNT; i++) {
+    const h1 = (Math.sin(i * 127.1 + 3.1) * 43758.5453) % 1;
+    const h2 = (Math.sin(i * 269.5 + 7.7) * 43758.5453) % 1;
+    const h3 = (Math.sin(i * 419.2 + 1.3) * 43758.5453) % 1;
+    const r1 = h1 < 0 ? h1 + 1 : h1;
+    const r2 = h2 < 0 ? h2 + 1 : h2;
+    const r3 = h3 < 0 ? h3 + 1 : h3;
+    const xLine = (r1 - 0.5) * 2.08;
+    const isMist = i % 3 === 0;
+    rSprayMeta.push({
+      t: r2,
+      spd: isMist ? (2.2 + r3 * 1.8) : (3.1 + r3 * 2.6),
+      x0: xLine,
+      vx: xLine * (0.45 + r3 * 0.55) + (r2 - 0.5) * 0.55,
+      vy: isMist ? (0.48 + r3 * 0.55) : (0.72 + r3 * 0.95),
+      vz: 0.35 + r2 * 0.95,
+      baseSize: isMist ? (0.19 + r3 * 0.16) : (0.045 + r3 * 0.045),
+      alphaScale: isMist ? 0.36 : 0.85
+    });
+  }
+  const rSprayGeo = new THREE.BufferGeometry();
+  rSprayGeo.setAttribute('position', new THREE.BufferAttribute(rSprayPos, 3));
+  rSprayGeo.setAttribute('aSize', new THREE.BufferAttribute(rSpraySize, 1));
+  rSprayGeo.setAttribute('aAlpha', new THREE.BufferAttribute(rSprayAlpha, 1));
+  const rSprayMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uOpacity: { value: 0 },
+      uScale: { value: 0.42 }
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uScale;
+      varying float vAlpha;
+      void main() {
+        vAlpha = aAlpha;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(aSize * uScale * (340.0 / max(0.35, -mvPos.z)), 2.0, 44.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying float vAlpha;
+      void main() {
+        vec2 p = gl_PointCoord - 0.5;
+        float d = length(p);
+        if (d > 0.5) discard;
+        // Crisp glistening water droplet core with soft sunlit specular halo
+        float core = 1.0 - smoothstep(0.06, 0.50, d);
+        float glint = smoothstep(0.18, 0.0, length(p - vec2(-0.12, -0.12)));
+        vec3 col = mix(vec3(0.84, 0.95, 1.0), vec3(1.0, 1.0, 1.0), clamp(core * 0.65 + glint * 0.8, 0.0, 1.0));
+        float a = core * core * vAlpha * uOpacity;
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false
+  });
+  const rinseSprayMesh = new THREE.Points(rSprayGeo, rSprayMat);
+  rinseSprayMesh.frustumCulled = false;
+  rinseSprayMesh.renderOrder = 5;
+  rinseGroup.add(rinseSprayMesh);
+  let rinseSprayFade = 0;
+
   root.add(rinseGroup);
 
   // 5. 💨 Sculpted Boutique Spa Warm-Air Dryer (glowing heater ring, scrolling warm-air ribbons & warm drying glow spot!)
@@ -2170,13 +2283,34 @@ export function createWashTools3D(THREE, scene) {
     }
 
     const rinseActive = toolKey === 'rinse' && pressing;
-    const jetTarget = rinseActive ? (0.90 + 0.08 * Math.sin(sqWavePhase * 2.4)) : 0;
+    const jetTarget = rinseActive ? (0.94 + 0.06 * Math.sin(sqWavePhase * 2.4)) : 0;
     jetFanMat.uniforms.uOpacity.value += (jetTarget - jetFanMat.uniforms.uOpacity.value) * Math.min(1, dt * 20);
-    impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.86 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
+    impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.88 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
     jetFanMat.uniforms.uTime.value = sqWavePhase * 0.08;
     impactMistMat.uniforms.uTime.value = sqWavePhase * 0.08;
     if (rinseActive) {
       impactMist.scale.set(0.95 + 0.09 * Math.sin(sqWavePhase * 1.9), 1.0, 0.90 + 0.22 * Math.cos(sqWavePhase * 2.7));
+    }
+    rinseSprayFade += ((rinseActive ? 1.0 : 0.0) - rinseSprayFade) * Math.min(1, dt * (rinseActive ? 20.0 : 14.0));
+    rinseSprayMesh.visible = toolKey === 'rinse' && rinseSprayFade > 0.015;
+    if (rinseSprayMesh.visible) {
+      rSprayMat.uniforms.uOpacity.value = rinseSprayFade;
+      rSprayMat.uniforms.uScale.value = root.scale.x || 0.42;
+      for (let i = 0; i < RINSE_SPRAY_COUNT; i++) {
+        const d = rSprayMeta[i];
+        d.t = (d.t + dt * d.spd) % 1.0;
+        const u = d.t;
+        rSprayPos[i * 3]     = d.x0 + d.vx * u;
+        rSprayPos[i * 3 + 1] = Math.max(0.012, 0.024 + d.vy * u - 1.35 * u * u);
+        rSprayPos[i * 3 + 2] = 0.06 + d.vz * u;
+        const fadeIn = Math.min(1.0, u * 8.0);
+        const fadeOut = 1.0 - Math.max(0.0, (u - 0.55) / 0.45);
+        rSpraySize[i] = d.baseSize * (0.75 + u * 0.95);
+        rSprayAlpha[i] = fadeIn * fadeOut * d.alphaScale;
+      }
+      rSprayGeo.attributes.position.needsUpdate = true;
+      rSprayGeo.attributes.aSize.needsUpdate = true;
+      rSprayGeo.attributes.aAlpha.needsUpdate = true;
     }
     const dryerActive = toolKey === 'dryer' && pressing;
     if (dryerActive) {
