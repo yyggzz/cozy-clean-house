@@ -1495,7 +1495,9 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   gunRig.add(rHoseCoupler);
   rinseGroup.add(gunRig);
 
-  // Animated Volumetric Refracting High-Pressure Water Fan Sheet (2,000 PSI pressurized crystal streams!)
+  // Animated Aerodynamic Refracting High-Pressure Water Fan Sheet:
+  // Coherent smooth glassy water film near the brass orifice -> aerodynamic shear atomization into
+  // ultra-fine feathered radial spray filaments & delicate mist toward the carpet (no rigid triangle cutoff!)
   const jetFanMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -1539,39 +1541,58 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         if (uOpacity < 0.01) discard;
         // t = 0 at brass nozzle orifice (vUv.y = 1) -> t = 1 at carpet impact line (vUv.y = 0)
         float t = 1.0 - vUv.y;
-        float halfW = mix(0.028, 0.495, pow(t, 0.90));
-        float dx = abs(vUv.x - 0.5);
-        float fanMask = 1.0 - smoothstep(halfW * 0.76, halfW, dx);
+        float halfW = mix(0.026, 0.495, pow(t, 0.88));
+        float rayCoord = (vUv.x - 0.5) / max(0.028, halfW);
+        float absRay = abs(rayCoord);
+
+        // Aerodynamic breakup progression: coherent liquid film near nozzle -> fine atomized radial mist downstream
+        float atomize = smoothstep(0.16, 0.68, t);
+        float edgeJitter = (vNoise(vec2(rayCoord * 16.0, t * 7.0 - uTime * 28.0)) - 0.5) * 0.14 * atomize;
+        float fanMask = 1.0 - smoothstep(mix(0.84, 0.52, atomize), 1.02 + edgeJitter, absRay);
         if (fanMask < 0.01) discard;
 
-        // High-velocity pressurized water filaments radiating cleanly out of the brass nozzle!
-        float rayCoord = (vUv.x - 0.5) / max(0.032, halfW);
-        float streamA = vNoise(vec2(rayCoord * 22.0, t * 4.5 - uTime * 26.0));
-        float streamB = vNoise(vec2(rayCoord * 46.0 + 3.7, t * 8.5 - uTime * 38.0));
-        float fineFib = vNoise(vec2(rayCoord * 88.0 - 1.9, t * 14.0 - uTime * 48.0));
-        float streak = smoothstep(0.26, 0.84, streamA * 0.46 + streamB * 0.36 + fineFib * 0.18);
+        // Multi-scale high-frequency radial water filaments & atomized micro-spray texture
+        float sCoarse = vNoise(vec2(rayCoord * 24.0, t * 5.0 - uTime * 30.0));
+        float sMed    = vNoise(vec2(rayCoord * 62.0 + 3.1, t * 11.0 - uTime * 44.0));
+        float sFine   = vNoise(vec2(rayCoord * 135.0 - 2.3, t * 22.0 - uTime * 62.0));
+        float microSpray = vNoise(vec2(rayCoord * 190.0 + 7.4, t * 34.0 - uTime * 74.0));
 
-        // Real Screen-Space Refraction through the rushing water fan sheet!
+        float filaments = smoothstep(0.28, 0.86, sCoarse * 0.34 + sMed * 0.38 + sFine * 0.28);
+        float fineMist = smoothstep(0.22, 0.84, sMed * 0.42 + sFine * 0.36 + microSpray * 0.22);
+
+        // Live Screen-Space Refraction through the thin pressurized liquid sheet!
         vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
-        vec2 jetRefr = vec2((streamA - 0.5) * 0.024 + rayCoord * 0.008, (streamB - 0.5) * 0.020) * (1.0 - t * 0.35);
+        float refrScale = mix(0.018, 0.009, atomize);
+        vec2 jetRefr = vec2((sCoarse - 0.5) * refrScale + rayCoord * 0.005, (sMed - 0.5) * refrScale);
         vec3 bgRefr = texture2D(uSceneTex, clamp(screenUv + jetRefr, vec2(0.002), vec2(0.998))).rgb;
 
-        // Crisp pressurized aerated white core near nozzle + glittering sunlit water threads!
-        float coreJet = (1.0 - smoothstep(0.0, 0.48, t)) * (1.0 - smoothstep(0.0, 0.68, abs(rayCoord)));
-        float edgeBevel = smoothstep(0.70, 0.95, abs(rayCoord)) * fanMask;
-        float sparkle = pow(max(0.0, streamB * fineFib), 2.4) * 1.45;
+        // Coherent glassy film edge right out of the nozzle (like real high-pressure flat-fan nozzles!)
+        float coherentFilm = (1.0 - atomize);
+        float filmRim = smoothstep(0.68, 0.94, absRay) * coherentFilm;
+        float coreSheen = (1.0 - smoothstep(0.0, 0.36, t)) * (1.0 - smoothstep(0.0, 0.72, absRay));
+        float sparkle = pow(max(0.0, sFine * microSpray), 2.8) * (0.65 + atomize * 1.15);
 
-        // Blend refracted carpet smoothly with pressurized aerated crystal water streaks (zero opaque blue sheet!)
-        vec3 waterThread = mix(vec3(0.88, 0.95, 0.99), vec3(1.0, 1.0, 1.0), clamp(coreJet * 0.7 + streak * 0.6, 0.0, 1.0));
-        vec3 refractedFan = mix(bgRefr * 0.96, waterThread, clamp(0.18 + coreJet * 0.64 + streak * 0.46 + edgeBevel * 0.24, 0.0, 0.92));
-        refractedFan += vec3(1.0, 0.99, 0.97) * sparkle * 0.55;
+        // Transparent refracted glass-water look (never an opaque white sheet!)
+        vec3 coolFilm = bgRefr * mix(0.97, 0.84, filmRim * 0.65) + vec3(0.04, 0.07, 0.10) * filmRim;
+        vec3 sprayLight = mix(vec3(0.88, 0.94, 0.98), vec3(1.0, 1.0, 1.0), clamp(coreSheen * 0.65 + filaments * 0.55, 0.0, 1.0));
+        float sprayMix = clamp(
+          coherentFilm * (0.14 + coreSheen * 0.36 + filmRim * 0.32) +
+          atomize * (0.12 + filaments * 0.32 + fineMist * 0.24),
+          0.0,
+          0.74
+        );
+        vec3 refractedFan = mix(coolFilm, sprayLight, sprayMix);
+        refractedFan += vec3(1.0, 0.99, 0.97) * sparkle * 0.62;
 
-        vec3 col = mix(waterThread, refractedFan, uHasRefract);
+        vec3 col = mix(sprayLight, refractedFan, uHasRefract);
         float topFade = smoothstep(0.0, 0.03, t);
-        float botFade = 1.0 - smoothstep(0.92, 1.0, t) * 0.22;
-        float alpha = fanMask * topFade * botFade * (0.48 + coreJet * 0.48 + streak * 0.34) * uOpacity;
+        float botFade = 1.0 - smoothstep(0.90, 1.0, t) * 0.28;
+        float alpha = fanMask * topFade * botFade * (
+          coherentFilm * (0.58 + filmRim * 0.28 + coreSheen * 0.22) +
+          atomize * (0.28 + filaments * 0.36 + fineMist * 0.24)
+        ) * uOpacity;
 
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.86));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1581,21 +1602,21 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     side: THREE.DoubleSide
   });
 
-  const jetFanGeo = new THREE.PlaneGeometry(2.22, 0.74);
+  const jetFanGeo = new THREE.PlaneGeometry(2.22, 0.50);
   const jetFan = new THREE.Mesh(jetFanGeo, jetFanMat);
-  jetFan.position.set(0, 0.27, -0.02);
+  jetFan.position.set(0, 0.215, 0.015);
   jetFan.rotation.x = -0.32;
   jetFan.renderOrder = 4;
   rinseGroup.add(jetFan);
 
-  // Second gently angled cross-sheet giving true 3D thickness from side & low camera angles
-  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.28, 0.74), jetFanMat);
-  jetFanB.position.set(0, 0.27, 0.00);
-  jetFanB.rotation.x = -0.22;
+  // Second gently angled cross-sheet giving subtle volumetric depth from side & low camera angles
+  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.50), jetFanMat);
+  jetFanB.position.set(0, 0.215, 0.022);
+  jetFanB.rotation.x = -0.25;
   jetFanB.renderOrder = 4;
   rinseGroup.add(jetFanB);
 
-  // Animated High-Pressure Impact Hydro-Splash Collar dancing right where the water fan strikes the rug!
+  // Subtle High-Frequency Aerated Impact Contact Line right where the water fan strikes the carpet!
   const impactMistMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -1632,20 +1653,19 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       void main() {
         if (uOpacity < 0.01) discard;
         vec2 p = (vUv - 0.5) * 2.0;
-        float dist = length(vec2(p.x, p.y * 1.25));
-        float env = 1.0 - smoothstep(0.22, 1.0, dist);
+        float dist = length(vec2(p.x, p.y * 1.4));
+        float env = 1.0 - smoothstep(0.25, 1.0, dist);
         if (env < 0.01) discard;
 
-        // Crisp high-energy aerated impact line & ultra-fine micro-spray sparkle right where the fan strikes the rug
-        float n1 = vNoise(vec2(vUv.x * 38.0, vUv.y * 14.0 - uTime * 18.0));
-        float n2 = vNoise(vec2(vUv.x * 74.0 + 4.3, vUv.y * 26.0 + uTime * 23.0));
-        float spray = smoothstep(0.36, 0.88, n1 * 0.48 + n2 * 0.52);
-        float sparkle = pow(max(0.0, n1 * n2), 2.2) * 1.4;
-        float coreLine = exp(-p.y * p.y * 16.5) * (1.0 - smoothstep(0.72, 1.0, abs(p.x)));
+        float n1 = vNoise(vec2(vUv.x * 46.0, vUv.y * 16.0 - uTime * 22.0));
+        float n2 = vNoise(vec2(vUv.x * 92.0 + 4.3, vUv.y * 30.0 + uTime * 28.0));
+        float spray = smoothstep(0.40, 0.90, n1 * 0.48 + n2 * 0.52);
+        float sparkle = pow(max(0.0, n1 * n2), 2.5) * 1.5;
+        float coreLine = exp(-p.y * p.y * 22.0) * (1.0 - smoothstep(0.74, 1.0, abs(p.x)));
 
-        vec3 col = mix(vec3(0.90, 0.96, 1.0), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.82 + spray * 0.55 + sparkle, 0.0, 1.0));
-        float alpha = (env * spray * 0.34 + coreLine * (0.48 + spray * 0.24) + env * sparkle * 0.28) * uOpacity;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+        vec3 col = mix(vec3(0.90, 0.96, 1.0), vec3(1.0, 1.0, 1.0), clamp(coreLine * 0.8 + spray * 0.5 + sparkle, 0.0, 1.0));
+        float alpha = (env * spray * 0.24 + coreLine * (0.42 + spray * 0.22) + env * sparkle * 0.24) * uOpacity;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -1653,30 +1673,206 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     transparent: true,
     depthWrite: false
   });
-  const impactMistGeo = new THREE.PlaneGeometry(2.30, 0.54);
+  const impactMistGeo = new THREE.PlaneGeometry(2.26, 0.44);
   impactMistGeo.rotateX(-Math.PI / 2);
   const impactMist = new THREE.Mesh(impactMistGeo, impactMistMat);
-  impactMist.position.set(0, 0.018, 0.07);
+  impactMist.position.set(0, 0.018, 0.06);
   impactMist.renderOrder = 4;
   rinseGroup.add(impactMist);
 
   // =========================================================
-  // World-Space Photorealistic Optical Water Droplet System (540 Instanced Velocity-Stretched Glass Beads!)
-  // - True 2D screen-velocity teardrop stretching (fast liquid needles -> crisp round beads at arc apex!)
-  // - Optical glass-lens shading: Snell screen-space micro-refraction, dark TIR rim, Fresnel ring,
-  //   sun-aligned diamond specular glint, and opposing internal caustic exit crescent!
-  // - True world-space ballistic inertia, air drag, gravity, and carpet micro-rebound!
+  // Procedural 4x4 Analytical Metaball Liquid-Splash Normal + Mask Atlas (512x512, 16 organic splash shapes!)
+  // - Replaces uniform smooth round "pearls" with true Rayleigh-Plateau water breakup clusters:
+  //   * Tiles 0..7 : Tearing splash crowns, curved liquid fingers & irregular satellite micro-drops
+  //   * Tiles 8..11: Pinched wobbling liquid ligaments + tiny trailing droplets
+  //   * Tiles 12..15: Ultra-fine directional atomized radial spray wisps
+  // - Stores analytical liquid surface normal (RG), thickness (B), and sharp anti-aliased meniscus mask (A)
   // =========================================================
-  const MAX_WATER_DROPS = 720;
+  function buildWaterSplashAtlas() {
+    const ATLAS = 512;
+    const GRID = 4;
+    const TILE = ATLAS / GRID; // 128px per organic splash tile
+    const data = new Uint8Array(ATLAS * ATLAS * 4);
+
+    let seed = 133791;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let ty = 0; ty < GRID; ty++) {
+      for (let tx = 0; tx < GRID; tx++) {
+        const idxTile = ty * GRID + tx;
+        const blobs = []; // { x, y, r2, sx, sy } in normalized tile coords [-1, 1]
+
+        if (idxTile < 8) {
+          // Archetype 1: Curved tearing splash crown finger + pinched neck + wildly varied satellite drops!
+          const curveDir = (idxTile % 2 === 0 ? 1 : -1) * (0.25 + rand() * 0.35);
+          const baseTilt = (rand() - 0.5) * 0.35;
+          const nSpine = 7 + (idxTile % 3);
+          for (let k = 0; k < nSpine; k++) {
+            const u = k / (nSpine - 1);
+            const px = baseTilt * (1.0 - u) + curveDir * u * u + (rand() - 0.5) * 0.08;
+            const py = -0.68 + u * 1.18 + (rand() - 0.5) * 0.05;
+            // Taper unevenly along the splash finger so it forms realistic pinched necks & bumpy crests!
+            const pinch = 0.72 + 0.34 * Math.sin(u * Math.PI * 2.4 + idxTile);
+            const r = (0.145 * (1.0 - u * 0.62) + 0.032) * pinch;
+            blobs.push({ x: px, y: py, r2: r * r, sx: 1.0, sy: 1.0 });
+          }
+          // Side tearing wisp / fork branch
+          const forkSign = -Math.sign(curveDir || 1);
+          const nFork = 3 + (idxTile % 2);
+          for (let k = 0; k < nFork; k++) {
+            const u = k / nFork;
+            const r = 0.072 * (1.0 - u * 0.52);
+            blobs.push({
+              x: baseTilt + forkSign * (0.14 + u * 0.34) + (rand() - 0.5) * 0.06,
+              y: -0.45 + u * 0.55 + (rand() - 0.5) * 0.06,
+              r2: r * r,
+              sx: 1.0,
+              sy: 1.0
+            });
+          }
+          // 6-9 irregular tiny satellite droplets pinched off around the crown tips
+          const nSat = 6 + (idxTile % 4);
+          for (let k = 0; k < nSat; k++) {
+            const ang = rand() * Math.PI * 2;
+            const dist = 0.28 + rand() * 0.50;
+            const r = 0.018 + Math.pow(rand(), 2.2) * 0.048;
+            blobs.push({
+              x: Math.max(-0.82, Math.min(0.82, curveDir * 0.5 + Math.cos(ang) * dist)),
+              y: Math.max(-0.82, Math.min(0.82, 0.10 + Math.sin(ang) * dist)),
+              r2: r * r,
+              sx: 0.85 + rand() * 0.45,
+              sy: 0.75 + rand() * 0.50
+            });
+          }
+        } else if (idxTile < 12) {
+          // Archetype 2: Irregular wobbling liquid ligament + 3-5 asymmetric trailing satellite micro-drops
+          const nCore = 4;
+          for (let k = 0; k < nCore; k++) {
+            const u = k / (nCore - 1);
+            const r = (0.105 - u * 0.042) * (0.85 + rand() * 0.30);
+            blobs.push({
+              x: (rand() - 0.5) * 0.16,
+              y: 0.36 - u * 0.62 + (rand() - 0.5) * 0.08,
+              r2: r * r,
+              sx: 0.90 + rand() * 0.35,
+              sy: 0.70 + rand() * 0.35
+            });
+          }
+          const nSat = 5 + (idxTile % 3);
+          for (let k = 0; k < nSat; k++) {
+            const r = 0.015 + Math.pow(rand(), 2.0) * 0.038;
+            blobs.push({
+              x: (rand() - 0.5) * 1.15,
+              y: (rand() - 0.5) * 1.40,
+              r2: r * r,
+              sx: 0.95 + rand() * 0.45,
+              sy: 0.65 + rand() * 0.40
+            });
+          }
+        } else {
+          // Archetype 3: Fine directional atomized radial spray wisps (image_2.png micro-spray texture!)
+          const nMicro = 18;
+          for (let k = 0; k < nMicro; k++) {
+            const r = 0.014 + Math.pow(rand(), 1.9) * 0.024;
+            blobs.push({
+              x: (rand() - 0.5) * 1.35,
+              y: (rand() - 0.5) * 1.48,
+              r2: r * r,
+              sx: 1.55, // subtly elongated along vertical velocity axis
+              sy: 0.52
+            });
+          }
+        }
+
+        // Rasterize analytical metaball scalar field F(x,y) & exact analytical gradient (gx, gy)
+        for (let py = 0; py < TILE; py++) {
+          const v = (py + 0.5) / TILE * 2.0 - 1.0; // -1..+1
+          const rowOff = ((ty * TILE + py) * ATLAS + tx * TILE) * 4;
+          // Soft margin fade near tile border so no splash ever clips a hard square edge
+          const edgeV = Math.max(0, 1.0 - Math.max(0, Math.abs(v) - 0.80) / 0.20);
+
+          for (let px = 0; px < TILE; px++) {
+            const u = (px + 0.5) / TILE * 2.0 - 1.0;
+            const edgeU = Math.max(0, 1.0 - Math.max(0, Math.abs(u) - 0.80) / 0.20);
+            const borderEnv = edgeU * edgeV;
+
+            let F = 0.0;
+            let gx = 0.0;
+            let gy = 0.0;
+            if (borderEnv > 0.001) {
+              for (let b = 0; b < blobs.length; b++) {
+                const bl = blobs[b];
+                const dx = (u - bl.x) * bl.sx;
+                const dy = (v - bl.y) * bl.sy;
+                const d2 = dx * dx + dy * dy + 0.00022;
+                const contrib = bl.r2 / d2;
+                F += contrib;
+                const gMag = -2.0 * contrib / d2;
+                gx += gMag * dx * bl.sx;
+                gy += gMag * dy * bl.sy;
+              }
+              F *= borderEnv;
+            }
+
+            // Sharp anti-aliased liquid meniscus boundary at iso-surface F = 1.0
+            const mask = Math.max(0, Math.min(1, (F - 0.86) / 0.28));
+            const smoothMask = mask * mask * (3.0 - 2.0 * mask);
+
+            // Analytical 3D liquid dome normal: steep around curved meniscus (F ~ 1.0), gently rippled inside!
+            let nx = 0.0;
+            let ny = 0.0;
+            if (smoothMask > 0.004) {
+              const gLen = Math.hypot(gx, gy) + 1e-5;
+              const edgeSlope = Math.min(0.95, 1.0 / (0.85 + Math.max(0, F - 0.95) * 0.85));
+              // Internal capillary glass ripples inside thicker splash sheets
+              const ripX = Math.sin(u * 26.0 + v * 17.0 + idxTile) * 0.14;
+              const ripY = Math.cos(u * 19.0 - v * 29.0 + idxTile * 1.7) * 0.14;
+              nx = Math.max(-0.96, Math.min(0.96, (-gx / gLen) * edgeSlope + ripX * (1.0 - edgeSlope * 0.6)));
+              ny = Math.max(-0.96, Math.min(0.96, (-gy / gLen) * edgeSlope + ripY * (1.0 - edgeSlope * 0.6)));
+            }
+            const thick = Math.max(0, Math.min(1, (F - 0.92) / 1.9));
+
+            const o = rowOff + px * 4;
+            data[o]     = Math.round((nx * 0.5 + 0.5) * 255);
+            data[o + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+            data[o + 2] = Math.round(thick * 255);
+            data[o + 3] = Math.round(smoothMask * 255);
+          }
+        }
+      }
+    }
+
+    const tex = new THREE.DataTexture(data, ATLAS, ATLAS, THREE.RGBAFormat);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  const splashAtlasTex = buildWaterSplashAtlas();
+
+  // =========================================================
+  // World-Space Organic Metaball Liquid-Splash System (180 Instanced Refracting Splash Clusters!)
+  // - Uses our 16-tile analytical metaball liquid atlas: irregular tearing splash crowns,
+  //   pinched liquid filaments, asymmetric satellite micro-drops, and fine radial spray wisps.
+  // - 100% transparent refracted interiors + razor-crisp cool-blue TIR glass outlines + white mirror glints!
+  // - Clumped low-altitude burst emission right over the wet carpet (ZERO uniform pearl clouds!)
+  // =========================================================
+  const MAX_WATER_DROPS = 180;
   const wDropPos = new Float32Array(MAX_WATER_DROPS * 3);
   const wDropVel = new Float32Array(MAX_WATER_DROPS * 3);
-  const wDropMeta = new Float32Array(MAX_WATER_DROPS * 4); // [radius, alpha, kind(0=bead,1=mist), seed]
+  const wDropMeta = new Float32Array(MAX_WATER_DROPS * 4); // [halfSize, alpha, tileIdx(0..15), flipSign*tilt]
   const wDropLife = new Float32Array(MAX_WATER_DROPS);
   const wDropMaxLife = new Float32Array(MAX_WATER_DROPS);
   const wDropDrag = new Float32Array(MAX_WATER_DROPS);
   const wDropGrav = new Float32Array(MAX_WATER_DROPS);
   const wDropFloorY = new Float32Array(MAX_WATER_DROPS);
-  const wDropBounced = new Uint8Array(MAX_WATER_DROPS);
   const wDropBaseRad = new Float32Array(MAX_WATER_DROPS);
   const wDropBaseAlpha = new Float32Array(MAX_WATER_DROPS);
   for (let i = 0; i < MAX_WATER_DROPS; i++) {
@@ -1704,6 +1900,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
   const waterDropletsMat = new THREE.ShaderMaterial({
     uniforms: {
+      uSplashAtlas: { value: splashAtlasTex },
       uSceneTex: refractSceneUniform,
       uResolution: refractResUniform,
       uHasRefract: hasRefractUniform,
@@ -1716,26 +1913,24 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
       uniform vec3 uLightDir;
 
-      varying vec2 vLocal;
+      varying vec2 vTileUv;
       varying float vAlpha;
-      varying float vKind;
-      varying float vStretch;
-      varying float vSeed;
+      varying float vIsSpray;
       varying vec2 vAxisY;
       varying vec2 vLight2D;
+      varying float vFlipX;
 
       void main() {
         float rad = aDropMeta.x;
         float alpha = aDropMeta.y;
         if (alpha < 0.005 || rad <= 0.0001) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-          vLocal = vec2(0.0);
+          vTileUv = vec2(0.0);
           vAlpha = 0.0;
-          vKind = 0.0;
-          vStretch = 1.0;
-          vSeed = 0.0;
+          vIsSpray = 0.0;
           vAxisY = vec2(0.0, 1.0);
           vLight2D = vec2(-0.5, 0.8);
+          vFlipX = 1.0;
           return;
         }
 
@@ -1743,122 +1938,106 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         vec3 velView = mat3(viewMatrix) * aDropVel;
         vec2 vel2D = velView.xy;
         float speed2D = length(vel2D);
-        vec2 axisY = speed2D > 0.04 ? (vel2D / speed2D) : vec2(0.0, 1.0);
+        vec2 baseY = speed2D > 0.05 ? (vel2D / speed2D) : vec2(0.0, 1.0);
+
+        // Apply slight organic tilt encoded in aDropMeta.w (sign = horizontal flip for 32+ unique shapes!)
+        float flipX = aDropMeta.w < 0.0 ? -1.0 : 1.0;
+        float tilt = abs(aDropMeta.w) - 1.0;
+        float ct = cos(tilt);
+        float st = sin(tilt);
+        vec2 axisY = normalize(vec2(baseY.x * ct - baseY.y * st, baseY.x * st + baseY.y * ct));
         vec2 axisX = vec2(axisY.y, -axisY.x);
 
-        // Enforce a delicate anti-aliased minimum screen size (~2.15px radius) so fine beads gleam crisply at overview zoom
-        float dist = max(0.35, -mvCenter.z);
-        float pxWorld = dist * 0.00150;
-        float effRad = max(rad, pxWorld * (aDropMeta.z > 0.5 ? 2.8 : 2.15));
-
-        // Authentic shutter-speed teardrop motion stretch: fast droplets elongate into slender liquid needles,
-        // then smoothly relax back into tiny jewel-like spherical water beads near their parabolic apex!
-        float stretch = (aDropMeta.z < 0.5)
-          ? (1.0 + clamp(speed2D * 1.15, 0.0, 2.8))
-          : (1.0 + clamp(speed2D * 0.38, 0.0, 1.0));
-        float widthScale = 1.0 / sqrt(mix(1.0, stretch, 0.42));
+        float tileIdx = floor(aDropMeta.z + 0.5);
+        float isSpray = step(11.5, tileIdx);
+        // Gentle velocity elongation so metaball splash crowns stay sculptural (no rubbery distortion!)
+        float stretch = mix(1.0 + clamp(speed2D * 0.22, 0.0, 0.42), 1.0 + clamp(speed2D * 0.45, 0.0, 0.85), isSpray);
 
         vec2 localPos = position.xy;
-        vec2 viewOffset = axisX * (localPos.x * effRad * widthScale) + axisY * (localPos.y * effRad * stretch);
+        vec2 viewOffset = axisX * (localPos.x * rad) + axisY * (localPos.y * rad * stretch);
 
         vec4 mvPos = mvCenter;
         mvPos.xy += viewOffset;
         gl_Position = projectionMatrix * mvPos;
 
+        // Map localPos [-1, 1] into the selected 4x4 metaball atlas tile with 2px safety inset
+        float col = mod(tileIdx, 4.0);
+        float row = floor(tileIdx * 0.25);
+        vec2 u01 = vec2(localPos.x * flipX * 0.5 + 0.5, localPos.y * 0.5 + 0.5);
+        vec2 insetUv = clamp(u01, vec2(0.02), vec2(0.98));
+        vTileUv = (vec2(col, row) + insetUv) * 0.25;
+
         vec3 lView = normalize(mat3(viewMatrix) * normalize(uLightDir));
         vLight2D = normalize(lView.xy + vec2(0.0001, 0.0001));
-        vLocal = localPos;
         vAlpha = alpha;
-        vKind = aDropMeta.z;
-        vStretch = stretch;
-        vSeed = aDropMeta.w;
+        vIsSpray = isSpray;
         vAxisY = axisY;
+        vFlipX = flipX;
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform sampler2D uSplashAtlas;
       uniform sampler2D uSceneTex;
       uniform vec2 uResolution;
       uniform float uHasRefract;
 
-      varying vec2 vLocal;
+      varying vec2 vTileUv;
       varying float vAlpha;
-      varying float vKind;
-      varying float vStretch;
-      varying float vSeed;
+      varying float vIsSpray;
       varying vec2 vAxisY;
       varying vec2 vLight2D;
+      varying float vFlipX;
 
       void main() {
         if (vAlpha < 0.005) discard;
-        vec2 p = vLocal;
+        vec4 tap = texture2D(uSplashAtlas, vTileUv);
+        float mask = smoothstep(0.18, 0.62, tap.a);
+        if (mask < 0.01) discard;
 
-        if (vKind > 0.5) {
-          // Tier C: Ultra-fine sunlit atomized micro-mist (delicate gossamer glint, never milky smoke)
-          float d = length(p);
-          if (d > 1.0) discard;
-          float soft = pow(1.0 - d, 2.2);
-          float glint = smoothstep(0.45, 0.0, length(p - vec2(-0.18, 0.22)));
-          vec3 mistCol = mix(vec3(0.92, 0.97, 1.0), vec3(1.0, 1.0, 1.0), glint * 0.72);
-          float a = soft * vAlpha * 0.26;
-          if (a < 0.008) discard;
-          gl_FragColor = vec4(mistCol, a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          return;
-        }
-
-        // Tier A & B: Crisp optical water bead / velocity-stretched teardrop needle!
-        float stretchAmt = clamp((vStretch - 1.0) / 2.2, 0.0, 1.0);
-        // Taper the trailing tail (p.y < 0) so fast-moving water forms aerodynamic liquid teardrops
-        float taper = mix(1.0, mix(0.52, 1.12, smoothstep(-1.0, 0.42, p.y)), stretchAmt * 0.78);
-        vec2 q = vec2(p.x / max(0.30, taper), p.y);
-        float d = length(q);
-        if (d > 1.0) discard;
-
-        // Razor-crisp liquid meniscus edge (zero fuzzy cotton-ball halo!)
-        float bodyMask = 1.0 - smoothstep(0.72, 0.99, d);
-
-        // Convex liquid lens normal in droplet local space
-        float nz = sqrt(max(0.02, 1.0 - d * d));
-        vec3 N = normalize(vec3(q.x, q.y, nz));
-
-        // Rotate studio sun direction into droplet's velocity-aligned screen frame
+        // Analytical 3D metaball liquid surface normal rotated into screen space
+        vec2 nLoc = (tap.rg * 2.0 - 1.0);
+        nLoc.x *= vFlipX;
+        float nz = sqrt(max(0.04, 1.0 - min(0.96, dot(nLoc, nLoc))));
         vec2 axisY = normalize(vAxisY);
         vec2 axisX = vec2(axisY.y, -axisY.x);
-        vec2 lLocal2D = vec2(dot(vLight2D, axisX), dot(vLight2D, axisY));
-        vec3 L = normalize(vec3(lLocal2D * 0.74, 0.67));
-        vec3 V = vec3(0.0, 0.0, 1.0);
-        vec3 H = normalize(L + V);
+        vec2 nScreen = axisX * nLoc.x + axisY * nLoc.y;
+        vec3 N = normalize(vec3(nScreen, nz));
 
-        // Physical clear-water sphere optics (IOR 1.333):
-        // 1. Crisp sky Fresnel rim reflection (catches studio skylight around grazing meniscus)
-        float fresnel = pow(1.0 - max(0.0, N.z), 2.2);
-        // 2. Brilliant diamond sun specular glint on upper sun-facing dome
-        float spec = pow(max(0.0, dot(N, H)), 26.0) * 2.85 + pow(max(0.0, dot(N, H)), 8.0) * 0.55;
-        // 3. Opposing internal caustic lens exit crescent (light refracted through bead focuses at opposite rim!)
-        vec3 Lopp = normalize(vec3(-lLocal2D * 0.65, 0.76));
-        float causticExit = pow(max(0.0, dot(N, Lopp)), 7.5) * 0.85;
-        // 4. Crisp dark total-internal-reflection meniscus rim (makes clear droplets pop cleanly over bright wool/oak!)
-        float darkRim = smoothstep(0.42, 0.92, d) * (0.48 + 0.52 * max(0.0, -dot(q, lLocal2D)));
-
-        // Live screen-space convex micro-lens refraction through each droplet
+        // Live Screen-Space Refraction warped by exact organic liquid curvature!
         vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
-        vec2 refrOffset = (axisX * q.x + axisY * q.y) * (0.0065 + 0.0040 * (1.0 - stretchAmt));
+        vec2 refrOffset = nScreen * mix(0.020, 0.010, vIsSpray);
         vec3 bgCol = texture2D(uSceneTex, clamp(screenUv - refrOffset, vec2(0.002), vec2(0.998))).rgb;
 
-        // Crisp dark-aqua TIR contrast rim + bright caustic exit + brilliant silver-white sunlit Fresnel/glint
-        vec3 refrTint = bgCol * mix(0.96, 0.42, darkRim * 0.88) + vec3(0.24, 0.34, 0.42) * causticExit;
-        vec3 skyReflect = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.99, 0.96), 0.55 + 0.25 * sin(vSeed * 19.3));
-        vec3 refrGlass = mix(refrTint, skyReflect, clamp(fresnel * 0.82 + 0.14, 0.0, 0.92));
-        refrGlass += vec3(1.0, 0.99, 0.96) * (spec + causticExit * 0.52);
+        // Grazing Fresnel & razor-crisp cool steel-blue TIR meniscus edge (exact clear-water look from image.png!)
+        float grazing = 1.0 - max(0.0, N.z);
+        float rimEdge = smoothstep(0.24, 0.80, grazing);
+        float fresnel = pow(grazing, 2.2);
 
-        vec3 fallbackGlass = mix(vec3(0.76, 0.89, 0.98), vec3(1.0, 1.0, 1.0), clamp(fresnel * 0.88 + spec + causticExit * 0.6, 0.0, 1.0));
-        vec3 col = mix(fallbackGlass, refrGlass, uHasRefract);
+        vec3 L = normalize(vec3(vLight2D * 0.72, 0.69));
+        vec3 V = vec3(0.0, 0.0, 1.0);
+        vec3 H = normalize(L + V);
+        // Knife-sharp mirror specular crescents on curved liquid ridges
+        float specTight = pow(max(0.0, dot(N, H)), 44.0) * 3.6;
+        float specMid   = pow(max(0.0, dot(N, H)), 12.0) * 0.55;
+        // Opposing internal caustic refraction glint
+        vec3 Lopp = normalize(vec3(-vLight2D * 0.66, 0.75));
+        float specCaustic = pow(max(0.0, dot(N, normalize(Lopp + V))), 18.0) * 1.35;
 
-        // Crystal-clear readable liquid: transparent center with unmistakable dark meniscus, caustic & diamond glint!
-        float glassVis = clamp(0.42 + fresnel * 0.85 + darkRim * 0.68 + spec * 0.92 + causticExit * 0.62, 0.0, 0.98);
-        float stretchFade = mix(1.0, 0.86, stretchAmt * 0.35);
-        float a = bodyMask * glassVis * stretchFade * vAlpha;
+        // 100% CLEAR GLASS INTERIOR (zero milky white pearl fill!):
+        // Inside = refracted carpet; curved outlines = crisp cool-blue TIR rim + dazzling white glints!
+        vec3 darkMeniscus = bgCol * vec3(0.28, 0.36, 0.48) + vec3(0.02, 0.05, 0.11);
+        vec3 clearLiquid = mix(bgCol * 1.02, darkMeniscus, rimEdge * mix(0.88, 0.54, vIsSpray));
+        vec3 skyTint = vec3(0.92, 0.97, 1.0);
+        clearLiquid = mix(clearLiquid, skyTint, clamp(fresnel * 0.55 + vIsSpray * 0.24, 0.0, 0.72));
+        clearLiquid += vec3(1.0, 0.99, 0.97) * (specTight + specMid + specCaustic);
+
+        vec3 fallbackCol = mix(vec3(0.66, 0.80, 0.92), vec3(1.0, 1.0, 1.0), clamp(fresnel * 0.75 + specTight + specCaustic, 0.0, 1.0));
+        vec3 col = mix(fallbackCol, clearLiquid, uHasRefract);
+
+        // Keep refracted interior ultra-clean; outline & speculars read crisply against any carpet or oak tone!
+        float edgeVis = clamp(rimEdge * 0.92 + fresnel * 0.52 + specTight * 0.95 + specCaustic * 0.78, 0.0, 0.98);
+        float opticalAlpha = mix(edgeVis * 0.88, clamp(0.20 + edgeVis * 0.84, 0.0, 0.96), uHasRefract);
+        float a = mask * opticalAlpha * vAlpha * mix(1.0, 0.74, vIsSpray);
         if (a < 0.01) discard;
 
         gl_FragColor = vec4(col, a);
@@ -1879,13 +2058,14 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   let wDropCursor = 0;
   let wDropAliveAny = false;
   let rinseDropEmitAcc = 0;
+  let rinseBurstClock = 0;
   let hasPrevRinsePos = false;
   const prevRinseWorldPos = new THREE.Vector3();
   const tmpDropOrigin = new THREE.Vector3();
   const tmpDropVelLocal = new THREE.Vector3();
   const tmpDropDirMat = new THREE.Matrix3();
 
-  function emitWaterDroplet(x, y, z, vx, vy, vz, radius, maxLife, kind = 0, drag = 1.6, gravity = 4.4, floorY = 0.016, alphaScale = 0.95) {
+  function emitWaterDroplet(x, y, z, vx, vy, vz, halfSize, maxLife, tileIdx = 0, drag = 2.6, gravity = 5.2, floorY = 0.016, alphaScale = 0.90) {
     const i = wDropCursor;
     wDropCursor = (wDropCursor + 1) % MAX_WATER_DROPS;
     wDropPos[i * 3] = x;
@@ -1894,18 +2074,20 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     wDropVel[i * 3] = vx;
     wDropVel[i * 3 + 1] = vy;
     wDropVel[i * 3 + 2] = vz;
-    wDropBaseRad[i] = radius;
+    wDropBaseRad[i] = halfSize;
     wDropBaseAlpha[i] = alphaScale;
-    wDropMeta[i * 4] = radius;
+    wDropMeta[i * 4] = halfSize * 0.55;
     wDropMeta[i * 4 + 1] = 0.0;
-    wDropMeta[i * 4 + 2] = kind;
-    wDropMeta[i * 4 + 3] = Math.random();
+    wDropMeta[i * 4 + 2] = tileIdx;
+    // Encode horizontal mirror flip in sign & small organic tilt in magnitude offset (+1.0)
+    const flip = Math.random() < 0.5 ? -1.0 : 1.0;
+    const tilt = (Math.random() - 0.5) * 0.65;
+    wDropMeta[i * 4 + 3] = flip * (1.0 + tilt);
     wDropLife[i] = 0.0;
     wDropMaxLife[i] = maxLife;
     wDropDrag[i] = drag;
     wDropGrav[i] = gravity;
     wDropFloorY[i] = floorY;
-    wDropBounced[i] = 0;
     wDropAliveAny = true;
     waterDropletsMesh.visible = true;
   }
@@ -1916,110 +2098,113 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     let sweepVx = 0;
     let sweepVz = 0;
     if (hasPrevRinsePos && dt > 0.0005) {
-      sweepVx = Math.max(-2.6, Math.min(2.6, (curWPos.x - prevRinseWorldPos.x) / dt));
-      sweepVz = Math.max(-2.6, Math.min(2.6, (curWPos.z - prevRinseWorldPos.z) / dt));
+      sweepVx = Math.max(-2.4, Math.min(2.4, (curWPos.x - prevRinseWorldPos.x) / dt));
+      sweepVz = Math.max(-2.4, Math.min(2.4, (curWPos.z - prevRinseWorldPos.z) / dt));
     }
     prevRinseWorldPos.copy(curWPos);
     hasPrevRinsePos = true;
 
     const scale = Math.max(0.18, root.scale.x || 0.42);
     tmpDropDirMat.setFromMatrix4(rinseGroup.matrixWorld);
-    // Normalize rotation columns by removing uniform root scale so velocities are in true m/s
     const invS = 1.0 / scale;
     const floorY = Math.max(0.012, curWPos.y - 0.028);
 
-    rinseDropEmitAcc += Math.min(0.05, dt) * 980.0;
-    const count = Math.min(42, Math.floor(rinseDropEmitAcc));
+    // Intermittent rhythmic clumping along 2 wandering impact hotspots (prevents uniform artificial curtains!)
+    rinseBurstClock += dt;
+    const hotA = Math.sin(rinseBurstClock * 11.3) * 0.82;
+    const hotB = Math.cos(rinseBurstClock * 17.7 + 1.4) * 0.88;
+
+    rinseDropEmitAcc += Math.min(0.05, dt) * 180.0;
+    const count = Math.min(10, Math.floor(rinseDropEmitAcc));
     rinseDropEmitAcc -= count;
 
     for (let k = 0; k < count; k++) {
       const rRoll = Math.random();
-      const xLine = (Math.random() - 0.5) * 2.15;
-      if (rRoll < 0.48) {
-        // Tier A: Hero glistening splash-crown water beads leaping in crisp parabolic arcs above & outward from impact!
-        tmpDropOrigin.set(xLine, 0.022 + Math.random() * 0.028, 0.04 + Math.random() * 0.07);
+      // Cluster emissions around active wandering splash hotspots with occasional outer breakaway
+      const baseHot = Math.random() < 0.5 ? hotA : hotB;
+      const xLine = Math.max(-1.05, Math.min(1.05, baseHot + (Math.random() - 0.5) * 0.54));
+
+      if (rRoll < 0.46) {
+        // Archetype 1 (Tiles 0..7): Low tearing liquid splash crowns erupting right off the wet impact line!
+        tmpDropOrigin.set(xLine, 0.020 + Math.random() * 0.022, 0.04 + Math.random() * 0.06);
         tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
 
-        const spreadX = xLine * (0.62 + Math.random() * 0.85) + (Math.random() - 0.5) * 0.72;
-        const speedY = 0.88 + Math.random() * 1.25;
-        const speedZ = 0.55 + Math.random() * 1.65 - (Math.random() < 0.22 ? 1.1 : 0.0);
+        const spreadX = xLine * (0.48 + Math.random() * 0.62) + (Math.random() - 0.5) * 0.44;
+        const speedY = 0.52 + Math.random() * 0.68;
+        const speedZ = 0.55 + Math.random() * 1.10;
         tmpDropVelLocal.set(spreadX, speedY, speedZ).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
 
-        // Power-law size distribution: lots of delicate 4.4-6.8mm beads + occasional 7-9.6mm gleaming crown drops
-        const uSize = Math.random();
-        const rad = 0.0044 + uSize * uSize * 0.0052;
+        const tileIdx = Math.floor(Math.random() * 8);
+        const halfSize = 0.058 + Math.random() * 0.052;
         emitWaterDroplet(
           tmpDropOrigin.x,
           tmpDropOrigin.y,
           tmpDropOrigin.z,
-          tmpDropVelLocal.x + sweepVx * 0.32,
-          Math.max(0.52, tmpDropVelLocal.y),
-          tmpDropVelLocal.z + sweepVz * 0.32,
-          rad,
-          0.32 + Math.random() * 0.34,
-          0,
-          1.1 + Math.random() * 0.9,
-          4.4,
+          tmpDropVelLocal.x + sweepVx * 0.28,
+          Math.max(0.34, tmpDropVelLocal.y),
+          tmpDropVelLocal.z + sweepVz * 0.28,
+          halfSize,
+          0.20 + Math.random() * 0.18,
+          tileIdx,
+          2.0 + Math.random() * 1.0,
+          5.0,
           floorY,
           0.90 + Math.random() * 0.10
         );
-      } else if (rRoll < 0.85) {
-        // Tier B: Ultra-fine high-velocity atomized spray needles fanning widely off the fan shear edge & impact!
-        const fromFan = Math.random() < 0.45;
-        const fanH = fromFan ? (0.04 + Math.random() * 0.22) : (0.02 + Math.random() * 0.04);
-        const xShear = fromFan
-          ? ((0.40 + Math.random() * 0.68) * (Math.random() < 0.5 ? -1 : 1) * (1.0 - fanH * 0.7))
-          : xLine;
-        tmpDropOrigin.set(xShear, fanH, 0.02 + Math.random() * 0.08);
+      } else if (rRoll < 0.78) {
+        // Archetype 2 (Tiles 8..11): Pinched irregular liquid ligaments & tiny satellite clusters grazing low over the rug
+        tmpDropOrigin.set(xLine, 0.026 + Math.random() * 0.036, 0.05 + Math.random() * 0.08);
         tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
 
-        const vxL = xShear * (1.05 + Math.random() * 1.25) + (Math.random() - 0.5) * 0.65;
-        const vyL = 0.55 + Math.random() * 1.35;
-        const vzL = 0.75 + Math.random() * 1.85;
-        tmpDropVelLocal.set(vxL, vyL, vzL).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
+        const spreadX = xLine * (0.74 + Math.random() * 0.80) + (Math.random() - 0.5) * 0.56;
+        const speedY = 0.60 + Math.random() * 0.78;
+        const speedZ = 0.72 + Math.random() * 1.38;
+        tmpDropVelLocal.set(spreadX, speedY, speedZ).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
 
-        const rad = 0.0028 + Math.random() * 0.0028;
+        const tileIdx = 8 + Math.floor(Math.random() * 4);
+        const halfSize = 0.036 + Math.random() * 0.036;
         emitWaterDroplet(
           tmpDropOrigin.x,
           tmpDropOrigin.y,
           tmpDropOrigin.z,
-          tmpDropVelLocal.x + sweepVx * 0.24,
-          tmpDropVelLocal.y,
-          tmpDropVelLocal.z + sweepVz * 0.24,
-          rad,
-          0.22 + Math.random() * 0.28,
-          0,
-          2.2 + Math.random() * 1.3,
-          3.9,
+          tmpDropVelLocal.x + sweepVx * 0.30,
+          Math.max(0.38, tmpDropVelLocal.y),
+          tmpDropVelLocal.z + sweepVz * 0.30,
+          halfSize,
+          0.22 + Math.random() * 0.18,
+          tileIdx,
+          2.4 + Math.random() * 1.1,
+          4.9,
           floorY,
-          0.84 + Math.random() * 0.16
+          0.86 + Math.random() * 0.14
         );
       } else {
-        // Tier C: Delicate sunlit micro-mist motes hovering softly above the splash zone
-        tmpDropOrigin.set(xLine * 1.10, 0.035 + Math.random() * 0.055, 0.06 + Math.random() * 0.12);
+        // Archetype 3 (Tiles 12..15): Ultra-fine directional atomized radial spray wisps (image_2.png style!)
+        const fanH = 0.03 + Math.random() * 0.14;
+        tmpDropOrigin.set(xLine * (1.0 - fanH * 0.65), fanH, 0.02 + Math.random() * 0.07);
         tmpDropOrigin.applyMatrix4(rinseGroup.matrixWorld);
 
-        tmpDropVelLocal.set(
-          xLine * 0.45 + (Math.random() - 0.5) * 0.50,
-          0.34 + Math.random() * 0.55,
-          0.38 + Math.random() * 0.72
-        ).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
+        const vxL = xLine * (0.75 + Math.random() * 0.85) + (Math.random() - 0.5) * 0.45;
+        const vyL = 0.25 + Math.random() * 0.52;
+        const vzL = 0.72 + Math.random() * 1.15;
+        tmpDropVelLocal.set(vxL, vyL, vzL).applyMatrix3(tmpDropDirMat).multiplyScalar(invS);
 
-        const rad = 0.013 + Math.random() * 0.012;
+        const tileIdx = 12 + Math.floor(Math.random() * 4);
+        const halfSize = 0.036 + Math.random() * 0.038;
         emitWaterDroplet(
           tmpDropOrigin.x,
           tmpDropOrigin.y,
           tmpDropOrigin.z,
-          tmpDropVelLocal.x + sweepVx * 0.18,
+          tmpDropVelLocal.x + sweepVx * 0.22,
           tmpDropVelLocal.y,
-          tmpDropVelLocal.z + sweepVz * 0.18,
-          rad,
-          0.26 + Math.random() * 0.26,
-          1,
-          4.4,
-          0.75,
+          tmpDropVelLocal.z + sweepVz * 0.22,
+          halfSize,
+          0.16 + Math.random() * 0.16,
+          tileIdx,
+          4.2 + Math.random() * 1.4,
+          3.2,
           floorY,
-          0.55 + Math.random() * 0.28
+          0.56 + Math.random() * 0.24
         );
       }
     }
@@ -2050,29 +2235,19 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       wDropPos[i * 3 + 1] += wDropVel[i * 3 + 1] * dt;
       wDropPos[i * 3 + 2] += wDropVel[i * 3 + 2] * dt;
 
-      // Authentic micro-rebound when a water droplet lands back on the wet wool carpet!
       const floorY = wDropFloorY[i];
-      if (wDropPos[i * 3 + 1] <= floorY) {
-        wDropPos[i * 3 + 1] = floorY;
-        if (wDropMeta[i * 4 + 2] < 0.5 && wDropBounced[i] === 0 && wDropVel[i * 3 + 1] < -0.35 && wDropMeta[i * 4 + 3] < 0.52) {
-          wDropBounced[i] = 1;
-          wDropVel[i * 3] *= 0.48;
-          wDropVel[i * 3 + 1] = -wDropVel[i * 3 + 1] * (0.20 + wDropMeta[i * 4 + 3] * 0.16);
-          wDropVel[i * 3 + 2] *= 0.48;
-          wDropBaseRad[i] *= 0.68;
-        } else {
-          // Absorb cleanly into wet carpet surface on impact
-          wDropLife[i] = maxL;
-          wDropPos[i * 3 + 1] = -99.0;
-          wDropMeta[i * 4 + 1] = 0.0;
-          continue;
-        }
+      if (wDropPos[i * 3 + 1] < floorY) {
+        // Absorb cleanly back into wet carpet surface
+        wDropLife[i] = maxL;
+        wDropPos[i * 3 + 1] = -99.0;
+        wDropMeta[i * 4 + 1] = 0.0;
+        continue;
       }
 
-      const fadeIn = Math.min(1.0, u * 10.0);
-      const fadeOut = 1.0 - Math.max(0.0, (u - 0.62) / 0.38);
-      const isMist = wDropMeta[i * 4 + 2] > 0.5;
-      wDropMeta[i * 4] = wDropBaseRad[i] * (isMist ? (0.80 + u * 0.85) : (0.94 + 0.12 * (1.0 - u)));
+      // Splash cluster expands crisply as it tears outward, then fades cleanly as droplets break up
+      const fadeIn = Math.min(1.0, u * 9.0);
+      const fadeOut = 1.0 - Math.max(0.0, (u - 0.50) / 0.50);
+      wDropMeta[i * 4] = wDropBaseRad[i] * (0.58 + u * 0.72);
       wDropMeta[i * 4 + 1] = fadeIn * fadeOut * wDropBaseAlpha[i];
     }
 
@@ -2272,28 +2447,28 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
     // Route all clear-water spray / splash bursts to our world-space optical glass droplet system (zero fuzzy sprites!)
     if (toolKey === 'rinse') {
-      const burstCount = Math.min(20, Math.max(2, count * 3));
+      const burstCount = Math.min(3, Math.max(1, Math.ceil(count * 0.6)));
       const floorY = Math.max(0.012, wy - 0.008);
       for (let k = 0; k < burstCount; k++) {
         const a = Math.random() * Math.PI * 2;
-        const rOff = 0.04 + Math.random() * 0.24;
-        const outSpd = 0.42 + Math.random() * 1.15;
-        const uSize = Math.random();
-        const rad = 0.0038 + uSize * uSize * 0.0048;
+        const rOff = 0.05 + Math.random() * 0.22;
+        const outSpd = 0.45 + Math.random() * 0.85;
+        const tileIdx = Math.floor(Math.random() * 16);
+        const halfSize = tileIdx < 8 ? (0.036 + Math.random() * 0.036) : (0.024 + Math.random() * 0.030);
         emitWaterDroplet(
           wx + Math.cos(a) * rOff,
-          wy + 0.018 + Math.random() * 0.025,
+          wy + 0.016 + Math.random() * 0.020,
           wz + Math.sin(a) * rOff,
-          Math.cos(a) * outSpd + dirX * 0.55,
-          0.68 + Math.random() * 0.98,
-          Math.sin(a) * outSpd + dirZ * 0.55,
-          rad,
-          0.26 + Math.random() * 0.28,
-          0,
-          1.4 + Math.random() * 1.1,
-          4.4,
+          Math.cos(a) * outSpd + dirX * 0.42,
+          0.38 + Math.random() * 0.56,
+          Math.sin(a) * outSpd + dirZ * 0.42,
+          halfSize,
+          0.16 + Math.random() * 0.16,
+          tileIdx,
+          2.6 + Math.random() * 1.2,
+          5.2,
           floorY,
-          0.88 + Math.random() * 0.12
+          0.78 + Math.random() * 0.16
         );
       }
       return;
