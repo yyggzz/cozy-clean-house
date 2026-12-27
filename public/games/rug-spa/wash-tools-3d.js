@@ -1438,62 +1438,69 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   squeegeeGroup.add(sqWaveGroup);
   root.add(squeegeeGroup);
 
-  // 4. 🚿 Sleek High-Pressure Washer Spray Gun + Feathered Triangular Water-Jet Sheet!
+  // 4. 🚿 Flagship Blender 4.0.2 High-Pressure Washer Gun (pressure_gun.glb) + Aerodynamic Water Fan!
   const rinseGroup = new THREE.Group();
-  // Gun + stainless lance rig aligned along natural spray angle pointing cleanly at (0, 0, 0)
+
+  // Soft grounded handheld shadow projected onto the carpet beneath the tilted pressure gun
+  const gunShadowMat = new THREE.MeshBasicMaterial({
+    map: foamShadowTex,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false
+  });
+  const gunShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.85), gunShadowMat);
+  gunShadowPlane.rotation.x = -Math.PI / 2;
+  gunShadowPlane.position.set(0, 0.010, -0.88);
+  rinseGroup.add(gunShadowPlane);
+
+  // Heroic Handheld Aiming Rig: origin (0,0,0) of pressure_gun.glb IS the brass flat-fan nozzle orifice slit!
+  // Positioned at (0, 0.44, -0.34) pitched down-forward at +0.78 rad (~45 deg ergonomic grip!) aiming into (0, 0.014, +0.091)!
+  const GUN_RIG_BASE_Y = 0.44;
+  const GUN_RIG_BASE_Z = -0.34;
+  const GUN_RIG_BASE_PITCH = 0.78;
   const gunRig = new THREE.Group();
-  gunRig.position.set(0, 0.48, -0.10);
-  gunRig.rotation.x = -0.68;
-
-  // Machined brass flat-fan nozzle tip at local y = 0
-  const rNozzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.11, 16), brassMat);
-  rNozzleCollar.position.set(0, 0.04, 0);
-  gunRig.add(rNozzleCollar);
-
-  const rFanHead = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.072, 0.07, 6), brassMat);
-  rFanHead.scale.set(1.35, 1.0, 0.75);
-  rFanHead.position.set(0, -0.02, 0);
-  gunRig.add(rFanHead);
-
-  // Brushed stainless-steel high-pressure lance barrel
-  const rLance = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.78, 16), steelMat);
-  rLance.position.set(0, 0.46, 0);
-  rLance.castShadow = true;
-  gunRig.add(rLance);
-
-  // Teal quick-disconnect lock collar
-  const rQuickCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.066, 0.11, 18), tealAccentMat);
-  rQuickCollar.position.set(0, 0.86, 0);
-  gunRig.add(rQuickCollar);
-
-  // Compact satin-pearl pressure washer gun body + charcoal grip handle + trigger guard!
-  const rGunBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.42, 20), satinPearlMat);
-  rGunBody.position.set(0, 1.09, 0);
-  rGunBody.castShadow = true;
-  gunRig.add(rGunBody);
-
-  const rGunTopTrim = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.08), charcoalTrimMat);
-  rGunTopTrim.position.set(0, 1.09, -0.06);
-  gunRig.add(rGunTopTrim);
-
-  // Ergonomic matte-charcoal pistol grip extending down-back from receiver
-  const rGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.36, 16), charcoalTrimMat);
-  rGrip.position.set(0, 1.15, 0.17);
-  rGrip.rotation.x = 1.25;
-  rGrip.castShadow = true;
-  gunRig.add(rGrip);
-
-  // Trigger lever + brass hose inlet swivel
-  const rTrigger = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.14, 0.036), tealAccentMat);
-  rTrigger.position.set(0, 1.00, 0.11);
-  rTrigger.rotation.x = 0.35;
-  gunRig.add(rTrigger);
-
-  const rHoseCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 0.11, 16), brassMat);
-  rHoseCoupler.position.set(0, 1.22, 0.34);
-  rHoseCoupler.rotation.x = 1.25;
-  gunRig.add(rHoseCoupler);
+  gunRig.position.set(0, GUN_RIG_BASE_Y, GUN_RIG_BASE_Z);
+  gunRig.rotation.x = GUN_RIG_BASE_PITCH;
+  gunRig.scale.setScalar(1.12);
   rinseGroup.add(gunRig);
+
+  // Lightweight fallback while pressure_gun.glb loads (<50ms)
+  const gunFallback = new THREE.Group();
+  const fbLance = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.56, 16), upgradedVacMats.BrushedAluminum);
+  fbLance.rotation.x = Math.PI / 2;
+  fbLance.position.set(0, 0, -0.32);
+  gunFallback.add(fbLance);
+  const fbGunBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.62), upgradedVacMats.PearlIvory);
+  fbGunBody.position.set(0, 0.02, -1.06);
+  gunFallback.add(fbGunBody);
+  gunRig.add(gunFallback);
+
+  let pressureTriggerNode = null;
+  let pressureTriggerPull = 0;
+
+  gltfLoader.load(
+    './models/pressure_gun.glb?v=2',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'pressureGunGlbModel';
+      model.traverse(obj => {
+        if (obj.name === 'PressureTrigger') pressureTriggerNode = obj;
+        if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) obj.material = upgraded;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      gunRig.add(model);
+      gunFallback.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('pressure_gun.glb load failed, using fallback:', err);
+    }
+  );
 
   // Animated Aerodynamic Refracting High-Pressure Water Fan Sheet:
   // Coherent smooth glassy water film near the brass orifice -> aerodynamic shear atomization into
@@ -1602,17 +1609,18 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     side: THREE.DoubleSide
   });
 
-  const jetFanGeo = new THREE.PlaneGeometry(2.22, 0.50);
+  // Anchored 1:1 from brass nozzle orifice (0, 0.44, -0.34) down to carpet impact line (0, 0.014, +0.091)
+  const jetFanGeo = new THREE.PlaneGeometry(2.22, 0.62);
   const jetFan = new THREE.Mesh(jetFanGeo, jetFanMat);
-  jetFan.position.set(0, 0.215, 0.015);
-  jetFan.rotation.x = -0.32;
+  jetFan.position.set(0, 0.227, -0.125);
+  jetFan.rotation.x = -0.79;
   jetFan.renderOrder = 4;
   rinseGroup.add(jetFan);
 
   // Second gently angled cross-sheet giving subtle volumetric depth from side & low camera angles
-  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.50), jetFanMat);
-  jetFanB.position.set(0, 0.215, 0.022);
-  jetFanB.rotation.x = -0.25;
+  const jetFanB = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.62), jetFanMat);
+  jetFanB.position.set(0, 0.227, -0.118);
+  jetFanB.rotation.x = -0.72;
   jetFanB.renderOrder = 4;
   rinseGroup.add(jetFanB);
 
@@ -2830,6 +2838,13 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     }
 
     const rinseActive = toolKey === 'rinse' && pressing;
+    pressureTriggerPull += ((rinseActive ? 1.0 : 0.0) - pressureTriggerPull) * Math.min(1, dt * 18);
+    if (pressureTriggerNode) {
+      // Pivot inside upper trigger pocket: rotating around +X squeezes the sage trigger cleanly toward the pistol grip!
+      pressureTriggerNode.rotation.x = pressureTriggerPull * 0.28;
+    }
+    const recoilKick = rinseActive ? (-0.028 + 0.008 * Math.sin(sqWavePhase * 3.1)) : 0.0;
+    gunRig.rotation.x += ((GUN_RIG_BASE_PITCH + recoilKick) - gunRig.rotation.x) * Math.min(1, dt * 16);
     const jetTarget = rinseActive ? (0.94 + 0.06 * Math.sin(sqWavePhase * 2.4)) : 0;
     jetFanMat.uniforms.uOpacity.value += (jetTarget - jetFanMat.uniforms.uOpacity.value) * Math.min(1, dt * 20);
     impactMistMat.uniforms.uOpacity.value += ((rinseActive ? 0.84 : 0) - impactMistMat.uniforms.uOpacity.value) * Math.min(1, dt * 18);
