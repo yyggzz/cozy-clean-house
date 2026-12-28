@@ -123,6 +123,26 @@ export const MATERIAL_PRESETS = {
 };
 
 /**
+ * Default per-rug stage & dirt level configuration.
+ * Tunable per rug inside studio.html and locked automatically in the public player page.
+ */
+export const DEFAULT_STAGE_CONFIG = {
+  floor: 'terrazzo',
+  light: 'morning',
+  sunAngle: 38,
+  relief: 1.0,
+  defaultCam: 'front',
+  dirtSeed: 12.4,
+  dirtIntensity: 0.94,
+  mud: 1.0,
+  stain: 1.0,
+  grime: 1.0,
+  dust: 1.0,
+  debrisDensity: 0.92,
+  published: true
+};
+
+/**
  * Concise rug catalog — adding a new rug only requires adding an entry here
  * after running `scripts/process_rug.py`.
  */
@@ -135,7 +155,22 @@ export const RUG_ENTRIES = [
     shape: 'rect',
     size: [4.5, 3.0],
     hasHeight: true,
-    desc: '真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。'
+    desc: '真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。',
+    stage: {
+      floor: 'oak',
+      light: 'morning',
+      sunAngle: 38,
+      relief: 1.0,
+      defaultCam: 'front',
+      dirtSeed: 18.5,
+      dirtIntensity: 0.94,
+      mud: 1.0,
+      stain: 0.95,
+      grime: 0.9,
+      dust: 1.0,
+      debrisDensity: 0.92,
+      published: true
+    }
   },
   {
     id: 'bear',
@@ -145,7 +180,22 @@ export const RUG_ENTRIES = [
     shape: 'diecut',
     size: [3.9, 3.9],
     hasHeight: true,
-    desc: '沿小熊与嫩芽真实轮廓扫描生成的 3D 立体包边毛线环 + 隐藏帆布底衬：耳朵与圆脸边缘全程焦糖毛线密实拷边。'
+    desc: '沿小熊与嫩芽真实轮廓扫描生成的 3D 立体包边毛线环 + 隐藏帆布底衬：耳朵与圆脸边缘全程焦糖毛线密实拷边。',
+    stage: {
+      floor: 'terrazzo',
+      light: 'morning',
+      sunAngle: 44,
+      relief: 1.0,
+      defaultCam: 'front',
+      dirtSeed: 31.2,
+      dirtIntensity: 0.94,
+      mud: 1.05,
+      stain: 0.9,
+      grime: 0.85,
+      dust: 0.95,
+      debrisDensity: 0.9,
+      published: true
+    }
   },
   {
     id: 'artdeco',
@@ -156,7 +206,22 @@ export const RUG_ENTRIES = [
     size: [4.5, 3.0],
     hasGoldMask: true,
     assetVer: 3,
-    desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。'
+    desc: '真丝天鹅绒 + 金线金属反光分离遮罩，配以纤细精致的午夜蓝缎面密针锁边滚条，柔光扫过丝滑利落。',
+    stage: {
+      floor: 'slate',
+      light: 'studio',
+      sunAngle: 52,
+      relief: 1.0,
+      defaultCam: 'front',
+      dirtSeed: 47.6,
+      dirtIntensity: 0.92,
+      mud: 0.85,
+      stain: 1.0,
+      grime: 0.95,
+      dust: 1.05,
+      debrisDensity: 0.86,
+      published: true
+    }
   },
   {
     id: 'retro',
@@ -173,6 +238,21 @@ export const RUG_ENTRIES = [
       macroNormalStr: 0.96,
       sheen: 0.56,
       sheenColorHex: 0xffebd0
+    },
+    stage: {
+      floor: 'oak',
+      light: 'morning',
+      sunAngle: 34,
+      relief: 1.04,
+      defaultCam: 'front',
+      dirtSeed: 63.8,
+      dirtIntensity: 0.95,
+      mud: 1.0,
+      stain: 1.05,
+      grime: 0.95,
+      dust: 1.0,
+      debrisDensity: 0.94,
+      published: true
     }
   },
   {
@@ -183,7 +263,22 @@ export const RUG_ENTRIES = [
     shape: 'rect',
     size: [4.5, 3.0],
     hasFringe: true,
-    desc: '紧实薄绒手工打结织毯：长边配纤细暗红手工缠绕锁边，短边下摆自然伸出实拍级打结棉线流苏。'
+    desc: '紧实薄绒手工打结织毯：长边配纤细暗红手工缠绕锁边，短边下摆自然伸出实拍级打结棉线流苏。',
+    stage: {
+      floor: 'terrazzo',
+      light: 'morning',
+      sunAngle: 42,
+      relief: 1.0,
+      defaultCam: 'front',
+      dirtSeed: 84.1,
+      dirtIntensity: 0.96,
+      mud: 1.1,
+      stain: 1.0,
+      grime: 1.05,
+      dust: 1.1,
+      debrisDensity: 0.96,
+      published: true
+    }
   }
 ];
 
@@ -258,7 +353,11 @@ export function resolveRugCatalog(THREE) {
       sheenColor: new THREE.Color(merged.sheenColorHex),
       hasFringe: Boolean(entry.hasFringe),
       isShaped,
-      edgeLookAt: entry.edgeLookAt || defaultLook
+      edgeLookAt: entry.edgeLookAt || defaultLook,
+      stage: {
+        ...DEFAULT_STAGE_CONFIG,
+        ...(entry.stage || {})
+      }
     };
   });
 }

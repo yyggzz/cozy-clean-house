@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>地毯深层洗护 3D · Rug Spa — 解压清洁屋</title>
-  <meta name="description" content="解压清洁屋 · 分材质 3D PBR 地毯洗护工坊：簇绒雕塑浮雕 + 微距无缝羊毛绒粒、Art Deco 丝绒金线分区反光、手工波斯编织毛结。" />
+  <title>地毯深层洗护 · 解压清洁屋</title>
+  <meta name="description" content="解压清洁屋 · 沉浸式 3D 地毯深层洗护游戏：吸尘除杂、泡沫揉搓、高压冲水、刮水烘干与顺毛理绒。" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧶</text></svg>" />
+  <script>
+    (function () {
+      var isStudio = new URLSearchParams(window.location.search).get('mode') === 'studio';
+      document.documentElement.dataset.appMode = isStudio ? 'studio' : 'play';
+      if (isStudio) {
+        document.title = '地毯洗护工坊 · 开发者设计后台';
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="../../assets/theme.css" />
   <style>
     body {
@@ -212,7 +221,13 @@
       flex-direction: column;
       align-items: flex-end;
       gap: 8px;
+      max-height: calc(100% - 106px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 4px;
     }
+
+    .studio-controls::-webkit-scrollbar { display: none; }
 
     .control-group {
       display: flex;
@@ -1064,6 +1079,199 @@
         max-height: 54vh;
       }
       .forge-sliders { grid-template-columns: 1fr; }
+      .stage-author-panel { width: 190px; }
+    }
+
+    /* Dual-Page Mode Gating: Public Player Mode vs Developer Studio Mode */
+    html[data-app-mode="play"] .studio-only { display: none !important; }
+    html[data-app-mode="studio"] .play-only { display: none !important; }
+    html[data-app-mode="play"] .rug-info-desc { display: none !important; }
+    html[data-app-mode="play"] .rug-info-float { padding: 8px 11px; }
+
+    .studio-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      margin-left: 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      vertical-align: middle;
+    }
+
+    .stage-author-panel {
+      width: 224px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .stage-author-head {
+      width: 100%;
+      padding: 8px 11px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-author-panel.collapsed .stage-author-head {
+      border-bottom-color: transparent;
+    }
+
+    .stage-author-panel.collapsed .stage-author-body {
+      display: none;
+    }
+
+    .stage-author-body {
+      padding: 9px 11px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .stage-save-dot {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(235, 114, 70, 0.14);
+      color: var(--accent);
+      margin-left: 4px;
+    }
+
+    .stage-save-dot.saved {
+      background: rgba(52, 168, 83, 0.14);
+      color: #248a3d;
+    }
+
+    [data-theme="dark"] .stage-save-dot.saved {
+      color: #7ee787;
+    }
+
+    .stage-mini-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .stage-mini-btn {
+      flex: 1;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .stage-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .stage-mini-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .stage-mini-btn.primary:hover {
+      opacity: 0.92;
+      color: var(--accent-fg);
+    }
+
+    .stage-publish-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .stage-publish-toggle input {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+    }
+
+    .rug-status-pill {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      vertical-align: middle;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .rug-status-pill.draft {
+      background: rgba(235, 114, 70, 0.16);
+      color: var(--accent);
+    }
+
+    .rug-status-pill.tuned {
+      background: rgba(52, 168, 83, 0.14);
+      color: #248a3d;
+    }
+
+    [data-theme="dark"] .rug-status-pill.tuned {
+      color: #7ee787;
+    }
+
+    .stage-toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 35;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 95%, transparent);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .stage-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
@@ -1072,21 +1280,32 @@
     <div class="topbar-inner">
       <div class="topbar-left">
         <a href="../../" class="btn" style="padding:6px 10px;font-size:12.5px">← <span class="hide-xs">清洁屋</span></a>
-        <div class="title-icon">🫧</div>
+        <div class="title-icon play-only">🫧</div>
+        <div class="title-icon studio-only">🛠️</div>
         <div style="min-width:0">
-          <h1 class="title-main">地毯深层洗护 · 分材质 3D PBR 工坊</h1>
-          <p class="title-sub">簇绒雕塑厚垫 · 真丝天鹅绒金线分区 · 手工波斯编织毛结</p>
+          <h1 class="title-main play-only">地毯深层洗护 · 3D 解压洗护屋</h1>
+          <p class="title-sub play-only">吸尘除杂 · 泡沫揉搓 · 高压冲水 · 刮水烘干 · 顺毛理绒</p>
+          <h1 class="title-main studio-only">地毯洗护工坊<span class="studio-badge">设计后台</span></h1>
+          <p class="title-sub studio-only">逐毯调校材质厚度、地板光照、脏污配方与上架状态</p>
         </div>
       </div>
 
       <div class="topbar-right">
-        <button id="openForgeTopBtn" class="btn" type="button" style="padding:6px 11px;font-size:12px;font-weight:700;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">
+        <button id="openForgeTopBtn" class="btn studio-only" type="button" style="padding:6px 11px;font-size:12px;font-weight:700;border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">
           <span>🎨</span>
           <span>自定义地毯</span>
         </button>
-        <a href="./classic.html" class="btn" style="padding:6px 10px;font-size:12px" title="打开之前的 2D 完整可玩版">
+        <button id="previewPlayerBtn" class="btn studio-only" type="button" style="padding:6px 11px;font-size:12px;font-weight:700" title="在新标签页打开玩家清洗游戏页，体验锁定后的真实效果">
           <span>🎮</span>
-          <span class="hide-xs">2D 可玩版</span>
+          <span class="hide-xs">预览玩家版</span>
+        </button>
+        <button id="exportAllStageBtn" class="btn studio-only" type="button" style="padding:6px 10px;font-size:12px;font-weight:700" title="复制全部地毯的环境与脏污配置 JSON，方便写入代码永久保存">
+          <span>📋</span>
+          <span class="hide-xs">导出配置</span>
+        </button>
+        <a href="./classic.html" class="btn studio-only" style="padding:6px 10px;font-size:12px" title="打开之前的 2D 完整可玩版">
+          <span>🕹️</span>
+          <span class="hide-xs">2D 版</span>
         </a>
         <button id="themeToggleBtn" class="btn" type="button" style="padding:6px 10px" title="切换界面主题">
           <span id="themeIcon">🌙</span>
@@ -1098,9 +1317,11 @@
   <div class="stage-wrap" id="stageWrap">
     <canvas id="webglCanvas"></canvas>
 
+    <div id="stageToast" class="stage-toast" role="status" aria-live="polite"></div>
+
     <div class="loader-overlay" id="loaderOverlay">
       <div style="font-size:32px">🧶</div>
-      <div style="font-size:14px;font-weight:700">正在加载分材质 3D 雕刻贴图与微距织纹…</div>
+      <div style="font-size:14px;font-weight:700">正在铺开 3D 地毯洗护台…</div>
       <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
     </div>
 
@@ -1110,12 +1331,12 @@
       <div class="rug-info-float">
         <div class="rug-info-top">
           <span id="infoName" class="rug-info-name">治愈橘猫簇绒毯</span>
-          <span id="infoMat" class="rug-mat-pill">簇绒管线 · 立体厚垫</span>
+          <span id="infoMat" class="rug-mat-pill">簇绒厚垫</span>
         </div>
-        <p id="infoDesc" class="rug-info-desc">
+        <p id="infoDesc" class="rug-info-desc studio-only">
           真 3D 雕刻厚垫 + 多部件立体拷边毛线环 + 底层防滑帆布背衬：斜绞羊毛锁边饱满卷入底部，自然垂落微起伏。
         </p>
-        <div id="customInfoActions" class="custom-info-actions">
+        <div id="customInfoActions" class="custom-info-actions studio-only">
           <button id="editCustomBtn" class="edit-custom-btn" type="button">✏️ 重新编辑</button>
           <button id="deleteCustomBtn" class="delete-custom-btn" type="button">🗑️ 删除</button>
         </div>
@@ -1132,26 +1353,26 @@
 
     <div class="studio-controls">
       <div class="control-group" role="group" aria-label="相机视角">
-        <button class="mini-btn active" data-cam="front" type="button">📐 正视立体</button>
+        <button class="mini-btn active" data-cam="front" type="button">📐 立体视角</button>
         <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
-        <button class="mini-btn" data-cam="macro" type="button">🔍 材质微距</button>
-        <button class="mini-btn" data-cam="edge" type="button">🪡 锁边特写</button>
+        <button class="mini-btn studio-only" data-cam="macro" type="button">🔍 材质微距</button>
+        <button class="mini-btn studio-only" data-cam="edge" type="button">🪡 锁边特写</button>
         <button id="panModeBtn" class="mini-btn" type="button" title="切换左键拖拽为平移画面（也随时支持 右键 / Shift+左键 平移）">🖐️ 拖移</button>
       </div>
 
-      <div class="control-group" role="group" aria-label="工坊光照">
+      <div class="control-group studio-only" role="group" aria-label="工坊光照">
         <button class="mini-btn active" data-light="morning" type="button">☀️ 晨光</button>
         <button class="mini-btn" data-light="studio" type="button">💡 柔光</button>
         <button class="mini-btn" data-light="warm" type="button">🌙 暖夜</button>
       </div>
 
-      <div class="control-group" role="group" aria-label="地面材质">
+      <div class="control-group studio-only" role="group" aria-label="地面材质">
         <button class="mini-btn active" data-floor="terrazzo" type="button">🪨 水磨石</button>
         <button class="mini-btn" data-floor="oak" type="button">🪵 原木地板</button>
         <button class="mini-btn" data-floor="slate" type="button">🏛️ 深岩板砖</button>
       </div>
 
-      <div class="slider-panel">
+      <div class="slider-panel studio-only">
         <div class="slider-row">
           <div class="slider-label">
             <span>🧶 立体浮雕厚度</span>
@@ -1167,6 +1388,66 @@
           <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
         </div>
       </div>
+
+      <!-- Developer Studio Only: Per-Rug Dirt Recipe, Default Camera & Publish Control -->
+      <section class="stage-author-panel studio-only" id="stageAuthorPanel" aria-label="本毯脏污与发布配置">
+        <button id="stageAuthorToggle" class="stage-author-head" type="button">
+          <span>🧪 本毯脏污与发布<span id="stageSaveDot" class="stage-save-dot saved">已同步</span></span>
+          <span id="stageAuthorChevron">▾</span>
+        </button>
+        <div class="stage-author-body">
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>🟤 泥巴厚壳</span>
+              <span id="dirtMudVal" class="tabular">100%</span>
+            </div>
+            <input id="dirtMudSlider" type="range" min="0" max="150" value="100" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>☕ 咖啡酒渍</span>
+              <span id="dirtStainVal" class="tabular">100%</span>
+            </div>
+            <input id="dirtStainSlider" type="range" min="0" max="150" value="100" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>🛢️ 油垢深污</span>
+              <span id="dirtGrimeVal" class="tabular">100%</span>
+            </div>
+            <input id="dirtGrimeSlider" type="range" min="0" max="150" value="100" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>🌫️ 表层浮灰</span>
+              <span id="dirtDustVal" class="tabular">100%</span>
+            </div>
+            <input id="dirtDustSlider" type="range" min="0" max="150" value="100" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>🍂 3D 固体杂物</span>
+              <span id="dirtDebrisVal" class="tabular">92%</span>
+            </div>
+            <input id="dirtDebrisSlider" type="range" min="0" max="100" value="92" />
+          </div>
+
+          <div class="stage-mini-row">
+            <button id="stageRollSeedBtn" class="stage-mini-btn" type="button" title="随机更换一组脏污与杂物位置">🎲 换分布</button>
+            <button id="stageSetCamBtn" class="stage-mini-btn" type="button" title="把当前立体/俯视角度设为玩家进入本毯的默认视角">📐 默认: 立体</button>
+          </div>
+
+          <label class="stage-publish-toggle" title="勾选后该地毯会出现在玩家清洗游戏页的地毯列表中">
+            <span>🚀 上架到玩家页</span>
+            <input id="stagePublishedChk" type="checkbox" checked />
+          </label>
+
+          <div class="stage-mini-row">
+            <button id="stageSaveBtn" class="stage-mini-btn primary" type="button" title="保存当前地毯的地板、光照、浮雕厚度、脏污与上架设置">💾 保存本毯</button>
+            <button id="stageResetBtn" class="stage-mini-btn" type="button" title="恢复为默认预设">↺ 重置</button>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- Step 2 & Step 3: Deep Wash Spa + Interactive Nap Grooming & ASMR Tool Dock -->
@@ -1195,8 +1476,8 @@
           <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
           <div class="tool-divider" aria-hidden="true"></div>
           <button id="uvInspectBtn" class="tool-btn subtle-action" type="button" title="紫外线验污灯（快捷键 Tab）：高亮未洗净的污渍、残留泡沫与未干水汽">🔦 验污灯</button>
-          <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新撒上落叶、泥块、干灰、咖啡渍与油垢">💩 撒泥重洗</button>
-          <button id="quickCleanBtn" class="tool-btn subtle-action" type="button" title="瞬间洗净烘干，直接欣赏干净地毯">✨ 一键洗净</button>
+          <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新开始清洗这张地毯">💩 重新清洗</button>
+          <button id="quickCleanBtn" class="tool-btn subtle-action studio-only" type="button" title="瞬间洗净烘干，直接欣赏干净地毯">✨ 一键洗净</button>
         </div>
 
         <!-- Step 2: Nap Direction Grooming Tools -->
@@ -1224,7 +1505,7 @@
     </div>
 
     <!-- Non-blocking Floating Custom 3D Rug Studio Drawer (Live 3D Preview right on the stage!) -->
-    <aside class="forge-drawer" id="customRugDrawer" aria-label="自定义 3D 地毯实时预览工坊">
+    <aside class="forge-drawer studio-only" id="customRugDrawer" aria-label="自定义 3D 地毯实时预览工坊">
       <div class="forge-header">
         <div>
           <h2 class="forge-title" id="forgeModalTitle">
@@ -1369,7 +1650,7 @@
 
   <script type="module">
     import * as THREE from '../../vendor/three.module.min.js';
-    import { DETAIL_SPECS, OVERLOCK_SPEC, resolveRugCatalog } from './rug-catalog.js';
+    import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js?v=2';
     import { forgeCustomRug } from './custom-rug-forge.js';
     import {
       encodeImageForStorage,
@@ -1387,12 +1668,83 @@
       createWashSurface,
       WASH_TOOLS,
       WASH_TEX_SIZE
-    } from './wash-sim-engine.js?v=10';
+    } from './wash-sim-engine.js?v=11';
     import { createWashTools3D } from './wash-tools-3d.js?v=13';
     import { createDebrisField } from './debris-3d-engine.js';
     import { createFoamBlanket } from './foam-3d-engine.js?v=6';
     import { createWaterSheet } from './water-3d-engine.js?v=4';
     import { createAsmrAudioEngine } from './asmr-audio.js?v=2';
+
+    // =========================================================
+    // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
+    // =========================================================
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const IS_STUDIO_MODE = URL_PARAMS.get('mode') === 'studio';
+    const REQUESTED_RUG_ID = URL_PARAMS.get('rug') || '';
+    document.documentElement.dataset.appMode = IS_STUDIO_MODE ? 'studio' : 'play';
+
+    const STAGE_STORAGE_KEY = 'cozy_clean_rug_stage_v1';
+    let savedStageOverrides = {};
+    try {
+      const raw = localStorage.getItem(STAGE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') savedStageOverrides = parsed;
+      }
+    } catch (_) {}
+
+    function persistStageOverrides() {
+      try {
+        localStorage.setItem(STAGE_STORAGE_KEY, JSON.stringify(savedStageOverrides));
+      } catch (_) {}
+    }
+
+    function hashStringSeed(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Number((((h >>> 0) % 997) / 17.0 + 1.3).toFixed(2));
+    }
+
+    function getDefaultStageForRug(rug) {
+      const base = {
+        ...DEFAULT_STAGE_CONFIG,
+        dirtSeed: hashStringSeed(rug?.id || 'rug'),
+        published: rug?.isCustom ? false : true
+      };
+      return { ...base, ...(rug?.stage || {}) };
+    }
+
+    function getEffectiveStage(rug) {
+      const def = getDefaultStageForRug(rug);
+      const ov = rug?.id ? savedStageOverrides[rug.id] : null;
+      return ov ? { ...def, ...ov } : def;
+    }
+
+    function hasSavedStageOverride(rugId) {
+      return Boolean(rugId && Object.prototype.hasOwnProperty.call(savedStageOverrides, rugId));
+    }
+
+    let workingStage = { ...DEFAULT_STAGE_CONFIG };
+    let stageDirty = false;
+    let stageToastTimer = null;
+
+    function showStageToast(msg) {
+      const el = document.getElementById('stageToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(stageToastTimer);
+      stageToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    const PLAYER_MAT_LABELS = {
+      tufted: '簇绒厚垫',
+      velvet: '真丝丝绒',
+      persian: '手工波斯毯'
+    };
 
     // =========================================================
     // 1. DATA-DRIVEN MATERIAL PRESETS & RUG CATALOG
@@ -3204,16 +3556,25 @@
       return surf;
     }
 
-    function hashStringSeed(str) {
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
+    function applyStageDirtToRug(stageCfg, overrideSeed = null) {
+      if (!activeWashSurface) return;
+      const st = stageCfg || workingStage || DEFAULT_STAGE_CONFIG;
+      const seed = overrideSeed !== null ? overrideSeed : (st.dirtSeed ?? 12.4);
+      activeWashSurface.applyDirtyPreset(seed, st.dirtIntensity ?? 0.94, {
+        mud: st.mud ?? 1.0,
+        stain: st.stain ?? 1.0,
+        grime: st.grime ?? 1.0,
+        dust: st.dust ?? 1.0
+      });
+      if (activeDebrisField) {
+        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
+        activeDebrisField.populate(seed + 3.1, st.debrisDensity ?? 0.92);
       }
-      return ((h >>> 0) % 997) / 17.0 + 1.3;
+      recomputeActiveWashStats();
+      syncWashProgressUI(false);
     }
 
-    function getOrCreateWashSurface(rug, topW, topD, alphaSampler, startClean = false) {
+    function getOrCreateWashSurface(rug, topW, topD, alphaSampler, startClean = false, stageCfg = null) {
       const existing = washCache.get(rug.id);
       if (
         existing &&
@@ -3227,13 +3588,19 @@
       if (startClean || rug.isDraft) {
         surf.resetClean();
       } else {
-        surf.applyDirtyPreset(hashStringSeed(rug.id), 0.94);
+        const st = stageCfg || getEffectiveStage(rug);
+        surf.applyDirtyPreset(st.dirtSeed ?? hashStringSeed(rug.id), st.dirtIntensity ?? 0.94, {
+          mud: st.mud ?? 1.0,
+          stain: st.stain ?? 1.0,
+          grime: st.grime ?? 1.0,
+          dust: st.dust ?? 1.0
+        });
       }
       washCache.set(rug.id, surf);
       return surf;
     }
 
-    function getOrCreateDebrisField(rug, topW, topD, alphaSampler, startClean = false) {
+    function getOrCreateDebrisField(rug, topW, topD, alphaSampler, startClean = false, stageCfg = null) {
       const pileY = 0.002 + rug.thickness * reliefMult * 0.92;
       const existing = debrisCache.get(rug.id);
       if (
@@ -3249,7 +3616,8 @@
       if (startClean || rug.isDraft) {
         field.clearAll();
       } else {
-        field.populate(hashStringSeed(rug.id) + 3.1, 0.92);
+        const st = stageCfg || getEffectiveStage(rug);
+        field.populate((st.dirtSeed ?? hashStringSeed(rug.id)) + 3.1, st.debrisDensity ?? 0.92);
       }
       debrisCache.set(rug.id, { field, widthWorld: topW, depthWorld: topD });
       return field;
@@ -3390,12 +3758,68 @@
       }
     }
 
+    function applyReliefValue(val) {
+      reliefMult = Math.max(0.3, Math.min(1.8, Number(val) || 1.0));
+      sharedUniforms.uReliefMult.value = reliefMult;
+      const pct = Math.round(reliefMult * 100);
+      const sl = document.getElementById('reliefSlider');
+      const lb = document.getElementById('reliefVal');
+      if (sl) sl.value = String(pct);
+      if (lb) lb.textContent = `${pct}%`;
+      if (activeDebrisField) {
+        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
+      }
+      if (activeWaterSheet) {
+        activeWaterSheet.setPileBaseY(0.002 + activeRugThickness * reliefMult * 0.87);
+      }
+      if (activeFoamBlanket) {
+        activeFoamBlanket.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.88);
+      }
+    }
+
+    function applyStageEnvironment(stageCfg) {
+      const st = stageCfg || DEFAULT_STAGE_CONFIG;
+      currentLightPreset = LIGHT_PRESETS[st.light] ? st.light : 'morning';
+      sunAngleDeg = Number.isFinite(Number(st.sunAngle)) ? Number(st.sunAngle) : 38;
+      applyReliefValue(st.relief ?? 1.0);
+
+      document.querySelectorAll('[data-light]').forEach(b => {
+        b.classList.toggle('active', b.dataset.light === currentLightPreset);
+      });
+      const sunSl = document.getElementById('sunAngleSlider');
+      const sunLb = document.getElementById('sunVal');
+      if (sunSl) sunSl.value = String(Math.round(sunAngleDeg));
+      if (sunLb) sunLb.textContent = `${Math.round(sunAngleDeg)}°`;
+
+      updateLighting();
+      syncContactShadowOffset();
+
+      const targetFloor = FLOOR_PRESETS[st.floor] ? st.floor : 'terrazzo';
+      if (targetFloor !== currentFloorPreset || !floorMat.map) {
+        applyFloorPreset(targetFloor, false).catch(err => console.warn('[Floor] Stage apply failed:', err));
+      } else {
+        document.querySelectorAll('[data-floor]').forEach(b => {
+          b.classList.toggle('active', b.dataset.floor === targetFloor);
+        });
+      }
+    }
+
     async function showRug(index, opts = {}) {
       const animatePop = opts.animatePop !== false;
+      const preserveEnv = Boolean(opts.preserveEnv);
       const rug = RUGS[index];
       if (!rug) return;
       activeRugIndex = index;
       activeRugThickness = rug.thickness;
+
+      const stage = getEffectiveStage(rug);
+      if (!preserveEnv) {
+        workingStage = { ...stage };
+        stageDirty = false;
+        applyStageEnvironment(workingStage);
+        if (typeof syncStageAuthorUI === 'function') syncStageAuthorUI();
+      }
+
       updateInfoUI(rug, index);
 
       const assets = await ensureRugAssets(rug);
@@ -3542,12 +3966,12 @@
       activeNapSurface = napSurface;
       activeAlphaSampler = rug.isShaped ? getAlphaSampler(assets.alpha) : null;
       const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
-      const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, Boolean(inForge));
+      const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, Boolean(inForge), stage);
       activeWashSurface = washSurface;
 
       // Mount this rug's 3D physical solid debris field cleanly inside sibling debrisRoot!
       while (debrisRoot.children.length > 0) debrisRoot.remove(debrisRoot.children[0]);
-      activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, Boolean(inForge));
+      activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, Boolean(inForge), stage);
       activeDebrisField.setInspectMode(uvInspectEnabled);
       debrisRoot.add(activeDebrisField.group);
       washTools3D.resetVacuumBin();
@@ -3648,10 +4072,22 @@
       // Sync camera focus & auto-fit distance cleanly for portrait, square, and landscape rugs!
       const activeCamBtn = document.querySelector('[data-cam].active');
       const activeCamKey = activeCamBtn?.dataset.cam;
-      if (activeCamKey === 'edge' && rug.edgeLookAt) {
+      const desiredCam = (stage.defaultCam === 'top' || stage.defaultCam === 'front') ? stage.defaultCam : 'front';
+      if (IS_STUDIO_MODE && activeCamKey === 'edge' && rug.edgeLookAt) {
         camState.targetLookX = rug.edgeLookAt[0];
         camState.targetLookY = rug.edgeLookAt[1];
         camState.targetLookZ = rug.edgeLookAt[2];
+      } else if (!preserveEnv && !(IS_STUDIO_MODE && (activeCamKey === 'macro' || activeCamKey === 'edge'))) {
+        const p = CAM_PRESETS[desiredCam];
+        camState.targetTheta = p.theta;
+        camState.targetPhi = p.phi;
+        camState.targetRadius = computeFitRadius(rug, p.phi);
+        camState.targetLookX = 0;
+        camState.targetLookY = 0.05;
+        camState.targetLookZ = 0;
+        document.querySelectorAll('[data-cam]').forEach(b => {
+          b.classList.toggle('active', b.dataset.cam === desiredCam);
+        });
       } else if (activeCamKey === 'front' || activeCamKey === 'top') {
         camState.targetRadius = computeFitRadius(rug, CAM_PRESETS[activeCamKey].phi);
         camState.targetLookX = 0;
@@ -4322,9 +4758,11 @@
     // =========================================================
     function updateInfoUI(rug, idx) {
       document.getElementById('infoName').textContent = rug.name;
-      document.getElementById('infoMat').textContent = rug.materialTag;
+      document.getElementById('infoMat').textContent = IS_STUDIO_MODE
+        ? rug.materialTag
+        : (PLAYER_MAT_LABELS[rug.pipeline] || '3D 手工毯');
       document.getElementById('infoDesc').textContent = rug.desc;
-      document.getElementById('customInfoActions').classList.toggle('visible', Boolean(rug.isCustom));
+      document.getElementById('customInfoActions').classList.toggle('visible', IS_STUDIO_MODE && Boolean(rug.isCustom));
       document.querySelectorAll('.rug-card-btn[data-rug-index]').forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.rugIndex) === idx);
       });
@@ -4334,20 +4772,37 @@
       const dock = document.getElementById('rugDock');
       dock.innerHTML = '';
       RUGS.forEach((r, idx) => {
+        const effStage = getEffectiveStage(r);
+        if (!IS_STUDIO_MODE && (r.isDraft || effStage.published === false)) {
+          return;
+        }
         const card = document.createElement('div');
         card.role = 'button';
         card.tabIndex = 0;
         card.dataset.rugIndex = String(idx);
         card.className = `rug-card-btn${idx === activeRugIndex ? ' active' : ''}`;
+
+        let statusBadge = '';
+        if (IS_STUDIO_MODE && !r.isDraft) {
+          if (effStage.published === false) {
+            statusBadge = '<span class="rug-status-pill draft">未上架</span>';
+          } else if (hasSavedStageOverride(r.id)) {
+            statusBadge = '<span class="rug-status-pill tuned">已调优</span>';
+          }
+        }
+        const subTag = IS_STUDIO_MODE
+          ? r.materialTag
+          : (PLAYER_MAT_LABELS[r.pipeline] || '3D 手工毯');
+
         card.innerHTML = `
           <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.thumb || r.albedo}" alt="${r.name}" />
           <div>
-            <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}</div>
-            <div class="rug-btn-tag">${r.materialTag}</div>
+            <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}${statusBadge}</div>
+            <div class="rug-btn-tag">${subTag}</div>
           </div>
         `;
         card.onclick = async () => {
-          if (forgeDrawer.classList.contains('open') && idx !== forgeState.targetIndex) {
+          if (IS_STUDIO_MODE && forgeDrawer.classList.contains('open') && idx !== forgeState.targetIndex) {
             await cancelForgeDrawer({ restorePrev: false });
           }
           if (idx < RUGS.length) showRug(idx);
@@ -4356,7 +4811,7 @@
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
         };
 
-        if (r.isCustom && !r.isDraft) {
+        if (IS_STUDIO_MODE && r.isCustom && !r.isDraft) {
           const acts = document.createElement('div');
           acts.className = 'rug-card-actions';
 
@@ -4388,18 +4843,20 @@
         dock.appendChild(card);
       });
 
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'rug-card-btn add-custom';
-      addBtn.innerHTML = `
-        <div class="rug-add-icon">＋</div>
-        <div>
-          <div class="rug-btn-title">自定义地毯</div>
-          <div class="rug-btn-tag">上传实时预览</div>
-        </div>
-      `;
-      addBtn.onclick = () => openForgeDrawer(null);
-      dock.appendChild(addBtn);
+      if (IS_STUDIO_MODE) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'rug-card-btn add-custom';
+        addBtn.innerHTML = `
+          <div class="rug-add-icon">＋</div>
+          <div>
+            <div class="rug-btn-title">自定义地毯</div>
+            <div class="rug-btn-tag">上传实时预览</div>
+          </div>
+        `;
+        addBtn.onclick = () => openForgeDrawer(null);
+        dock.appendChild(addBtn);
+      }
     }
 
     // =========================================================
@@ -4531,7 +4988,7 @@
       }
 
       buildRugDock();
-      await showRug(idx, { animatePop });
+      await showRug(idx, { animatePop, preserveEnv: true });
 
       const ms = Math.round(performance.now() - t0);
       const extras = [];
@@ -4768,6 +5225,10 @@
         debrisCache.delete(rug.id);
       }
       deleteCustomRugRecord(rug.id).catch(() => {});
+      if (hasSavedStageOverride(rug.id)) {
+        delete savedStageOverrides[rug.id];
+        persistStageOverrides();
+      }
 
       const wasActive = (idx === activeRugIndex);
       RUGS.splice(idx, 1);
@@ -4988,22 +5449,18 @@
 
     document.getElementById('makeDirtyBtn').addEventListener('click', () => {
       if (!activeWashSurface) return;
-      const seed = Math.random() * 500 + 1;
-      activeWashSurface.applyDirtyPreset(seed, 0.96);
-      if (activeDebrisField) {
-        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
-        activeDebrisField.populate(seed + 3.1, 0.94);
-      }
-      recomputeActiveWashStats();
-      syncWashProgressUI(false);
+      const rug = RUGS[activeRugIndex];
+      const st = IS_STUDIO_MODE ? workingStage : getEffectiveStage(rug);
+      const seed = Number((Math.random() * 500 + 1).toFixed(2));
+      applyStageDirtToRug(st, seed);
       setStudioMode('wash');
       setActiveTool('vacuum');
       asmrAudio.ensureContext();
-      asmrAudio.playSweepSfx('scruffle', RUGS[activeRugIndex]?.matType ?? 0);
+      asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
     });
 
     document.getElementById('quickCleanBtn').addEventListener('click', () => {
-      if (!activeWashSurface) return;
+      if (!IS_STUDIO_MODE || !activeWashSurface) return;
       activeWashSurface.resetClean();
       if (activeDebrisField) activeDebrisField.clearAll();
       recomputeActiveWashStats();
@@ -5060,41 +5517,228 @@
       syncAsmrSoundBtn();
     });
 
+    // =========================================================
+    // 9C. DEVELOPER STUDIO STAGE & DIRT AUTHORING CONTROLLER
+    // =========================================================
+    const stageAuthorPanel = document.getElementById('stageAuthorPanel');
+    const stageAuthorToggle = document.getElementById('stageAuthorToggle');
+    const stageAuthorChevron = document.getElementById('stageAuthorChevron');
+    const stageSaveDot = document.getElementById('stageSaveDot');
+    const dirtMudSlider = document.getElementById('dirtMudSlider');
+    const dirtStainSlider = document.getElementById('dirtStainSlider');
+    const dirtGrimeSlider = document.getElementById('dirtGrimeSlider');
+    const dirtDustSlider = document.getElementById('dirtDustSlider');
+    const dirtDebrisSlider = document.getElementById('dirtDebrisSlider');
+    const stageSetCamBtn = document.getElementById('stageSetCamBtn');
+    const stagePublishedChk = document.getElementById('stagePublishedChk');
+
+    function syncStageAuthorUI() {
+      if (!IS_STUDIO_MODE) return;
+      const st = workingStage || DEFAULT_STAGE_CONFIG;
+      const mudPct = Math.round((st.mud ?? 1.0) * 100);
+      const stainPct = Math.round((st.stain ?? 1.0) * 100);
+      const grimePct = Math.round((st.grime ?? 1.0) * 100);
+      const dustPct = Math.round((st.dust ?? 1.0) * 100);
+      const debrisPct = Math.round((st.debrisDensity ?? 0.92) * 100);
+
+      if (dirtMudSlider) dirtMudSlider.value = String(mudPct);
+      if (dirtStainSlider) dirtStainSlider.value = String(stainPct);
+      if (dirtGrimeSlider) dirtGrimeSlider.value = String(grimePct);
+      if (dirtDustSlider) dirtDustSlider.value = String(dustPct);
+      if (dirtDebrisSlider) dirtDebrisSlider.value = String(debrisPct);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('dirtMudVal', `${mudPct}%`);
+      setTxt('dirtStainVal', `${stainPct}%`);
+      setTxt('dirtGrimeVal', `${grimePct}%`);
+      setTxt('dirtDustVal', `${dustPct}%`);
+      setTxt('dirtDebrisVal', `${debrisPct}%`);
+
+      if (stageSetCamBtn) {
+        stageSetCamBtn.textContent = st.defaultCam === 'top' ? '📐 默认: 俯视' : '📐 默认: 立体';
+      }
+      if (stagePublishedChk) {
+        stagePublishedChk.checked = st.published !== false;
+      }
+      if (stageSaveDot) {
+        if (stageDirty) {
+          stageSaveDot.textContent = '未保存';
+          stageSaveDot.classList.remove('saved');
+        } else {
+          const curRug = RUGS[activeRugIndex];
+          stageSaveDot.textContent = hasSavedStageOverride(curRug?.id) ? '已保存' : '预设';
+          stageSaveDot.classList.add('saved');
+        }
+      }
+    }
+
+    function markStageDirty() {
+      if (!IS_STUDIO_MODE) return;
+      stageDirty = true;
+      syncStageAuthorUI();
+    }
+
+    function saveCurrentStageConfig(silent = false) {
+      const rug = RUGS[activeRugIndex];
+      if (!rug || rug.isDraft) return;
+      savedStageOverrides[rug.id] = {
+        floor: workingStage.floor,
+        light: workingStage.light,
+        sunAngle: Math.round(workingStage.sunAngle),
+        relief: Number(workingStage.relief.toFixed(2)),
+        defaultCam: workingStage.defaultCam === 'top' ? 'top' : 'front',
+        dirtSeed: Number(workingStage.dirtSeed.toFixed(2)),
+        dirtIntensity: Number((workingStage.dirtIntensity ?? 0.94).toFixed(2)),
+        mud: Number(workingStage.mud.toFixed(2)),
+        stain: Number(workingStage.stain.toFixed(2)),
+        grime: Number(workingStage.grime.toFixed(2)),
+        dust: Number(workingStage.dust.toFixed(2)),
+        debrisDensity: Number(workingStage.debrisDensity.toFixed(2)),
+        published: Boolean(workingStage.published)
+      };
+      persistStageOverrides();
+      stageDirty = false;
+      syncStageAuthorUI();
+      buildRugDock();
+      if (!silent) {
+        showStageToast(`💾 已保存「${rug.short}」的场景与脏污配置`);
+      }
+    }
+
+    if (IS_STUDIO_MODE) {
+      if (stageAuthorToggle && stageAuthorPanel) {
+        stageAuthorToggle.addEventListener('click', () => {
+          const collapsed = stageAuthorPanel.classList.toggle('collapsed');
+          if (stageAuthorChevron) stageAuthorChevron.textContent = collapsed ? '▸' : '▾';
+        });
+      }
+
+      let dirtLiveTimer = null;
+      const scheduleDirtApply = () => {
+        clearTimeout(dirtLiveTimer);
+        dirtLiveTimer = setTimeout(() => {
+          applyStageDirtToRug(workingStage);
+        }, 45);
+      };
+
+      const bindDirtSlider = (slider, field, valId) => {
+        if (!slider) return;
+        slider.addEventListener('input', () => {
+          const pct = Number(slider.value);
+          workingStage[field] = pct / 100;
+          const el = document.getElementById(valId);
+          if (el) el.textContent = `${pct}%`;
+          markStageDirty();
+          scheduleDirtApply();
+        });
+      };
+      bindDirtSlider(dirtMudSlider, 'mud', 'dirtMudVal');
+      bindDirtSlider(dirtStainSlider, 'stain', 'dirtStainVal');
+      bindDirtSlider(dirtGrimeSlider, 'grime', 'dirtGrimeVal');
+      bindDirtSlider(dirtDustSlider, 'dust', 'dirtDustVal');
+      bindDirtSlider(dirtDebrisSlider, 'debrisDensity', 'dirtDebrisVal');
+
+      document.getElementById('stageRollSeedBtn')?.addEventListener('click', () => {
+        workingStage.dirtSeed = Number((Math.random() * 500 + 1).toFixed(2));
+        markStageDirty();
+        applyStageDirtToRug(workingStage);
+      });
+
+      stageSetCamBtn?.addEventListener('click', () => {
+        const curCam = document.querySelector('[data-cam].active')?.dataset.cam;
+        workingStage.defaultCam = curCam === 'top' ? 'top' : (workingStage.defaultCam === 'top' ? 'front' : 'top');
+        const targetBtn = document.querySelector(`[data-cam="${workingStage.defaultCam}"]`);
+        if (targetBtn) targetBtn.click();
+        markStageDirty();
+      });
+
+      stagePublishedChk?.addEventListener('change', () => {
+        workingStage.published = stagePublishedChk.checked;
+        markStageDirty();
+      });
+
+      document.getElementById('stageSaveBtn')?.addEventListener('click', () => {
+        saveCurrentStageConfig(false);
+      });
+
+      document.getElementById('stageResetBtn')?.addEventListener('click', () => {
+        const rug = RUGS[activeRugIndex];
+        if (!rug) return;
+        delete savedStageOverrides[rug.id];
+        persistStageOverrides();
+        workingStage = { ...getDefaultStageForRug(rug) };
+        stageDirty = false;
+        applyStageEnvironment(workingStage);
+        applyStageDirtToRug(workingStage);
+        syncStageAuthorUI();
+        buildRugDock();
+        showStageToast(`↺ 已恢复「${rug.short}」为默认预设`);
+      });
+
+      document.getElementById('previewPlayerBtn')?.addEventListener('click', () => {
+        if (stageDirty) saveCurrentStageConfig(true);
+        const rug = RUGS[activeRugIndex];
+        const canTarget = rug && !rug.isDraft && workingStage.published !== false;
+        const url = canTarget ? `./index.html?rug=${encodeURIComponent(rug.id)}` : './index.html';
+        window.open(url, '_blank', 'noopener');
+        if (rug && workingStage.published === false) {
+          showStageToast('💡 本毯未勾选「上架到玩家页」，玩家页将显示已上架地毯');
+        }
+      });
+
+      document.getElementById('exportAllStageBtn')?.addEventListener('click', async () => {
+        if (stageDirty) saveCurrentStageConfig(true);
+        const out = {};
+        RUGS.forEach(r => {
+          if (r.isDraft) return;
+          out[r.id] = getEffectiveStage(r);
+        });
+        const text = JSON.stringify(out, null, 2);
+        try {
+          await navigator.clipboard.writeText(text);
+          showStageToast(`📋 已复制全部 ${Object.keys(out).length} 张地毯配置 JSON`);
+        } catch (_) {
+          window.prompt('复制以下配置 JSON（可直接用于更新 rug-catalog.js）：', text);
+        }
+      });
+    }
+
     document.querySelectorAll('[data-light]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (!IS_STUDIO_MODE) return;
         currentLightPreset = btn.dataset.light;
+        workingStage.light = currentLightPreset;
         updateLighting();
         document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('active', b === btn));
+        markStageDirty();
       });
     });
 
     document.querySelectorAll('[data-floor]').forEach(btn => {
       btn.addEventListener('click', () => {
-        applyFloorPreset(btn.dataset.floor).catch(err => console.warn('[Floor] Switch failed:', err));
+        if (!IS_STUDIO_MODE) return;
+        workingStage.floor = btn.dataset.floor;
+        applyFloorPreset(btn.dataset.floor, false).catch(err => console.warn('[Floor] Switch failed:', err));
+        markStageDirty();
       });
     });
 
     document.getElementById('sunAngleSlider').addEventListener('input', e => {
+      if (!IS_STUDIO_MODE) return;
       sunAngleDeg = Number(e.target.value);
+      workingStage.sunAngle = sunAngleDeg;
       document.getElementById('sunVal').textContent = `${sunAngleDeg}°`;
       updateLighting();
       syncContactShadowOffset();
+      markStageDirty();
     });
 
     document.getElementById('reliefSlider').addEventListener('input', e => {
+      if (!IS_STUDIO_MODE) return;
       const pct = Number(e.target.value);
-      reliefMult = pct / 100;
-      document.getElementById('reliefVal').textContent = `${pct}%`;
-      sharedUniforms.uReliefMult.value = reliefMult;
-      if (activeDebrisField) {
-        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
-      }
-      if (activeWaterSheet) {
-        activeWaterSheet.setPileBaseY(0.002 + activeRugThickness * reliefMult * 0.87);
-      }
-      if (activeFoamBlanket) {
-        activeFoamBlanket.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.88);
-      }
+      workingStage.relief = pct / 100;
+      applyReliefValue(workingStage.relief);
+      markStageDirty();
     });
 
     const THEME_KEY = 'cozy_clean_theme';
@@ -5324,25 +5968,42 @@
       renderer.render(scene, camera);
     }
 
+    function pickInitialRugIndex() {
+      if (REQUESTED_RUG_ID) {
+        const reqIdx = RUGS.findIndex(r => r.id === REQUESTED_RUG_ID);
+        if (reqIdx >= 0 && (IS_STUDIO_MODE || getEffectiveStage(RUGS[reqIdx]).published !== false)) {
+          return reqIdx;
+        }
+      }
+      if (!IS_STUDIO_MODE) {
+        const pubIdx = RUGS.findIndex(r => getEffectiveStage(r).published !== false);
+        if (pubIdx >= 0) return pubIdx;
+      }
+      return 0;
+    }
+
     async function boot() {
+      const initialIdx = pickInitialRugIndex();
+      activeRugIndex = initialIdx;
+      const initialStage = getEffectiveStage(RUGS[initialIdx]);
       buildRugDock();
       const loaderSub = document.getElementById('loaderSub');
 
       await Promise.all([
-        applyFloorPreset(currentFloorPreset, false),
+        applyFloorPreset(initialStage.floor || currentFloorPreset, false),
         loadDetailMaps()
       ]);
       loaderSub.textContent = '55%';
 
-      await showRug(0);
+      await showRug(initialIdx);
       loaderSub.textContent = '100%';
 
       const overlay = document.getElementById('loaderOverlay');
       overlay.classList.add('fade-out');
       setTimeout(() => overlay.remove(), 400);
 
-      for (let i = 1; i < RUGS.length; i++) {
-        ensureRugAssets(RUGS[i]).catch(() => {});
+      for (let i = 0; i < RUGS.length; i++) {
+        if (i !== initialIdx) ensureRugAssets(RUGS[i]).catch(() => {});
       }
 
       // Restore user's locally saved custom rugs from IndexedDB seamlessly in the background!
@@ -5390,6 +6051,12 @@
         RUGS.push(rugConfig);
       }
       buildRugDock();
+      if (REQUESTED_RUG_ID && RUGS[activeRugIndex]?.id !== REQUESTED_RUG_ID) {
+        const customIdx = RUGS.findIndex(r => r.id === REQUESTED_RUG_ID);
+        if (customIdx >= 0 && (IS_STUDIO_MODE || getEffectiveStage(RUGS[customIdx]).published !== false)) {
+          await showRug(customIdx, { animatePop: false });
+        }
+      }
     }
 
     boot().catch(err => {

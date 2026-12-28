@@ -529,7 +529,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
    *  3. Distinct soaked coffee / tea / berry-wine capillary stain rings (fiber-dyed, no thickness!)
    *  4. Sticky dark oily / mossy grime smudges
    */
-  function applyDirtyPreset(seed = 1.0, intensity = 1.0) {
+  function applyDirtyPreset(seed = 1.0, intensity = 1.0, layers = null) {
     fFoam.fill(0);
     fSlurry.fill(0);
     fWet.fill(0);
@@ -548,40 +548,51 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     scrubWetCarry = 0;
     scrubSlurryCarry = 0;
 
+    const mudMult = Math.max(0, Number(layers?.mud ?? 1.0));
+    const stainMult = Math.max(0, Number(layers?.stain ?? 1.0));
+    const grimeMult = Math.max(0, Number(layers?.grime ?? 1.0));
+    const dustMult = Math.max(0, Number(layers?.dust ?? 1.0));
+
     const aspect = widthWorld / Math.max(0.1, depthWorld);
 
-    // 1. Thick dry-cracked mud crust patches (5 chunky mud cakes / footprints)
+    // 1. Thick dry-cracked mud crust patches (6 chunky mud cakes / footprints)
     const mudPatches = [];
-    for (let i = 0; i < 6; i++) {
-      mudPatches.push({
-        u: 0.14 + hash1(seed * 13.7 + i * 3.1) * 0.72,
-        v: 0.14 + hash1(seed * 29.3 + i * 5.3) * 0.72,
-        r: 0.12 + hash1(seed * 7.1 + i * 7.9) * 0.15,
-        str: (0.76 + hash1(seed * 19.1 + i * 2.7) * 0.34) * intensity
-      });
+    if (mudMult > 0.001) {
+      for (let i = 0; i < 6; i++) {
+        mudPatches.push({
+          u: 0.14 + hash1(seed * 13.7 + i * 3.1) * 0.72,
+          v: 0.14 + hash1(seed * 29.3 + i * 5.3) * 0.72,
+          r: 0.12 + hash1(seed * 7.1 + i * 7.9) * 0.15,
+          str: (0.76 + hash1(seed * 19.1 + i * 2.7) * 0.34) * intensity * mudMult
+        });
+      }
     }
 
     // 2. Embedded coffee / tea / red-wine liquid spill rings (5 distinct rings!)
     const stainRings = [];
-    for (let i = 0; i < 5; i++) {
-      stainRings.push({
-        u: 0.15 + hash1(seed * 41.3 + i * 6.7) * 0.70,
-        v: 0.15 + hash1(seed * 53.9 + i * 4.1) * 0.70,
-        r: 0.10 + hash1(seed * 31.7 + i * 8.3) * 0.13,
-        str: (0.72 + hash1(seed * 17.3 + i * 3.9) * 0.32) * intensity,
-        tint: hash1(seed * 61.1 + i * 11.3) // 0..0.5 = espresso/coffee, 0.5..1.0 = amber tea / dark wine
-      });
+    if (stainMult > 0.001) {
+      for (let i = 0; i < 5; i++) {
+        stainRings.push({
+          u: 0.15 + hash1(seed * 41.3 + i * 6.7) * 0.70,
+          v: 0.15 + hash1(seed * 53.9 + i * 4.1) * 0.70,
+          r: 0.10 + hash1(seed * 31.7 + i * 8.3) * 0.13,
+          str: (0.72 + hash1(seed * 17.3 + i * 3.9) * 0.32) * intensity * stainMult,
+          tint: hash1(seed * 61.1 + i * 11.3) // 0..0.5 = espresso/coffee, 0.5..1.0 = amber tea / dark wine
+        });
+      }
     }
 
     // 3. Dark oily / mossy grime spots (4 patches)
     const grimeSpots = [];
-    for (let i = 0; i < 4; i++) {
-      grimeSpots.push({
-        u: 0.14 + hash1(seed * 71.1 + i * 5.9) * 0.72,
-        v: 0.14 + hash1(seed * 83.7 + i * 7.3) * 0.72,
-        r: 0.10 + hash1(seed * 23.9 + i * 4.3) * 0.12,
-        str: (0.65 + hash1(seed * 37.1 + i * 2.3) * 0.35) * intensity
-      });
+    if (grimeMult > 0.001) {
+      for (let i = 0; i < 4; i++) {
+        grimeSpots.push({
+          u: 0.14 + hash1(seed * 71.1 + i * 5.9) * 0.72,
+          v: 0.14 + hash1(seed * 83.7 + i * 7.3) * 0.72,
+          r: 0.10 + hash1(seed * 23.9 + i * 4.3) * 0.12,
+          str: (0.65 + hash1(seed * 37.1 + i * 2.3) * 0.35) * intensity * grimeMult
+        });
+      }
     }
 
     for (let y = 0; y < S; y++) {
@@ -608,9 +619,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const warpZ = fbm2(wx * 0.9 + 5.1, wz * 0.9 - 3.4, seed + 2.1) * 0.38;
 
         // Layer A: Dry airborne dust & fine sand veil across the carpet (strongest in traffic lanes & corners!)
-        const dustCloud = 0.56 + fbm2((wx + warpX) * 1.1, (wz + warpZ) * 1.1, seed + 3.2) * 0.36;
-        const fineSand = fbm2(wx * 6.5, wz * 6.5, seed + 8.1) * 0.14;
-        fDust[idx] = clamp01((dustCloud + fineSand) * 0.88 * intensity);
+        if (dustMult <= 0.001) {
+          fDust[idx] = 0;
+        } else {
+          const dustCloud = 0.56 + fbm2((wx + warpX) * 1.1, (wz + warpZ) * 1.1, seed + 3.2) * 0.36;
+          const fineSand = fbm2(wx * 6.5, wz * 6.5, seed + 8.1) * 0.14;
+          fDust[idx] = clamp01((dustCloud + fineSand) * 0.88 * intensity * dustMult);
+        }
 
         // Layer B: Thick caked dry-cracked mud patches
         let mud = 0;
@@ -625,8 +640,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             mud = Math.max(mud, Math.pow(core, 0.58) * mp.str);
           }
         }
-        const clumps = fbm2(wx * 7.8, wz * 7.8, seed + 9.2) * 0.14;
-        fMud[idx] = clamp01(mud > 0.08 ? mud + clumps : 0);
+        if (mudMult <= 0.001) {
+          fMud[idx] = 0;
+        } else {
+          const clumps = fbm2(wx * 7.8, wz * 7.8, seed + 9.2) * 0.14 * Math.min(1.2, mudMult);
+          fMud[idx] = clamp01(mud > 0.08 ? mud + clumps : 0);
+        }
 
         // Layer C: Capillary-ring coffee / tea / wine stains soaked into fibers
         let stain = 0;
