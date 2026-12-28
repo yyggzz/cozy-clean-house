@@ -1,0 +1,298 @@
+#!/usr/bin/env node
+/**
+ * Automated Quality Gate for Cozy Clean House — Rug Spa 3D
+ *
+ * Zero external dependencies. Runs in <1 second:
+ *   1. ES Module syntax validation across all Rug Spa JS files
+ *   2. Static relative asset & module link integrity check
+ *   3. Rug catalog, stage preset & texture file validation
+ *   4. Wash physics regression simulation (dirty -> vacuum -> foam -> scrub -> rinse -> squeegee -> dryer)
+ *
+ * Usage:
+ *   node scripts/qa_check.mjs
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+const RUG_SPA_DIR = path.join(ROOT, 'public', 'games', 'rug-spa');
+
+const failures = [];
+let checksPassed = 0;
+
+function pass(msg) {
+  checksPassed++;
+  console.log(`  ✓ ${msg}`);
+}
+
+function fail(msg) {
+  failures.push(msg);
+  console.error(`  ✗ ${msg}`);
+}
+
+function walkFiles(dir, extFilter) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full, extFilter));
+    } else if (!extFilter || extFilter(full)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+// =========================================================
+// 1. STRICT ES MODULE SYNTAX & NAMED-IMPORT VALIDATION
+// =========================================================
+console.log('\n[1/4] Checking strict ES Module syntax & named imports...');
+const jsFiles = walkFiles(RUG_SPA_DIR, f => f.endsWith('.js') || f.endsWith('.mjs')).sort();
+const fileSourceMap = new Map();
+const exportMap = new Map();
+
+for (const file of jsFiles) {
+  const src = fs.readFileSync(file, 'utf8');
+  fileSourceMap.set(file, src);
+  try {
+    execFileSync(process.execPath, ['--input-type=module', '--check'], { input: src, stdio: ['pipe', 'pipe', 'pipe'] });
+    pass(path.relative(ROOT, file));
+  } catch (err) {
+    fail(`ESM syntax error in ${path.relative(ROOT, file)}: ${err.stderr?.toString().trim() || err.message}`);
+  }
+  const exportsSet = new Set();
+  for (const m of src.matchAll(/\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)) {
+    exportsSet.add(m[1]);
+  }
+  for (const m of src.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
+    for (const part of m[1].split(',')) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const alias = cleaned.split(/\s+as\s+/).pop().trim();
+      if (alias) exportsSet.add(alias);
+    }
+  }
+  exportMap.set(file, exportsSet);
+}
+
+let importLinkErrors = 0;
+const namedImportRe = /import\s*\{([^}]+)\}\s*from\s*['"`]((?:\.\/|\.\.\/)+[^'"`?]+)(?:\?[^'"`]*)?['"`]/g;
+for (const [file, src] of fileSourceMap.entries()) {
+  const dir = path.dirname(file);
+  for (const m of src.matchAll(namedImportRe)) {
+    const target = path.resolve(dir, m[2]);
+    if (!exportMap.has(target)) continue; // vendor or non-local module
+    const targetExports = exportMap.get(target);
+    for (const part of m[1].split(',')) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const origName = cleaned.split(/\s+as\s+/)[0].trim();
+      if (origName && !targetExports.has(origName)) {
+        importLinkErrors++;
+        fail(`Missing named export "${origName}" in ${path.relative(ROOT, target)} (imported by ${path.relative(ROOT, file)})`);
+      }
+    }
+  }
+}
+if (importLinkErrors === 0) {
+  pass('All local ES Module named imports match actual target exports');
+}
+
+// =========================================================
+// 2. STATIC RELATIVE ASSET & SCRIPT PATH INTEGRITY
+// =========================================================
+console.log('\n[2/4] Verifying relative asset & module links...');
+const scanFiles = [
+  path.join(RUG_SPA_DIR, 'index.html'),
+  path.join(RUG_SPA_DIR, 'studio.html'),
+  ...jsFiles
+];
+const assetRe = /['"`]((?:\.\/|\.\.\/)+[^'"`\s?#$]+?\.(?:js|css|webp|png|jpg|jpeg|glb|json|html))(?:\?[^'"`\s]*)?['"`]/g;
+const checkedRefs = new Set();
+let missingCount = 0;
+
+for (const file of scanFiles) {
+  const text = fs.readFileSync(file, 'utf8');
+  const dir = path.dirname(file);
+  for (const match of text.matchAll(assetRe)) {
+    const rel = match[1];
+    if (rel.includes('${')) continue; // template literal path checked via catalog below
+    const resolved = path.resolve(dir, rel);
+    const key = `${path.relative(ROOT, file)} -> ${rel}`;
+    if (checkedRefs.has(key)) continue;
+    checkedRefs.add(key);
+    if (!fs.existsSync(resolved)) {
+      missingCount++;
+      fail(`Broken reference: ${key} (missing ${path.relative(ROOT, resolved)})`);
+    }
+  }
+}
+if (missingCount === 0) {
+  pass(`All ${checkedRefs.size} static relative file references resolve cleanly on disk`);
+}
+
+// =========================================================
+// 3. RUG CATALOG, STAGE PRESETS & TEXTURE SCHEMA VALIDATION
+// =========================================================
+console.log('\n[3/4] Validating rug catalog & stage presets...');
+const mockThree = {
+  Color: class Color {
+    constructor(hex) { this.hex = hex; }
+  },
+  DataTexture: class DataTexture {
+    constructor(data, width, height) {
+      this.image = { data, width, height };
+      this.needsUpdate = false;
+    }
+    dispose() {}
+  },
+  RGBAFormat: 1023,
+  UnsignedByteType: 1009,
+  LinearFilter: 1006,
+  ClampToEdgeWrapping: 1001,
+  NoColorSpace: ''
+};
+
+const catalogMod = await import(pathToFileURL(path.join(RUG_SPA_DIR, 'rug-catalog.js')).href);
+const presetsMod = await import(pathToFileURL(path.join(RUG_SPA_DIR, 'stage-presets.js')).href);
+
+const {
+  MATERIAL_PRESETS,
+  DETAIL_SPECS,
+  OVERLOCK_SPEC,
+  DEFAULT_STAGE_CONFIG,
+  RUG_ENTRIES,
+  resolveRugCatalog
+} = catalogMod;
+const { LIGHT_PRESET_KEYS, FLOOR_PRESETS } = presetsMod;
+
+const checkAsset = (label, relPath) => {
+  const cleanRel = String(relPath).split('?')[0].split('#')[0];
+  const full = path.resolve(RUG_SPA_DIR, cleanRel);
+  if (!fs.existsSync(full)) {
+    fail(`Missing ${label}: ${relPath}`);
+    return false;
+  }
+  return true;
+};
+
+for (const [k, spec] of Object.entries(DETAIL_SPECS)) {
+  checkAsset(`detail[${k}].height`, spec.height);
+  checkAsset(`detail[${k}].normal`, spec.normal);
+}
+checkAsset('overlock.albedo', OVERLOCK_SPEC.albedo);
+checkAsset('overlock.height', OVERLOCK_SPEC.height);
+checkAsset('overlock.normal', OVERLOCK_SPEC.normal);
+
+const resolvedRugs = resolveRugCatalog(mockThree);
+if (resolvedRugs.length !== RUG_ENTRIES.length) {
+  fail(`Resolved rug count (${resolvedRugs.length}) !== RUG_ENTRIES (${RUG_ENTRIES.length})`);
+}
+
+for (const rug of resolvedRugs) {
+  const st = { ...DEFAULT_STAGE_CONFIG, ...(rug.stage || {}) };
+  if (!MATERIAL_PRESETS[rug.pipeline]) {
+    fail(`Rug "${rug.id}" references unknown material preset "${rug.pipeline}"`);
+  }
+  if (!LIGHT_PRESET_KEYS.includes(st.light)) {
+    fail(`Rug "${rug.id}" has invalid stage.light "${st.light}"`);
+  }
+  if (!FLOOR_PRESETS[st.floor]) {
+    fail(`Rug "${rug.id}" has invalid stage.floor "${st.floor}"`);
+  }
+  if (st.pileLength < 0.4 || st.pileLength > 2.2) {
+    fail(`Rug "${rug.id}" pileLength out of bounds: ${st.pileLength}`);
+  }
+  checkAsset(`rug[${rug.id}].albedo`, rug.albedo);
+  checkAsset(`rug[${rug.id}].normal`, rug.normal);
+  if (rug.height) checkAsset(`rug[${rug.id}].height`, rug.height);
+  if (rug.alpha) checkAsset(`rug[${rug.id}].alpha`, rug.alpha);
+  if (rug.goldMask) checkAsset(`rug[${rug.id}].goldMask`, rug.goldMask);
+  if (rug.contour) checkAsset(`rug[${rug.id}].contour`, rug.contour);
+}
+pass(`Validated ${resolvedRugs.length} catalog rugs, ${LIGHT_PRESET_KEYS.length} light presets & ${Object.keys(FLOOR_PRESETS).length} floor presets`);
+
+// =========================================================
+// 4. WASH PHYSICS REGRESSION SUITE
+// =========================================================
+console.log('\n[4/4] Running wash physics regression simulation...');
+const washMod = await import(pathToFileURL(path.join(RUG_SPA_DIR, 'wash-sim-engine.js')).href);
+const surf = washMod.createWashSurface(mockThree, 4.5, 3.0, null);
+
+function sweepEntireRug(toolKey, dt = 0.08, passes = 2) {
+  let lastRes = null;
+  for (let p = 0; p < passes; p++) {
+    for (let row = 0; row <= 6; row++) {
+      const v = row / 6;
+      for (let col = 0; col < 6; col++) {
+        const u0 = col / 6;
+        const u1 = (col + 1) / 6;
+        lastRes = surf.applyTool(u0, v, u1, v, toolKey, 1.0, dt);
+      }
+    }
+  }
+  surf.recomputeStats(0, 0);
+  return lastRes;
+}
+
+// 4a. Dirty preset baseline
+surf.applyDirtyPreset(18.5, 0.94, { mud: 1.0, stain: 1.0, grime: 1.0, dust: 1.0 });
+surf.recomputeStats(0, 0);
+if (surf.state.cleanPct >= 60 || surf.state.mudAvg < 0.05 || surf.state.dustAvg < 0.05) {
+  fail(`Dirty preset too weak: cleanPct=${surf.state.cleanPct}, mudAvg=${surf.state.mudAvg.toFixed(3)}, dustAvg=${surf.state.dustAvg.toFixed(3)}`);
+} else {
+  pass(`Dirty preset populated (clean=${surf.state.cleanPct}%, mud=${(surf.state.mudAvg * 100).toFixed(1)}%, dust=${(surf.state.dustAvg * 100).toFixed(1)}%)`);
+}
+
+// 4b. Scrubbing dry mud without foam must require foam first
+const dryScrubRes = surf.applyTool(0.5, 0.5, 0.55, 0.5, 'scrub', 1.0, 0.05);
+if (!dryScrubRes.needsFoam) {
+  fail('Expected dry rotary scrub without foam to flag needsFoam=true');
+} else {
+  pass('Dry rotary scrub correctly enforces foam-first rule (needsFoam=true)');
+}
+
+// 4c. Vacuum removes dry dust
+const dustBefore = surf.state.dustAvg;
+sweepEntireRug('vacuum', 0.08, 2);
+if (surf.state.dustAvg > dustBefore * 0.25) {
+  fail(`Vacuum failed to clear dust: before=${dustBefore.toFixed(3)}, after=${surf.state.dustAvg.toFixed(3)}`);
+} else {
+  pass(`Vacuum cleared dry dust (${(dustBefore * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%)`);
+}
+
+// 4d. Foam -> Scrub -> Rinse -> Squeegee leaves wrung damp fibers (dryer still needed!)
+sweepEntireRug('foam', 0.09, 2);
+sweepEntireRug('scrub', 0.09, 3);
+sweepEntireRug('rinse', 0.09, 3);
+sweepEntireRug('squeegee', 0.09, 2);
+const wetAfterSq = surf.state.wetAvg;
+const dryAfterSq = surf.state.dryPct;
+if (wetAfterSq < 0.35 || wetAfterSq > 0.72 || dryAfterSq >= 85) {
+  fail(`Squeegee residual wetness out of target range: wetAvg=${wetAfterSq.toFixed(3)}, dryPct=${dryAfterSq}%`);
+} else {
+  pass(`Squeegee leaves wrung damp wool for dryer (wetAvg=${(wetAfterSq * 100).toFixed(1)}%, dryPct=${dryAfterSq}%)`);
+}
+
+// 4e. Warm-air dryer brings rug to crisp dry >= 96%
+sweepEntireRug('dryer', 0.12, 4);
+if (surf.state.dryPct < 96 || surf.state.hasVisibleWet) {
+  fail(`Dryer failed to finish drying: dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet}`);
+} else {
+  pass(`Dryer restores crisp dry fluff (dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet})`);
+}
+
+// =========================================================
+// SUMMARY
+// =========================================================
+console.log('');
+if (failures.length > 0) {
+  console.error(`QA FAILED (${failures.length} failure(s), ${checksPassed} passed).`);
+  process.exit(1);
+}
+console.log(`ALL QA CHECKS PASSED (${checksPassed} checks, 0 failures)!`);

@@ -1,46 +1,84 @@
 # 🫧 解压清洁屋 · Cozy Clean House
 
-一个专注于**清洁与翻新解压体验**的网页小游戏合集站。零压力、丝滑操作手感、内置 Web Audio ASMR 音效，打开浏览器即可直接开洗。
+一个专注于**高质感 3D 清洁与翻新解压体验**的零构建网页小游戏站。原生 ES Modules + Three.js + 自研多通道 WebGL Shader + Web Audio ASMR，直接部署在 Cloudflare Workers Static Assets 上，打开浏览器即可沉浸开洗。
 
-## 🎮 游戏列表
+---
 
-| 序号 | 游戏名称 | 路径 | 状态 |
-| :--- | :--- | :--- | :--- |
-| #1 | **地毯深层洗护 (Rug Spa)** | `/games/rug-spa/` | ✅ 已上线 |
-| #2 | **丝滑拖地工坊 (Mop & Shine)** | `/games/mop-shine/` | 🚧 规划中 |
-| #3 | **一刮透亮擦玻璃 (Clear Glass)** | `/games/clear-glass/` | 🚧 规划中 |
-| #4 | **高压泡沫洗车行 (Foam Wash)** | `/games/foam-wash/` | 🚧 规划中 |
+## 🎮 游戏与工作台入口
+
+| 页面 | 路径 | 说明 |
+| :--- | :--- | :--- |
+| **游戏大厅首页** | `/` | 《解压清洁屋》合集入口 |
+| **地毯深层洗护（玩家版）** | `/games/rug-spa/` | 公开玩家体验：全屏沉浸式 3D 地毯洗护（吸尘 → 泡沫 → 圆刷 → 冲水 → 刮水 → 烘干 → 理绒）、3D 工具架、UV 验污灯、ASMR 音效 |
+| **地毯设计后台（开发版）** | `/games/rug-spa/studio.html` | 开发者专用工坊：分离式「🧶 质感设计（洁净预览：毛绒长度/颗粒/光泽/浮雕/4 组光照/3 套地板）」与「💩 脏污设计（实时脏污配方/上架/导出 JSON）」，以及传图实时定制 3D 地毯工坊 |
+| **2D 经典版（历史归档）** | `/games/rug-spa/classic.html` | 早期 2D Canvas 完整原型 |
+
+---
 
 ## 📁 项目结构
 
 ```text
 cozy-clean-house/
-├── wrangler.jsonc           # Cloudflare Workers 静态资源部署配置
-├── public/
-│   ├── index.html           # 《解压清洁屋》游戏大厅首页
-│   ├── assets/
-│   │   └── theme.css        # 公共设计 Token 与明暗主题样式
-│   └── games/
-│       └── rug-spa/
-│           └── index.html   # #1 地毯深层洗护（独立 Canvas + Web Audio ASMR）
-└── README.md
+├── wrangler.jsonc                      # Cloudflare Workers Static Assets 部署配置
+├── README.md                           # 项目总览与快速开始
+├── docs/
+│   ├── ARCHITECTURE.md                 # 3D 引擎模块拆分、渲染管线与双页架构说明
+│   └── ASSET_PIPELINE.md               # 地毯 PBR 处理、Blender 工具建模与图标渲染指南
+├── scripts/
+│   ├── qa_check.mjs                    # 一键自动化质检（语法 / 断链 / 目录校验 / 清洗物理回归）
+│   ├── process_rug.py                  # 地毯平面图 -> PBR 贴图 + 异形 3D 轮廓提取流水线
+│   ├── build_*_glb.py                  # 6 件旗舰 3D 洗护工具 Blender 建模脚本
+│   ├── render_tool_icons.py            # 从 Blender GLB 自动渲染透明底工具图标
+│   └── process_debris_assets.py        # 3D 固体杂物（枯叶/泥块/毛絮）纹理处理脚本
+└── public/
+    ├── index.html                      # 合集大厅首页
+    ├── vendor/                         # Three.js、GLTFLoader 等本地零外链依赖
+    ├── assets/                         # 地毯 PBR 贴图、地板贴图、杂物贴图、工具 UI 图标
+    └── games/rug-spa/
+        ├── index.html                  # 主页面 HTML 骨架（玩家版与设计后台共用，由 URL 模式切换）
+        ├── studio.html                 # 开发者后台跳转入口（-> index.html?mode=studio）
+        ├── styles/rug-spa.css          # 玩家端与设计后台完整样式表
+        ├── shaders/rug-shaders.js      # 3D 地毯与立体锁边 GLSL Shader（POM / 毛绒长度 / 湿干三态 / UV 验污）
+        ├── rug-spa-app.js              # 主应用协调器（场景、相机、交互循环、玩家与后台 UI 控制）
+        ├── rug-catalog.js              # 零过拟合地毯材质管线预设与关卡配置表
+        ├── stage-presets.js            # 4 组工坊光照（晨光/晴日/柔光/暖夜）与 3 套地板预设
+        ├── stage-store.js              # 每毯场景与脏污配置本地持久化存储
+        ├── rug-geometry.js             # 接触阴影、有机 3D 轮廓、立体拷边、底衬与波斯流苏几何构建器
+        ├── wash-sim-engine.js          # 1024×1024 双通道脏污/泡沫/水流/干湿物理仿真引擎
+        ├── foam-3d-engine.js           # 3D 连续体积泡沫毯渲染引擎
+        ├── water-3d-engine.js          # 3D 流动清水层、波纹折射与地面溢水渲染引擎
+        ├── debris-3d-engine.js         # 3D 固体杂物（枯叶/泥块/毛絮）吸附物理引擎
+        ├── nap-brush-engine.js         # 顺毛/逆毛各向异性毛流仿真引擎
+        ├── wash-tools-3d.js            # 6 件 3D 洗护工具动画、水滴与喷雾粒子系统
+        ├── groom-tools-3d.js           # 3D 理绒工具（掌心柔光/猪鬃软刷/桧木宽齿梳）
+        ├── custom-rug-forge.js         # 浏览器端实时传图 -> 3D 织物化地毯生成器
+        ├── custom-rug-store.js         # 自定义地毯 IndexedDB 本地持久化
+        ├── asmr-audio.js               # Web Audio 实时合成 ASMR 洗护与理绒音效
+        └── models/                     # 6 件洗护工具 GLB 模型（vacuum / foam / scrub / rinse / squeegee / dryer）
 ```
 
-## 💻 本地预览
+---
 
-无需任何构建步骤，直接启动静态服务器即可预览：
+## 💻 本地开发与一键质检
+
+本项目采用**纯原生 ES Modules + 静态资源**，无需 Webpack/Vite 构建步骤：
 
 ```bash
-npx wrangler dev
-# 或使用 Python：
+# 1. 运行一键自动化质检（语法检查 + 断链检查 + 地毯配置校验 + 清洗物理回归）
+node scripts/qa_check.mjs
+
+# 2. 启动本地预览服务器
 python3 -m http.server 8787 --directory public
+# 或使用 Wrangler：
+npx wrangler dev
 ```
+
+打开浏览器访问：
+- 玩家清洗游戏页：`http://127.0.0.1:8787/games/rug-spa/`
+- 开发者设计后台：`http://127.0.0.1:8787/games/rug-spa/studio.html`
+
+---
 
 ## 🚀 部署到 Cloudflare Workers
 
-项目根目录已配置好 `wrangler.jsonc`（使用 Cloudflare Workers Static Assets 直接托管 `./public`）：
-
-1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com) → **Compute (Workers) → Workers & Pages**。
-2. 点击 **Create** → 选择 **Import a repository**，关联 `cozy-clean-house` 仓库。
-3. **Build command** 留空，**Deploy command** 保持默认 `npx wrangler deploy`。
-4. 点击 **Create and deploy**，等待约 30 秒即可通过 `*.workers.dev` 访问！
+仓库根目录已配置 [wrangler.jsonc](wrangler.jsonc)（Cloudflare Workers Static Assets 直接托管 `./public`）。推送到 `main` 分支后约 40 秒自动完成构建与发布。
