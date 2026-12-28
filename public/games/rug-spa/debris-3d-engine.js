@@ -635,18 +635,48 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             shadowDirty = true;
           }
         }
-      } else if ((toolKey === 'squeegee' || toolKey === 'rinse' || toolKey === 'scrub') && d2 < radius * radius) {
+      } else if ((toolKey === 'squeegee' || toolKey === 'rinse' || toolKey === 'scrub' || toolKey === 'dryer') && d2 < radius * radius * 1.15) {
         const dist = Math.sqrt(d2) + 0.001;
-        if (it.kind === 'clod' && (toolKey === 'scrub' || toolKey === 'rinse')) {
-          it.visScale -= dt * (toolKey === 'scrub' ? 1.8 : 0.8);
-          if (it.visScale <= 0.18) {
-            it.state = 'gone';
-            state.remaining = Math.max(0, state.remaining - 1);
+        if (toolKey === 'dryer') {
+          // Warm air stream gently flutters & blows light leaves/lint/crumbs outward off the carpet!
+          if (it.kind === 'leaf' || it.kind === 'lint' || it.kind === 'crumb') {
+            const blow = dt * (it.kind === 'lint' ? 2.6 : 1.7) * Math.max(0.25, 1.0 - dist / (radius * 1.15));
+            it.x += (dx / dist) * blow + dirX * blow * 0.45;
+            it.z += (dz / dist) * blow + dirZ * blow * 0.45;
+            it.ry += dt * 7.5;
+            it.rx += Math.sin(nowT * 2.2 + i) * dt * 4.5;
+            it.y = state.pileBaseY + it.baseYOffset + 0.018;
+            if (Math.abs(it.x) > widthWorld * 0.51 || Math.abs(it.z) > depthWorld * 0.51) {
+              it.state = 'gone';
+              state.remaining = Math.max(0, state.remaining - 1);
+            }
+            writeInstanceMatrix(it);
+            dirtyTypes[it.type] = true;
+            shadowDirty = true;
+          }
+        } else if (toolKey === 'scrub' && dist < radius) {
+          if (it.kind === 'clod') {
+            it.visScale -= dt * 1.9;
+            if (it.visScale <= 0.18) {
+              it.state = 'gone';
+              state.remaining = Math.max(0, state.remaining - 1);
+            }
+          } else {
+            // Spinning bristles flick light leaves/crumbs tangentially outward!
+            const tx = -dz / dist;
+            const tz = dx / dist;
+            it.x += ((dx / dist) * 0.7 + tx * 0.7) * dt * 1.65;
+            it.z += ((dz / dist) * 0.7 + tz * 0.7) * dt * 1.65;
+            it.ry += dt * 10.0;
+            if (Math.abs(it.x) > widthWorld * 0.51 || Math.abs(it.z) > depthWorld * 0.51) {
+              it.state = 'gone';
+              state.remaining = Math.max(0, state.remaining - 1);
+            }
           }
           writeInstanceMatrix(it);
           dirtyTypes[it.type] = true;
           shadowDirty = true;
-        } else if (toolKey === 'squeegee' && (Math.abs(dirX) + Math.abs(dirZ)) > 0.01) {
+        } else if (toolKey === 'squeegee' && dist < radius && (Math.abs(dirX) + Math.abs(dirZ)) > 0.01) {
           const push = dt * 2.2;
           it.x += dirX * push;
           it.z += dirZ * push;
@@ -658,11 +688,13 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           writeInstanceMatrix(it);
           dirtyTypes[it.type] = true;
           shadowDirty = true;
-        } else if (toolKey === 'rinse' && dist < radius * 0.85) {
-          it.visScale -= dt * 2.2;
-          it.x += (dx / dist) * dt * 1.4;
-          it.z += (dz / dist) * dt * 1.4;
-          if (it.visScale <= 0.2) {
+        } else if (toolKey === 'rinse' && dist < radius * 0.95) {
+          // High-pressure water jet breaks down mud clods and hydro-blasts all loose leaves/crumbs outward!
+          it.visScale -= dt * (it.kind === 'clod' ? 1.4 : 2.2);
+          it.x += (dx / dist) * dt * 1.85;
+          it.z += (dz / dist) * dt * 1.85;
+          it.ry += dt * 5.0;
+          if (it.visScale <= 0.2 || Math.abs(it.x) > widthWorld * 0.52 || Math.abs(it.z) > depthWorld * 0.52) {
             it.state = 'gone';
             state.remaining = Math.max(0, state.remaining - 1);
           }

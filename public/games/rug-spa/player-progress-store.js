@@ -142,77 +142,166 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
 }
 
 /**
- * Compose a boutique gallery-grade dual Before/After souvenir card PNG and download it.
+ * Compose a Raw Woven Linen Atelier dual Before/After souvenir card PNG and download it.
  */
 export async function downloadSouvenirCardPng(entry) {
   if (!entry || !entry.afterDataUrl) return;
   const W = 1480;
-  const H = 860;
+  const H = 880;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d');
 
-  // Warm Scandinavian cotton-linen gallery backdrop
+  // Outer warm workbench backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, '#f7f3ec');
-  bgGrad.addColorStop(1, '#ede5d9');
+  bgGrad.addColorStop(0, '#e5d9c5');
+  bgGrad.addColorStop(1, '#d6c6ad');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Inner gallery card surface
+  // Inner Raw Woven Linen Card with soft drop shadow
+  const cardX = 44;
+  const cardY = 40;
+  const cardW = W - 88;
+  const cardH = H - 80;
+
   ctx.save();
-  ctx.shadowColor = 'rgba(42, 31, 18, 0.12)';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 14;
-  drawRoundedRectPath(ctx, 48, 42, W - 96, H - 84, 30);
-  ctx.fillStyle = '#fcfaf6';
+  ctx.shadowColor = 'rgba(34, 22, 10, 0.24)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 16;
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 28);
+  ctx.fillStyle = '#ede3d1';
   ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = 'rgba(130, 112, 92, 0.18)';
+  // Fill card with actual photographed woven linen tile (fallback to warm oat-linen if unavailable)
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 28);
+  ctx.clip();
+  try {
+    const linenTile = await loadImage('../../assets/ui/linen_fabric_tile.webp');
+    const pat = ctx.createPattern(linenTile, 'repeat');
+    if (pat) {
+      ctx.fillStyle = pat;
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+    }
+  } catch (_) {}
+  // Subtle warm studio vignette
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.35, 160, W * 0.5, H * 0.5, W * 0.65);
+  vig.addColorStop(0, 'rgba(255, 251, 242, 0.16)');
+  vig.addColorStop(1, 'rgba(84, 58, 30, 0.16)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.restore();
+
+  // Hem edge border
+  ctx.strokeStyle = 'rgba(132, 102, 68, 0.42)';
   ctx.lineWidth = 2;
-  drawRoundedRectPath(ctx, 48, 42, W - 96, H - 84, 30);
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 28);
   ctx.stroke();
 
-  // Header
-  ctx.fillStyle = '#2b241d';
-  ctx.font = '800 34px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
-  ctx.fillText(`✨ ${entry.rugName || entry.rugShort || '地毯焕新纪念'}`, 92, 114);
+  // Hand-sewn alternating terracotta & sage running-stitch border around inner margin
+  const m = 22;
+  const sx0 = cardX + m;
+  const sy0 = cardY + m;
+  const sx1 = cardX + cardW - m;
+  const sy1 = cardY + cardH - m;
+  const drawStitchEdge = (x0, y0, x1, y1, horizontal) => {
+    const len = horizontal ? (x1 - x0) : (y1 - y0);
+    const step = 30;
+    const stitchLen = 18;
+    const count = Math.floor(len / step);
+    const pad = (len - count * step + (step - stitchLen)) * 0.5;
+    for (let i = 0; i < count; i++) {
+      const a = pad + i * step;
+      const b = a + stitchLen;
+      const isTerra = i % 2 === 0;
+      const px0 = horizontal ? x0 + a : x0;
+      const py0 = horizontal ? y0 : y0 + a;
+      const px1 = horizontal ? x0 + b : x0;
+      const py1 = horizontal ? y0 : y0 + b;
+      // Needle holes
+      ctx.fillStyle = 'rgba(67, 43, 22, 0.52)';
+      ctx.beginPath(); ctx.arc(px0, py0, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px1, py1, 1.8, 0, Math.PI * 2); ctx.fill();
+      // Drop shadow
+      ctx.strokeStyle = 'rgba(38, 22, 10, 0.28)';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px0 + 0.8, py0 + 1.5); ctx.lineTo(px1 + 0.8, py1 + 1.5); ctx.stroke();
+      // Yarn thread
+      ctx.strokeStyle = isTerra ? '#b5513a' : '#276457';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
+      // Top highlight
+      ctx.strokeStyle = isTerra ? 'rgba(232,159,135,0.68)' : 'rgba(120,186,169,0.62)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(px0 + (horizontal ? 2 : -0.6), py0 + (horizontal ? -0.8 : 2)); ctx.lineTo(px1 + (horizontal ? -2 : -0.6), py1 + (horizontal ? -0.8 : -2)); ctx.stroke();
+    }
+  };
+  drawStitchEdge(sx0 + 18, sy0, sx1 - 18, sy0, true);
+  drawStitchEdge(sx0 + 18, sy1, sx1 - 18, sy1, true);
+  drawStitchEdge(sx0, sy0 + 18, sx0, sy1 - 18, false);
+  drawStitchEdge(sx1, sy0 + 18, sx1, sy1 - 18, false);
 
-  ctx.fillStyle = '#786a5c';
-  ctx.font = '600 20px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
-  const metaParts = [
-    formatSouvenirDate(entry.cleanedAt),
-    entry.debrisCleared > 0 ? `清理 ${entry.debrisCleared} 件杂物` : '深度洁净 100%',
-    `已焕新 ×${entry.cleanCount || 1}`
-  ];
-  ctx.fillText(metaParts.join('  ·  '), 92, 152);
+  // Header kicker + serif rug title
+  ctx.fillStyle = '#82694f';
+  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+  ctx.fillText('ATELIER SOUVENIR  ·  织 物 洗 护 工 坊', 102, 114);
 
-  // Subtle teal stamp on top-right
-  const stampText = '洁净 100% · 已焕新';
-  ctx.font = '800 20px "PingFang SC", system-ui, sans-serif';
-  const stW = ctx.measureText(stampText).width + 36;
-  drawRoundedRectPath(ctx, W - 92 - stW, 82, stW, 44, 22);
-  ctx.fillStyle = 'rgba(20, 120, 108, 0.12)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(20, 120, 108, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = '#14786c';
-  ctx.fillText(stampText, W - 92 - stW + 18, 111);
+  ctx.fillStyle = '#2b2016';
+  ctx.font = '800 38px "Songti SC", "Noto Serif SC", "STSong", Georgia, serif';
+  ctx.fillText(entry.rugName || entry.rugShort || '地毯焕新纪念', 102, 162);
 
-  // Two side-by-side 4:3 frames (BEFORE & AFTER)
-  const frameY = 186;
-  const frameW = 632;
-  const frameH = 474;
-  const gap = 32;
-  const leftX = 92;
+  // Hand-stamped circular teal ink seal (multiplied onto linen!)
+  ctx.save();
+  ctx.translate(W - 156, 134);
+  ctx.rotate(-0.15);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.strokeStyle = 'rgba(25, 104, 90, 0.86)';
+  ctx.fillStyle = 'rgba(25, 104, 90, 0.86)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([24, 3, 14, 2, 30, 3]);
+  ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([7, 4]);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, 45, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = '900 21px "Songti SC", "Noto Serif SC", "STSong", Georgia, serif';
+  ctx.fillText('焕新', 0, -2);
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('100% 洁净', 0, 17);
+  ctx.restore();
+
+  // Two side-by-side cotton-matted 4:3 frames (BEFORE & AFTER)
+  const frameY = 204;
+  const frameW = 620;
+  const frameH = 465;
+  const gap = 36;
+  const leftX = 102;
   const rightX = leftX + frameW + gap;
 
   const drawPhotoFrame = async (dataUrl, x, badgeText, badgeBg, badgeFg) => {
+    // Cotton passe-partout mat
     ctx.save();
-    drawRoundedRectPath(ctx, x, frameY, frameW, frameH, 20);
+    ctx.shadowColor = 'rgba(42, 26, 10, 0.16)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
+    drawRoundedRectPath(ctx, x - 9, frameY - 9, frameW + 18, frameH + 18, 18);
+    ctx.fillStyle = '#faf5eb';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(118, 90, 58, 0.28)';
+    ctx.lineWidth = 1.5;
+    drawRoundedRectPath(ctx, x - 9, frameY - 9, frameW + 18, frameH + 18, 18);
+    ctx.stroke();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, x, frameY, frameW, frameH, 11);
     ctx.clip();
     if (dataUrl) {
       try {
@@ -222,37 +311,51 @@ export async function downloadSouvenirCardPng(entry) {
         const dh = img.height * scale;
         ctx.drawImage(img, x + (frameW - dw) * 0.5, frameY + (frameH - dh) * 0.5, dw, dh);
       } catch (_) {
-        ctx.fillStyle = '#e6dfd3';
+        ctx.fillStyle = '#e0d6c6';
         ctx.fillRect(x, frameY, frameW, frameH);
       }
     } else {
-      ctx.fillStyle = '#e6dfd3';
+      ctx.fillStyle = '#e0d6c6';
       ctx.fillRect(x, frameY, frameW, frameH);
     }
     ctx.restore();
 
-    ctx.strokeStyle = 'rgba(43, 36, 29, 0.10)';
-    ctx.lineWidth = 2;
-    drawRoundedRectPath(ctx, x, frameY, frameW, frameH, 20);
-    ctx.stroke();
-
-    // Label pill
-    ctx.font = '800 18px system-ui, -apple-system, sans-serif';
-    const bw = ctx.measureText(badgeText).width + 28;
-    drawRoundedRectPath(ctx, x + 18, frameY + 18, bw, 36, 18);
+    // Label tag
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    const bw = ctx.measureText(badgeText).width + 26;
+    drawRoundedRectPath(ctx, x + 16, frameY + 16, bw, 34, 8);
     ctx.fillStyle = badgeBg;
     ctx.fill();
     ctx.fillStyle = badgeFg;
-    ctx.fillText(badgeText, x + 32, frameY + 42);
+    ctx.fillText(badgeText, x + 29, frameY + 39);
   };
 
-  await drawPhotoFrame(entry.beforeDataUrl || entry.afterDataUrl, leftX, 'BEFORE · 清洗前', 'rgba(43, 36, 29, 0.72)', '#fffaf3');
-  await drawPhotoFrame(entry.afterDataUrl, rightX, 'AFTER · 焕然一新', 'rgba(20, 120, 108, 0.88)', '#ffffff');
+  await drawPhotoFrame(entry.beforeDataUrl || entry.afterDataUrl, leftX, 'BEFORE · 清洗前', 'rgba(43, 32, 22, 0.78)', '#fffaf0');
+  await drawPhotoFrame(entry.afterDataUrl, rightX, 'AFTER · 焕然一新', 'rgba(25, 104, 90, 0.90)', '#ffffff');
 
-  // Footer
-  ctx.fillStyle = '#8b7d6f';
-  ctx.font = '600 18px "PingFang SC", system-ui, sans-serif';
-  ctx.fillText('🫧 解压清洁屋 · Cozy Clean House · 3D 地毯洗护工坊', 92, H - 86);
+  // Quiet dashed ledger footer
+  ctx.strokeStyle = 'rgba(114, 86, 56, 0.30)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(102, H - 144);
+  ctx.lineTo(W - 102, H - 144);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const metaParts = [
+    formatSouvenirDate(entry.cleanedAt),
+    entry.debrisCleared > 0 ? `清理 ${entry.debrisCleared} 处杂物` : '深层净洗',
+    `第 ${entry.cleanCount || 1} 次焕新`
+  ];
+  ctx.fillStyle = '#5b4734';
+  ctx.font = '700 20px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.fillText(metaParts.join('   ·   '), 102, H - 102);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#82694f';
+  ctx.font = '700 18px "Songti SC", "Noto Serif SC", Georgia, serif';
+  ctx.fillText('解压清洁屋 · Cozy Clean House', W - 102, H - 102);
 
   const link = document.createElement('a');
   const safeId = String(entry.rugId || 'rug').replace(/[^a-z0-9_-]/gi, '_');

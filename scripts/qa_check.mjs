@@ -309,6 +309,35 @@ if (cleanSpot !== null) {
   pass('Spot-finder returns null once rug is 100% clean and dry');
 }
 
+// 4g. Freeform cross-tool sandbox physics (dry scrub, dryer dust blow, wet-vac water extraction)
+surf.applyDirtyPreset(22.3, 0.92, { mud: 1.0, stain: 1.0, grime: 1.0, dust: 1.0 });
+surf.recomputeStats(0, 0);
+const dust0 = surf.state.dustAvg;
+sweepEntireRug('scrub', 0.08, 1);
+if (surf.state.foamAvg > 0.001 || surf.state.dustAvg >= dust0) {
+  fail(`Dry scrub cross-tool physics failed: foamAvg=${surf.state.foamAvg.toFixed(4)}, dust ${dust0.toFixed(3)} -> ${surf.state.dustAvg.toFixed(3)}`);
+} else {
+  pass(`Dry scrub loosens dry dust (${(dust0 * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%) with zero fake foam`);
+}
+
+const dustAfterDryScrub = surf.state.dustAvg;
+sweepEntireRug('dryer', 0.08, 1);
+if (surf.state.dustAvg >= dustAfterDryScrub) {
+  fail(`Dryer failed to blow away loose dry dust: ${dustAfterDryScrub.toFixed(3)} -> ${surf.state.dustAvg.toFixed(3)}`);
+} else {
+  pass(`Dryer blows away loose dry dust (${(dustAfterDryScrub * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%)`);
+}
+
+sweepEntireRug('rinse', 0.08, 2);
+const waterBeforeVac = surf.state.waterAvg;
+sweepEntireRug('vacuum', 0.08, 1);
+if (waterBeforeVac > 0.01 && surf.state.waterAvg >= waterBeforeVac) {
+  fail(`Wet/dry vacuum failed to extract surface water: ${waterBeforeVac.toFixed(3)} -> ${surf.state.waterAvg.toFixed(3)}`);
+} else {
+  pass(`Wet/dry vacuum draws up surface water (${(waterBeforeVac * 100).toFixed(1)}% -> ${(surf.state.waterAvg * 100).toFixed(1)}%)`);
+}
+
+
 // =========================================================
 // SUMMARY
 // =========================================================

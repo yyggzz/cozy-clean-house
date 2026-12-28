@@ -17,9 +17,9 @@ import {
   createWashSurface,
   WASH_TOOLS,
   WASH_TEX_SIZE
-} from './wash-sim-engine.js?v=14';
+} from './wash-sim-engine.js?v=15';
 import { createWashTools3D } from './wash-tools-3d.js?v=15';
-import { createDebrisField } from './debris-3d-engine.js?v=2';
+import { createDebrisField } from './debris-3d-engine.js?v=3';
 import { createFoamBlanket } from './foam-3d-engine.js?v=6';
 import { createWaterSheet } from './water-3d-engine.js?v=4';
 import { createAsmrAudioEngine } from './asmr-audio.js?v=3';
@@ -28,8 +28,8 @@ import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtya
 import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=2';
 import { createRugGeometryBuilders } from './rug-geometry.js?v=1';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
-import { createPlayerProgressStore } from './player-progress-store.js?v=1';
-import { createMilestoneUI } from './milestone-ui.js?v=1';
+import { createPlayerProgressStore } from './player-progress-store.js?v=2';
+import { createMilestoneUI } from './milestone-ui.js?v=2';
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
@@ -720,7 +720,6 @@ function syncWashProgressUI(triggerCelebrate = false) {
 
   let studioText = '';
   let shortHint = '';
-  let recTool = null;
 
   if (isSparkling) {
     studioText = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
@@ -728,12 +727,10 @@ function syncWashProgressUI(triggerCelebrate = false) {
     if (triggerCelebrate && !st.completedNotified) {
       st.completedNotified = true;
       if (session) {
-        session.mDebris = true;
-        session.mDirt = true;
-        session.mFoam = true;
         session.mComplete = true;
       }
-      triggerMilestoneSweep(3, '✨ 100% 焕然一新！');
+      setRecommendedRackTool(null);
+      triggerMilestoneSweep(3, null);
       if (curRug) {
         washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + getEffectivePileTopY(curRug.thickness, 1.0));
         if (!IS_STUDIO_MODE) {
@@ -762,60 +759,22 @@ function syncWashProgressUI(triggerCelebrate = false) {
       }
     }
   } else {
-    // Incremental Micro-Payoff Milestones during active player washing!
-    if (triggerCelebrate && session && !IS_STUDIO_MODE) {
-      if (!session.mDebris && session.initialDebris > 0 && remDebris === 0) {
-        session.mDebris = true;
-        triggerMilestoneSweep(0, '✨ 杂物已全部清空！');
-      } else if (!session.mDirt && isDirtCleared) {
-        session.mDirt = true;
-        triggerMilestoneSweep(1, '✨ 污渍已彻底瓦解！');
-      } else if (!session.mFoam && session.seenFoam && isCleanEnough) {
-        session.mFoam = true;
-        triggerMilestoneSweep(2, '✨ 泡沫冲净，露出本色！');
-      }
-    }
-
+    // Calm, observational status only (no unsolicited mid-wash popups, chimes, or forced tool order!)
     if (isCleanEnough && !isDryEnough) {
-      if (st.wetAvg > 0.64 || st.waterAvg > 0.10) {
-        studioText = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
-        shortHint = `用刮水板挤出积水 · 干爽 ${st.dryPct}%`;
-        recTool = 'squeegee';
-      } else {
-        studioText = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
-        shortHint = `暖风烘干蓬松 · 干爽 ${st.dryPct}%`;
-        recTool = 'dryer';
-      }
-    } else if (remDebris > 18 || st.dustAvg > 0.22) {
-      studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
-      shortHint = remDebris > 0 ? `先吸尘除杂 · 剩余 ${remDebris} 处` : '用吸尘器吸净表层浮灰';
-      recTool = 'vacuum';
-    } else if (stubbornDirt > 0.045) {
-      if (st.foamAvg < 0.10 && st.wetAvg < 0.18) {
-        studioText = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
-        shortHint = '喷洒泡沫软化泥壳与污渍';
-        recTool = 'foam';
-      } else {
-        studioText = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
-        shortHint = '用圆刷揉搓瓦解顽固污渍';
-        recTool = 'scrub';
-      }
-    } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
-      shortHint = '高压冲水或刮水清理残泡';
-      recTool = 'rinse';
-    } else if (st.hasVisibleDirt && st.cleanPct >= 93) {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
-      shortHint = '还有局部残污 · 点进度环定位或开验污灯';
-      recTool = 'scrub';
+      studioText = `✨ 已洗净 ${st.cleanPct}% · 干爽度 ${st.dryPct}%`;
+      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     } else if (remDebris > 0) {
-      studioText = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
-      shortHint = `吸尘清理最后 ${remDebris} 处碎屑`;
-      recTool = 'vacuum';
+      studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = `杂物 ${remDebris} · 洁净 ${st.cleanPct}%`;
+    } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
+      studioText = `🫧 洁净 ${st.cleanPct}% · 尚有浮沫 · 干爽 ${st.dryPct}%`;
+      shortHint = `洁净 ${st.cleanPct}% · 尚有浮沫`;
+    } else if (stubbornDirt > 0.045 || st.hasVisibleDirt) {
+      studioText = `🫧 洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     } else {
       studioText = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
-      shortHint = `干爽度 ${st.dryPct}% · 即将完工`;
-      recTool = st.dryPct < 95 ? 'dryer' : null;
+      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     }
   }
 
@@ -824,7 +783,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
     pill.textContent = studioText;
   }
 
-  // Sync boutique Top-Center Player Progress HUD + Left-Rail Rug Badge + Right-Side Step Dot
+  // Sync boutique Top-Center Player Progress HUD + Left-Rail Rug Badge
   const playHud = document.getElementById('playStatusHud');
   if (playHud) {
     const displayPct = isSparkling ? 100 : Math.min(99, Math.max(0, Math.round(st.cleanPct)));
@@ -848,7 +807,9 @@ function syncWashProgressUI(triggerCelebrate = false) {
     }
     const doneActs = document.getElementById('playDoneActions');
     if (doneActs) doneActs.classList.toggle('visible', isSparkling);
-    setRecommendedRackTool(studioMode === 'wash' && !isSparkling ? recTool : null);
+    if (studioMode !== 'wash' || isSparkling) {
+      setRecommendedRackTool(null);
+    }
 
     if (curRug) syncRugCardBadge(curRug.id, displayPct, isSparkling);
   }
@@ -1808,21 +1769,15 @@ canvas.addEventListener('pointermove', e => {
                   washTools3D.spawnParticles('dryer', hit.x, pileY, hit.z, dirX, dirZ, 1);
                 }
               } else if (res.needsFoam) {
-                const hintEl = document.getElementById('brushHintPill');
-                if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
-                const playHint = document.getElementById('playStepHint');
-                if (playHint) playHint.textContent = '💡 地毯还是干的，请先喷泡沫再用圆刷';
+                // Dry rotary brushing naturally loosens dry dust & brittle mud without generating fake soap foam
+                if (res.pushedAmount > 0.0006) {
+                  washTools3D.spawnParticles('vacuum', hit.x, pileY, hit.z, dirX, dirZ, 1);
+                }
               } else if (res.needsSoap) {
-                const hintEl = document.getElementById('brushHintPill');
-                if (hintEl) hintEl.textContent = '💧 清水湿刷可松动泥巴但不会起泡；喷一点 🫧 泡沫 再刷，去渍除油更彻底哦';
-                const playHint = document.getElementById('playStepHint');
-                if (playHint) playHint.textContent = '💧 清水可松泥；喷一点泡沫去渍更彻底';
+                // Water-only wet scrubbing loosens mud & grime with subtle water droplets (no fake soap foam)
                 washTools3D.spawnParticles('rinse', hit.x, pileY, hit.z, dirX, dirZ, 1);
               } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
-                const hintEl = document.getElementById('brushHintPill');
-                if (hintEl) hintEl.textContent = '🧹 吸尘器吸走了表层浮沫与碎屑；残留湿泡与深层污渍请用 💦 冲水 或 🪒 刮水 彻底清理哦';
-                const playHint = document.getElementById('playStepHint');
-                if (playHint) playHint.textContent = '🧹 已吸走浮沫 · 残泡请用冲水或刮水清理';
+                // Wet/dry vacuum draws up surface foam & puddles with subtle intake mist
                 washTools3D.spawnParticles('foam', hit.x, pileY, hit.z, -dirX, -dirZ, 1);
               } else {
                 washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
@@ -2598,6 +2553,7 @@ function setActiveTool(nextTool) {
   if (activeTool !== 'view' && panModeToggle) {
     setPanMode(false);
   }
+  setRecommendedRackTool(null);
   syncSpaToolVisibility();
   refreshCanvasCursor();
 }
