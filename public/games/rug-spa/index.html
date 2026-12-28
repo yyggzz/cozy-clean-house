@@ -16,7 +16,7 @@
     })();
   </script>
   <link rel="stylesheet" href="../../assets/theme.css" />
-  <link rel="stylesheet" href="./styles/rug-spa.css?v=1" />
+  <link rel="stylesheet" href="./styles/rug-spa.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -68,13 +68,13 @@
     </div>
 
     <div class="play-status-hud play-only" id="playStatusHud" role="status" aria-live="polite">
-      <div class="play-ring-wrap">
+      <button id="playSpotFinderBtn" class="play-ring-wrap play-ring-btn" type="button" title="点击在 3D 毯面亮起柔光圈，定位剩余未洁净处" aria-label="定位剩余未洁净位置">
         <svg class="play-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
           <circle class="play-ring-bg" cx="12" cy="12" r="9" />
           <circle class="play-ring-fg" id="playProgRing" cx="12" cy="12" r="9" />
         </svg>
         <span class="play-prog-pct" id="playProgPct">0%</span>
-      </div>
+      </button>
       <div class="play-hud-sep" aria-hidden="true"></div>
       <span class="play-step-hint" id="playStepHint">🍂 先吸尘 · 剩余 200 处杂物</span>
       <div class="play-done-actions" id="playDoneActions">
@@ -82,6 +82,8 @@
         <button id="playNextRugBtn" class="play-cta-chip" type="button">下一张 →</button>
       </div>
     </div>
+
+    <div class="milestone-banner play-only" id="milestoneBanner" role="status" aria-live="polite"></div>
 
     <div class="play-top-right play-only">
       <div class="play-icon-pill" role="group" aria-label="镜头与视角">
@@ -100,7 +102,7 @@
         </button>
       </div>
 
-      <div class="play-icon-pill" role="group" aria-label="音效与主题">
+      <div class="play-icon-pill" role="group" aria-label="音效、主题与相册">
         <button id="playSoundBtn" class="play-icon-btn" type="button" title="开关 ASMR 洗护音效" aria-label="开关 ASMR 洗护音效">
           <svg id="playSoundOnSvg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>
           <svg id="playSoundOffSvg" viewBox="0 0 24 24" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
@@ -108,6 +110,11 @@
         <button id="playThemeBtn" class="play-icon-btn" type="button" title="切换界面主题" aria-label="切换界面主题">
           <svg id="playMoonSvg" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           <svg id="playSunSvg" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        </button>
+        <div class="play-pill-sep" aria-hidden="true"></div>
+        <button id="playAlbumBtn" class="play-icon-btn play-album-btn" type="button" title="焕新相册：回看已洗地毯的前后对比纪念照" aria-label="打开焕新相册">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 15.5l-4.5-4.5-6 6-2.5-2.5L3 19"/></svg>
+          <span id="playAlbumBadge" class="play-album-badge">0</span>
         </button>
       </div>
     </div>
@@ -574,8 +581,68 @@
         </div>
       </div>
     </aside>
+
+    <!-- Milestone B: Concept B Frosted-Glass Boutique Completion Showcase Modal (Player Mode Only) -->
+    <div class="boutique-backdrop play-only" id="celebrationModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="celebHeading">
+      <div class="celeb-card">
+        <button id="celebCloseBtn" class="boutique-close-btn" type="button" title="关闭" aria-label="关闭">✕</button>
+        <div class="celeb-head">
+          <h2 id="celebHeading" class="celeb-title">✨ 清洗完成！</h2>
+          <p id="celebRugTitle" class="celeb-sub">治愈橘猫簇绒毯</p>
+        </div>
+
+        <div class="celeb-photo-frame">
+          <img id="celebBeforeImg" class="celeb-photo-img" alt="清洗前" />
+          <div id="celebAfterClip" class="celeb-after-clip">
+            <img id="celebAfterImg" class="celeb-photo-img" alt="焕然一新" />
+          </div>
+          <div id="celebWipeLine" class="celeb-wipe-line" aria-hidden="true"></div>
+          <span id="celebStageBadge" class="celeb-stage-badge">BEFORE → AFTER</span>
+        </div>
+
+        <div class="celeb-timeline-wrap" aria-hidden="true">
+          <div class="celeb-timeline-track">
+            <div id="celebTimelineFill" class="celeb-timeline-fill"></div>
+            <div id="celebTimelineDot" class="celeb-timeline-dot"></div>
+          </div>
+          <div class="celeb-timeline-labels">
+            <span>BEFORE</span>
+            <span class="celeb-timeline-loop">↻ 2s · AFTER</span>
+          </div>
+        </div>
+
+        <div class="celeb-stats-row">
+          <span class="celeb-stat-pill">✨ 洁净 100%</span>
+          <span class="celeb-stat-pill">🧹 <span id="celebStatDebris">清理 200 杂物</span></span>
+          <span class="celeb-stat-pill">🏅 <span id="celebStatCount">已焕新 ×1</span></span>
+        </div>
+
+        <div class="celeb-actions-row">
+          <button id="celebDownloadBtn" class="celeb-btn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>下载纪念图</span>
+          </button>
+          <button id="celebGroomBtn" class="celeb-btn primary" type="button">🧶 去理绒</button>
+          <button id="celebNextBtn" class="celeb-btn" type="button">下一张 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Milestone B: Refreshed Rug Souvenir Album Wall (Player Mode Only) -->
+    <div class="boutique-backdrop play-only" id="albumModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="albumHeading">
+      <div class="album-card-shell">
+        <div class="album-header">
+          <div>
+            <h2 id="albumHeading" class="album-title">✨ 焕新相册</h2>
+            <p id="albumSub" class="album-sub">全部收藏 · 已焕新 (0)</p>
+          </div>
+          <button id="albumCloseBtn" class="boutique-close-btn static" type="button" title="关闭相册" aria-label="关闭相册">✕</button>
+        </div>
+        <div id="albumGrid" class="album-grid"></div>
+      </div>
+    </div>
   </div>
 
-  <script type="module" src="./rug-spa-app.js?v=1"></script>
+  <script type="module" src="./rug-spa-app.js?v=2"></script>
 </body>
 </html>

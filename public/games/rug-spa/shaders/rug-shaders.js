@@ -153,6 +153,8 @@ export const RUG_FRAG = /* glsl */ `
   uniform float uTextileAmt;
   uniform float uInspectMode;
   uniform float uTime;
+  uniform float uSweepProgress;
+  uniform float uSweepStrength;
 
   uniform vec3 uLightDir;
   uniform vec3 uLightColor;
@@ -697,6 +699,20 @@ export const RUG_FRAG = /* glsl */ `
       uvCol = mix(uvCol, vec3(1.0, 0.34, 0.08) * (0.92 + 0.28 * scanPulse), heavyDirtGlow * 0.94);
 
       col = mix(col, uvCol, uInspectMode);
+    }
+
+    // =========================================================
+    // MILESTONE SHIMMER SWEEP: Warm sunlit golden sheen gliding diagonally across cleaned wool tufts!
+    // =========================================================
+    if (uSweepStrength > 0.002 && uInspectMode < 0.5) {
+      float diag = vUv.x * 0.72 + (1.0 - vUv.y) * 0.28;
+      float dist = abs(diag - uSweepProgress);
+      float band = exp(-dist * dist * 68.0);
+      float fineTwinkle = smoothstep(0.68, 0.96, vNoise(vUv * 42.0 + vec2(uSweepProgress * 5.0, -uSweepProgress * 3.0)))
+        * exp(-dist * dist * 18.0);
+      vec3 goldWarm = vec3(1.0, 0.93, 0.76);
+      float tuftCatch = 0.55 + 0.65 * detailH;
+      col += goldWarm * (band * 0.24 + fineTwinkle * 0.34) * tuftCatch * uSweepStrength * topSurfaceMask;
     }
 
     gl_FragColor = vec4(col, 1.0);

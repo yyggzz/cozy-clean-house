@@ -710,6 +710,16 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     shadowMat.dispose();
   }
 
+  function findRemainingSpot() {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.state !== 'gone') {
+        return { x: it.x, z: it.z, type: it.type };
+      }
+    }
+    return null;
+  }
+
   return {
     group,
     state,
@@ -718,6 +728,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     syncPileHeight,
     updateInteraction,
     setInspectMode,
+    findRemainingSpot,
     dispose
   };
 }

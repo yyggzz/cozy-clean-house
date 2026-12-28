@@ -277,6 +277,7 @@ export function createAsmrAudioEngine() {
    * ultra-short band-passed white-noise percussive impulses (ZERO watery sine bloops!).
    */
   let lastTickMs = 0;
+  let debrisComboStep = 0;
   let impulseBuf = null;
   function getDryImpulseBuffer() {
     if (impulseBuf || !ctx) return impulseBuf;
@@ -293,11 +294,21 @@ export function createAsmrAudioEngine() {
     if (!enabled || !ensureContext()) return;
     const nowMs = performance.now();
     if (nowMs - lastTickMs < 20) return;
+    if (nowMs - lastTickMs > 850) {
+      debrisComboStep = 0;
+    } else {
+      debrisComboStep = Math.min(10, debrisComboStep + 1);
+    }
     lastTickMs = nowMs;
 
     const buf = getDryImpulseBuffer();
     if (!buf) return;
     const now = ctx.currentTime;
+
+    // Gentle pentatonic combo pitch multiplier (feels crisp and subtly rewarding like popping bubble wrap!)
+    const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    const semi = PENTATONIC[Math.min(PENTATONIC.length - 1, debrisComboStep)];
+    const pitchMult = Math.pow(2, (semi * 0.42) / 12);
 
     // Clods tumble & knock 2-3 times up the plastic tube; leaves crinkle dryly; crumbs tick sharply!
     const hits = kind === 'clod' ? 3 : (kind === 'leaf' ? 2 : 1);
@@ -316,20 +327,16 @@ export function createAsmrAudioEngine() {
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
       if (kind === 'crumb') {
-        // Sharp dry sand/pebble tick on rigid plastic tube!
-        bp.frequency.value = 3600 + Math.random() * 2400;
+        bp.frequency.value = Math.min(8200, (3600 + Math.random() * 2000) * pitchMult);
         bp.Q.value = 2.6;
       } else if (kind === 'clod') {
-        // Dry hollow woody clack tumbling up the wand!
-        bp.frequency.value = (1300 + Math.random() * 900) * (1.0 + h * 0.25);
+        bp.frequency.value = Math.min(5400, (1300 + Math.random() * 800) * (1.0 + h * 0.24) * pitchMult);
         bp.Q.value = 3.2;
       } else if (kind === 'leaf') {
-        // Crisp papery dry autumn leaf crinkle!
-        bp.frequency.value = 2800 + Math.random() * 1800;
+        bp.frequency.value = Math.min(6800, (2800 + Math.random() * 1500) * pitchMult);
         bp.Q.value = 1.1;
       } else {
-        // Soft dry air-gulp for wispy lint/straw
-        bp.frequency.value = 1100 + Math.random() * 500;
+        bp.frequency.value = Math.min(3400, (1100 + Math.random() * 450) * pitchMult);
         bp.Q.value = 0.8;
       }
 
@@ -355,6 +362,24 @@ export function createAsmrAudioEngine() {
         g.connect(masterGain);
       }
       src.start(t, Math.random() * 0.02, dur + 0.004);
+    }
+
+    // Subtle soft marimba harmonic pop on combo >= 2 (restrained & cozy, never arcade-y)
+    if (debrisComboStep >= 2) {
+      const popFreq = 440 * Math.pow(2, (semi - 3) / 12);
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(popFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(popFreq * 1.06, now + 0.045);
+      const pg = ctx.createGain();
+      const popVol = Math.min(0.048, 0.018 + debrisComboStep * 0.003);
+      pg.gain.setValueAtTime(0.0001, now);
+      pg.gain.linearRampToValueAtTime(popVol, now + 0.006);
+      pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+      osc.connect(pg);
+      pg.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.105);
     }
   }
 
@@ -433,6 +458,50 @@ export function createAsmrAudioEngine() {
   }
 
   /**
+   * Restrained, cozy ascending chime for each cleaning layer milestone:
+   *   0 = debris cleared, 1 = stubborn dirt cleared, 2 = foam rinsed, 3 = fully dried!
+   */
+  function playMilestoneChime(stageIndex = 0) {
+    if (!enabled || !ensureContext()) return;
+    if (stageIndex >= 3) {
+      playCleanChime();
+      return;
+    }
+    const now = ctx.currentTime;
+    const chords = [
+      [523.25, 659.25],           // C5 -> E5 (debris cleared)
+      [587.33, 783.99],           // D5 -> G5 (dirt dissolved)
+      [659.25, 880.00, 1046.50]   // E5 -> A5 -> C6 (foam crystal clear)
+    ];
+    const notes = chords[Math.max(0, Math.min(chords.length - 1, stageIndex))];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.072;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      const tri = ctx.createOscillator();
+      tri.type = 'triangle';
+      tri.frequency.setValueAtTime(freq * 2.0, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.095, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      const gTri = ctx.createGain();
+      gTri.gain.setValueAtTime(0.0001, t);
+      gTri.gain.linearRampToValueAtTime(0.022, t + 0.01);
+      gTri.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      osc.connect(g);
+      tri.connect(gTri);
+      g.connect(masterGain);
+      gTri.connect(masterGain);
+      osc.start(t);
+      tri.start(t);
+      osc.stop(t + 0.46);
+      tri.stop(t + 0.28);
+    });
+  }
+
+  /**
    * Gentle cozy kalimba/chime arpeggio when a carpet reaches sparkling 100% clean!
    */
   function playCleanChime() {
@@ -465,6 +534,7 @@ export function createAsmrAudioEngine() {
     stopStroke,
     tickIdle,
     playSweepSfx,
+    playMilestoneChime,
     playCleanChime
   };
 }

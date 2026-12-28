@@ -249,7 +249,15 @@ if (surf.state.cleanPct >= 60 || surf.state.mudAvg < 0.05 || surf.state.dustAvg 
   pass(`Dirty preset populated (clean=${surf.state.cleanPct}%, mud=${(surf.state.mudAvg * 100).toFixed(1)}%, dust=${(surf.state.dustAvg * 100).toFixed(1)}%)`);
 }
 
-// 4b. Scrubbing dry mud without foam must require foam first
+// 4b. Spot-finder locates a real dirty spot before cleaning
+const dirtySpot = surf.findWorstRemainingSpot(null);
+if (!dirtySpot || !Number.isFinite(dirtySpot.x) || !Number.isFinite(dirtySpot.z) || !dirtySpot.toolKey) {
+  fail(`findWorstRemainingSpot failed on dirty rug: ${JSON.stringify(dirtySpot)}`);
+} else {
+  pass(`Spot-finder located worst dirty spot (${dirtySpot.kind}, tool=${dirtySpot.toolKey})`);
+}
+
+// 4c. Scrubbing dry mud without foam must require foam first
 const dryScrubRes = surf.applyTool(0.5, 0.5, 0.55, 0.5, 'scrub', 1.0, 0.05);
 if (!dryScrubRes.needsFoam) {
   fail('Expected dry rotary scrub without foam to flag needsFoam=true');
@@ -257,7 +265,7 @@ if (!dryScrubRes.needsFoam) {
   pass('Dry rotary scrub correctly enforces foam-first rule (needsFoam=true)');
 }
 
-// 4c. Vacuum removes dry dust
+// 4d. Vacuum removes dry dust
 const dustBefore = surf.state.dustAvg;
 sweepEntireRug('vacuum', 0.08, 2);
 if (surf.state.dustAvg > dustBefore * 0.25) {
@@ -266,7 +274,7 @@ if (surf.state.dustAvg > dustBefore * 0.25) {
   pass(`Vacuum cleared dry dust (${(dustBefore * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%)`);
 }
 
-// 4d. Foam -> Scrub -> Rinse -> Squeegee leaves wrung damp fibers (dryer still needed!)
+// 4e. Foam -> Scrub -> Rinse -> Squeegee leaves wrung damp fibers (dryer still needed!)
 sweepEntireRug('foam', 0.09, 2);
 sweepEntireRug('scrub', 0.09, 3);
 sweepEntireRug('rinse', 0.09, 3);
@@ -279,12 +287,26 @@ if (wetAfterSq < 0.35 || wetAfterSq > 0.72 || dryAfterSq >= 85) {
   pass(`Squeegee leaves wrung damp wool for dryer (wetAvg=${(wetAfterSq * 100).toFixed(1)}%, dryPct=${dryAfterSq}%)`);
 }
 
-// 4e. Warm-air dryer brings rug to crisp dry >= 96%
+const dampSpot = surf.findWorstRemainingSpot(null);
+if (!dampSpot || dampSpot.kind !== 'wet' || dampSpot.toolKey !== 'dryer') {
+  fail(`Expected spot-finder to recommend dryer after squeegee, got ${JSON.stringify(dampSpot)}`);
+} else {
+  pass('Spot-finder correctly highlights damp wool for dryer after squeegee');
+}
+
+// 4f. Warm-air dryer brings rug to crisp dry >= 96% and clears spot-finder
 sweepEntireRug('dryer', 0.12, 4);
 if (surf.state.dryPct < 96 || surf.state.hasVisibleWet) {
   fail(`Dryer failed to finish drying: dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet}`);
 } else {
   pass(`Dryer restores crisp dry fluff (dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet})`);
+}
+
+const cleanSpot = surf.findWorstRemainingSpot(null);
+if (cleanSpot !== null) {
+  fail(`Expected findWorstRemainingSpot() === null on spotless dry rug, got ${JSON.stringify(cleanSpot)}`);
+} else {
+  pass('Spot-finder returns null once rug is 100% clean and dry');
 }
 
 // =========================================================

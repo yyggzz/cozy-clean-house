@@ -1449,6 +1449,117 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     return true;
   }
 
+  /**
+   * Locate the most noticeable remaining uncleaned/foamy/wet spot on the rug
+   * for pure visual halo guidance (zero auto-clean cheating!).
+   */
+  function findWorstRemainingSpot(debrisField = null) {
+    if (debrisField && debrisField.state.remaining > 0 && typeof debrisField.findRemainingSpot === 'function') {
+      const ds = debrisField.findRemainingSpot();
+      if (ds) {
+        return {
+          x: ds.x,
+          z: ds.z,
+          u: ds.x / Math.max(0.1, widthWorld) + 0.5,
+          v: 0.5 - ds.z / Math.max(0.1, depthWorld),
+          kind: 'debris',
+          toolKey: 'vacuum',
+          label: '残留杂物 · 用 🧹 吸尘 吸净'
+        };
+      }
+    }
+
+    let bestDirtScore = 0;
+    let bestDirtIdx = -1;
+    let bestDirtKind = 'mud';
+    let bestFoamScore = 0;
+    let bestFoamIdx = -1;
+    let bestWetScore = 0;
+    let bestWetIdx = -1;
+
+    const stride = 3;
+    for (let y = 0; y < S; y += stride) {
+      const row = y * S;
+      for (let x = 0; x < S; x += stride) {
+        const i = row + x;
+        if (!validMask[i]) continue;
+        const mud = fMud[i];
+        const stain = fStain[i];
+        const grime = fGrime[i];
+        const dust = fDust[i];
+        const foam = fFoam[i];
+        const wet = fWet[i];
+        const water = fWater[i];
+
+        const dScore = mud * 1.45 + stain * 1.25 + grime * 1.35 + dust * 0.90;
+        if (dScore > bestDirtScore) {
+          bestDirtScore = dScore;
+          bestDirtIdx = i;
+          if (dust > Math.max(mud, stain, grime) * 1.15) bestDirtKind = 'dust';
+          else if (mud >= stain && mud >= grime) bestDirtKind = 'mud';
+          else if (grime >= stain) bestDirtKind = 'grime';
+          else bestDirtKind = 'stain';
+        }
+        if (foam > bestFoamScore) {
+          bestFoamScore = foam;
+          bestFoamIdx = i;
+        }
+        const wScore = water * 1.6 + wet;
+        if (wScore > bestWetScore) {
+          bestWetScore = wScore;
+          bestWetIdx = i;
+        }
+      }
+    }
+
+    const idxToSpot = (idx, kind, toolKey, label) => {
+      const py = Math.floor(idx / S);
+      const px = idx - py * S;
+      const uC = px / (S - 1);
+      const vC = py / (S - 1);
+      const uRug = Math.max(0, Math.min(1, (uC - WASH_PAD) / WASH_INNER_SPAN));
+      const vRug = Math.max(0, Math.min(1, (vC - WASH_PAD) / WASH_INNER_SPAN));
+      return {
+        x: (uRug - 0.5) * widthWorld,
+        z: (0.5 - vRug) * depthWorld,
+        u: uRug,
+        v: vRug,
+        kind,
+        toolKey,
+        label
+      };
+    };
+
+    if (bestDirtIdx >= 0 && bestDirtScore > 0.085) {
+      if (bestDirtKind === 'dust') {
+        return idxToSpot(bestDirtIdx, 'dust', 'vacuum', '残留干灰 · 用 🧹 吸尘 吸净');
+      }
+      const needFoam = fFoam[bestDirtIdx] < 0.08;
+      return idxToSpot(
+        bestDirtIdx,
+        bestDirtKind,
+        needFoam ? 'foam' : 'scrub',
+        needFoam ? '残留顽固污渍 · 先喷 🫧 泡沫 再 🌀 圆刷' : '残留顽固污渍 · 用 🌀 圆刷 揉搓瓦解'
+      );
+    }
+
+    if (bestFoamIdx >= 0 && bestFoamScore > 0.14) {
+      return idxToSpot(bestFoamIdx, 'foam', 'rinse', '残留泡沫 · 用 🚿 冲水 或 🪒 刮水 冲净');
+    }
+
+    if (bestWetIdx >= 0 && (bestWetScore > 0.28 || state.hasVisibleWet)) {
+      const hasStanding = fWater[bestWetIdx] > 0.14 || fWet[bestWetIdx] > 0.68;
+      return idxToSpot(
+        bestWetIdx,
+        'wet',
+        hasStanding ? 'squeegee' : 'dryer',
+        hasStanding ? '局部积水较湿 · 先用 🪒 刮水 再 💨 烘干' : '局部未干水汽 · 用 💨 烘干 吹至蓬松'
+      );
+    }
+
+    return null;
+  }
+
   function dispose() {
     texture.dispose();
     dirtTexture.dispose();
@@ -1469,6 +1580,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     applyTool,
     stepFluid,
     recomputeStats,
+    findWorstRemainingSpot,
     dispose
   };
 }

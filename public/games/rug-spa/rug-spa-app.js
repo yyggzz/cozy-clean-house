@@ -17,17 +17,19 @@ import {
   createWashSurface,
   WASH_TOOLS,
   WASH_TEX_SIZE
-} from './wash-sim-engine.js?v=13';
+} from './wash-sim-engine.js?v=14';
 import { createWashTools3D } from './wash-tools-3d.js?v=15';
-import { createDebrisField } from './debris-3d-engine.js';
+import { createDebrisField } from './debris-3d-engine.js?v=2';
 import { createFoamBlanket } from './foam-3d-engine.js?v=6';
 import { createWaterSheet } from './water-3d-engine.js?v=4';
-import { createAsmrAudioEngine } from './asmr-audio.js?v=2';
+import { createAsmrAudioEngine } from './asmr-audio.js?v=3';
 import { STAGE_STORAGE_KEY, FLOOR_KEY, THEME_KEY, hashStringSeed, createStageStore } from './stage-store.js?v=1';
 import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtyardDapplePlane, buildFloorDrain } from './stage-presets.js?v=1';
-import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=1';
+import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=2';
 import { createRugGeometryBuilders } from './rug-geometry.js?v=1';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
+import { createPlayerProgressStore } from './player-progress-store.js?v=1';
+import { createMilestoneUI } from './milestone-ui.js?v=1';
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
@@ -196,6 +198,8 @@ const sharedUniforms = {
   uBrushPress: { value: 0.0 },
   uInspectMode: { value: 0.0 },
   uTime: { value: 0.0 },
+  uSweepProgress: { value: -0.5 },
+  uSweepStrength: { value: 0.0 },
   uSceneTex: { value: waterRefractRT.texture },
   uResolution: { value: drawBufSize }
 };
@@ -473,14 +477,213 @@ function recomputeActiveWashStats() {
   activeWashSurface.recomputeStats(rem, tot);
 }
 
+const playerProgressStore = createPlayerProgressStore();
 const rugProgressMap = new Map(); // rugId -> { pct: number, done: boolean }
+const rugSessionMap = new Map(); // rugId -> { initialDebris, beforeDataUrl, seenFoam, mDebris, mDirt, mFoam, mComplete }
+
+let milestoneBannerTimer = null;
+function showMilestoneBanner(text) {
+  if (IS_STUDIO_MODE || !text) return;
+  const el = document.getElementById('milestoneBanner');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(milestoneBannerTimer);
+  milestoneBannerTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+// Warm golden diagonal shimmer wave across 3D carpet tufts on each cleared wash milestone!
+const sweepAnim = { active: false, elapsed: 0, dur: 0.85 };
+function triggerMilestoneSweep(stageIdx, bannerText) {
+  if (IS_STUDIO_MODE) return;
+  sweepAnim.active = true;
+  sweepAnim.elapsed = 0;
+  sweepAnim.dur = stageIdx >= 3 ? 1.05 : 0.78;
+  asmrAudio.playMilestoneChime(stageIdx);
+  if (bannerText) showMilestoneBanner(bannerText);
+}
+
+// 3D Pure-Visual Remaining-Spot Pulse Ring (glowing teal-and-cream double halo hovering over last dirty spot!)
+const spotGuideGroup = new THREE.Group();
+spotGuideGroup.visible = false;
+const spotOuterMat = new THREE.MeshBasicMaterial({
+  color: 0x3ecfb8,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const spotInnerMat = new THREE.MeshBasicMaterial({
+  color: 0xfff8ea,
+  transparent: true,
+  opacity: 0.92,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const spotWaveMat = new THREE.MeshBasicMaterial({
+  color: 0x56dec7,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const spotOuterGeo = new THREE.RingGeometry(0.24, 0.285, 48);
+spotOuterGeo.rotateX(-Math.PI / 2);
+const spotInnerGeo = new THREE.RingGeometry(0.18, 0.21, 48);
+spotInnerGeo.rotateX(-Math.PI / 2);
+const spotWaveGeo = new THREE.RingGeometry(0.26, 0.31, 48);
+spotWaveGeo.rotateX(-Math.PI / 2);
+const spotOuterRing = new THREE.Mesh(spotOuterGeo, spotOuterMat);
+const spotInnerRing = new THREE.Mesh(spotInnerGeo, spotInnerMat);
+const spotWaveRing = new THREE.Mesh(spotWaveGeo, spotWaveMat);
+spotGuideGroup.add(spotOuterRing, spotInnerRing, spotWaveRing);
+scene.add(spotGuideGroup);
+
+const spotPulseAnim = { active: false, elapsed: 0, dur: 2.7, x: 0, z: 0 };
+function triggerSpotPulse(wx, wz) {
+  spotPulseAnim.active = true;
+  spotPulseAnim.elapsed = 0;
+  spotPulseAnim.x = wx;
+  spotPulseAnim.z = wz;
+  spotGuideGroup.position.set(wx, getEffectivePileTopY(activeRugThickness, 0.96) + 0.018, wz);
+  spotGuideGroup.visible = true;
+}
+
+// Same-Angle Magazine-Framed Offscreen Snapshotter (zero tool occlusion, pixel-aligned BEFORE & AFTER!)
+const snapCanvas = document.createElement('canvas');
+snapCanvas.width = 640;
+snapCanvas.height = 480;
+const snapCtx = snapCanvas.getContext('2d');
+const snapCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.08, 60);
+
+function captureRugSnapshot(rug) {
+  if (!rug || !renderer || !renderer.domElement) return null;
+  const domW = renderer.domElement.width || 640;
+  const domH = renderer.domElement.height || 480;
+  if (domW < 40 || domH < 40) return null;
+
+  // Match live canvas aspect so we never resize WebGL buffer, then center-crop exact 4:3 framing!
+  const canvasAspect = domW / domH;
+  snapCam.aspect = canvasAspect;
+  snapCam.updateProjectionMatrix();
+
+  const phi = 0.72; // crisp boutique elevated front-angled framing
+  const halfV = Math.tan((snapCam.fov * Math.PI) / 360);
+  // Fit strictly within the inner 4:3 crop window regardless of ultrawide or portrait browser shape!
+  const cropAspect = 4 / 3;
+  const effHalfH = canvasAspect >= cropAspect ? halfV * cropAspect : halfV * canvasAspect;
+  const effHalfV = canvasAspect >= cropAspect ? halfV : halfV * (canvasAspect / cropAspect);
+  const cosP = Math.cos(phi);
+  const sinP = Math.sin(phi);
+  const padW = rug.width * (rug.hasFringe ? 1.24 : 1.15);
+  const padD = rug.depth * 1.18;
+  const rW = (padW * 0.5) / Math.max(0.15, effHalfH);
+  const rD = (padD * 0.5 * cosP) / Math.max(0.15, effHalfV) + padD * 0.42 * sinP;
+  const r = Math.max(rW, rD, 3.6);
+
+  snapCam.position.set(0, 0.04 + r * cosP, r * sinP);
+  snapCam.lookAt(0, 0.04, 0);
+  snapCam.updateMatrixWorld();
+
+  // Temporarily hide tools, pulse ring, UV mode & shimmer sweep for a pristine photo
+  const prevWashVis = washTools3D?.root?.visible ?? false;
+  const prevGroomVis = spaToolVis?.root?.visible ?? false;
+  const prevSpotVis = spotGuideGroup.visible;
+  const prevRugScaleY = rugRoot.scale.y;
+  const prevRugScaleX = rugRoot.scale.x;
+  const prevDebrisScaleY = debrisRoot.scale.y;
+  const prevInspect = sharedUniforms.uInspectMode.value;
+  const prevSweep = sharedUniforms.uSweepStrength.value;
+
+  if (washTools3D?.root) washTools3D.root.visible = false;
+  if (spaToolVis?.root) spaToolVis.root.visible = false;
+  spotGuideGroup.visible = false;
+  rugRoot.scale.set(1, 1, 1);
+  debrisRoot.scale.set(1, 1, 1);
+  sharedUniforms.uInspectMode.value = 0.0;
+  sharedUniforms.uSweepStrength.value = 0.0;
+
+  let dataUrl = null;
+  try {
+    renderer.render(scene, snapCam);
+    let sx = 0, sy = 0, sw = domW, sh = domH;
+    if (canvasAspect > cropAspect) {
+      sw = Math.round(domH * cropAspect);
+      sx = Math.round((domW - sw) * 0.5);
+    } else {
+      sh = Math.round(domW / cropAspect);
+      sy = Math.round((domH - sh) * 0.5);
+    }
+    snapCtx.clearRect(0, 0, snapCanvas.width, snapCanvas.height);
+    snapCtx.drawImage(renderer.domElement, sx, sy, sw, sh, 0, 0, snapCanvas.width, snapCanvas.height);
+    dataUrl = snapCanvas.toDataURL('image/webp', 0.84);
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+      dataUrl = snapCanvas.toDataURL('image/jpeg', 0.85);
+    }
+  } catch (err) {
+    console.warn('[Snapshot] Capture failed:', err);
+  } finally {
+    if (washTools3D?.root) washTools3D.root.visible = prevWashVis;
+    if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
+    spotGuideGroup.visible = prevSpotVis;
+    rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
+    debrisRoot.scale.set(prevRugScaleX, prevDebrisScaleY, prevRugScaleX);
+    sharedUniforms.uInspectMode.value = prevInspect;
+    sharedUniforms.uSweepStrength.value = prevSweep;
+    // Immediately restore live player frame in the same synchronous tick -> zero flicker!
+    renderer.render(scene, camera);
+  }
+  return dataUrl;
+}
+
+function initRugSession(rug, forceReset = false) {
+  if (!rug || IS_STUDIO_MODE) return null;
+  if (!forceReset && rugSessionMap.has(rug.id)) {
+    return rugSessionMap.get(rug.id);
+  }
+  const initDebris = activeDebrisField ? activeDebrisField.state.total : 0;
+  const session = {
+    rugId: rug.id,
+    initialDebris: initDebris,
+    beforeDataUrl: null,
+    seenFoam: false,
+    mDebris: initDebris === 0,
+    mDirt: false,
+    mFoam: false,
+    mComplete: false
+  };
+  rugSessionMap.set(rug.id, session);
+  return session;
+}
+
+function captureBeforeSnapshotForCurrentRug() {
+  if (IS_STUDIO_MODE) return;
+  const rug = RUGS[activeRugIndex];
+  if (!rug) return;
+  const session = rugSessionMap.get(rug.id);
+  if (!session || session.beforeDataUrl) return;
+  // Wait one paint frame so textures & debris matrices are fully uploaded before grabbing BEFORE frame
+  requestAnimationFrame(() => {
+    if (RUGS[activeRugIndex]?.id !== rug.id) return;
+    if (session.beforeDataUrl) return;
+    session.beforeDataUrl = captureRugSnapshot(rug);
+  });
+}
+
+let celebrateOpenTimer = null;
+const milestoneUI = createMilestoneUI({
+  onGoGroom: () => setStudioMode('groom'),
+  onNextRug: () => goToNextPublishedRug()
+});
 
 function syncRugCardBadge(rugId, pct, done) {
   if (!rugId) return;
-  rugProgressMap.set(rugId, { pct, done });
+  const saved = !IS_STUDIO_MODE ? playerProgressStore.getRugProgress(rugId) : null;
+  const effectiveDone = Boolean(done || (saved?.completed && pct === 0));
+  rugProgressMap.set(rugId, { pct, done: effectiveDone });
   const badge = document.querySelector(`.rug-clean-badge[data-rug-badge="${CSS.escape(rugId)}"]`);
   if (!badge) return;
-  if (done) {
+  if (effectiveDone) {
     badge.textContent = '✨ 已焕新';
     badge.classList.add('visible', 'done');
   } else if (pct > 0) {
@@ -504,9 +707,16 @@ function syncWashProgressUI(triggerCelebrate = false) {
   const st = activeWashSurface.state;
   const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
   const stubbornDirt = st.mudAvg + st.stainAvg * 0.85 + (st.grimeAvg || 0) * 0.95;
-  const isCleanEnough = st.cleanPct >= 99 && !st.hasVisibleDirt && !st.hasVisibleFoam && remDebris === 0;
+  const isDirtCleared = st.cleanPct >= 99 && !st.hasVisibleDirt && remDebris === 0;
+  const isCleanEnough = isDirtCleared && !st.hasVisibleFoam;
   const isDryEnough = st.dryPct >= 96 && !st.hasVisibleWet;
   const isSparkling = isCleanEnough && isDryEnough;
+
+  const curRug = RUGS[activeRugIndex];
+  const session = (!IS_STUDIO_MODE && curRug) ? rugSessionMap.get(curRug.id) : null;
+  if (session && (st.foamAvg > 0.04 || st.hasVisibleFoam)) {
+    session.seenFoam = true;
+  }
 
   let studioText = '';
   let shortHint = '';
@@ -517,50 +727,96 @@ function syncWashProgressUI(triggerCelebrate = false) {
     shortHint = '✨ 焕然一新！';
     if (triggerCelebrate && !st.completedNotified) {
       st.completedNotified = true;
-      asmrAudio.playCleanChime();
-      const curRug = RUGS[activeRugIndex];
-      if (curRug) washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + activeRugThickness * reliefMult);
+      if (session) {
+        session.mDebris = true;
+        session.mDirt = true;
+        session.mFoam = true;
+        session.mComplete = true;
+      }
+      triggerMilestoneSweep(3, '✨ 100% 焕然一新！');
+      if (curRug) {
+        washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + getEffectivePileTopY(curRug.thickness, 1.0));
+        if (!IS_STUDIO_MODE) {
+          const debrisCleared = session ? session.initialDebris : (activeDebrisField?.state?.total || 0);
+          const rec = playerProgressStore.recordCompletion(curRug.id, { debrisCleared });
+          const afterDataUrl = captureRugSnapshot(curRug);
+          const souvenir = {
+            rugId: curRug.id,
+            rugName: curRug.name,
+            rugShort: curRug.short,
+            beforeDataUrl: session?.beforeDataUrl || afterDataUrl,
+            afterDataUrl,
+            cleanedAt: rec?.lastCleanedAt || Date.now(),
+            debrisCleared,
+            cleanCount: rec?.cleanCount || 1
+          };
+          playerProgressStore.saveSouvenir(souvenir);
+          milestoneUI.upsertAlbumEntry(souvenir);
+          clearTimeout(celebrateOpenTimer);
+          celebrateOpenTimer = setTimeout(() => {
+            if (RUGS[activeRugIndex]?.id === curRug.id) {
+              milestoneUI.openCelebration(souvenir, { fromAlbum: false });
+            }
+          }, 680);
+        }
+      }
     }
-  } else if (isCleanEnough && !isDryEnough) {
-    if (st.wetAvg > 0.64 || st.waterAvg > 0.10) {
-      studioText = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
-      shortHint = `用刮水板挤出积水 · 干爽 ${st.dryPct}%`;
-      recTool = 'squeegee';
-    } else {
-      studioText = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
-      shortHint = `暖风烘干蓬松 · 干爽 ${st.dryPct}%`;
-      recTool = 'dryer';
-    }
-  } else if (remDebris > 18 || st.dustAvg > 0.22) {
-    studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
-    shortHint = remDebris > 0 ? `先吸尘除杂 · 剩余 ${remDebris} 处` : '用吸尘器吸净表层浮灰';
-    recTool = 'vacuum';
-  } else if (stubbornDirt > 0.045) {
-    if (st.foamAvg < 0.10 && st.wetAvg < 0.18) {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
-      shortHint = '喷洒泡沫软化泥壳与污渍';
-      recTool = 'foam';
-    } else {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
-      shortHint = '用圆刷揉搓瓦解顽固污渍';
-      recTool = 'scrub';
-    }
-  } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
-    studioText = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
-    shortHint = '高压冲水或刮水清理残泡';
-    recTool = 'rinse';
-  } else if (st.hasVisibleDirt && st.cleanPct >= 93) {
-    studioText = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
-    shortHint = '还有几处局部残污，可开验污灯查看';
-    recTool = 'scrub';
-  } else if (remDebris > 0) {
-    studioText = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
-    shortHint = `吸尘清理最后 ${remDebris} 处碎屑`;
-    recTool = 'vacuum';
   } else {
-    studioText = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
-    shortHint = `干爽度 ${st.dryPct}% · 即将完工`;
-    recTool = st.dryPct < 95 ? 'dryer' : null;
+    // Incremental Micro-Payoff Milestones during active player washing!
+    if (triggerCelebrate && session && !IS_STUDIO_MODE) {
+      if (!session.mDebris && session.initialDebris > 0 && remDebris === 0) {
+        session.mDebris = true;
+        triggerMilestoneSweep(0, '✨ 杂物已全部清空！');
+      } else if (!session.mDirt && isDirtCleared) {
+        session.mDirt = true;
+        triggerMilestoneSweep(1, '✨ 污渍已彻底瓦解！');
+      } else if (!session.mFoam && session.seenFoam && isCleanEnough) {
+        session.mFoam = true;
+        triggerMilestoneSweep(2, '✨ 泡沫冲净，露出本色！');
+      }
+    }
+
+    if (isCleanEnough && !isDryEnough) {
+      if (st.wetAvg > 0.64 || st.waterAvg > 0.10) {
+        studioText = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
+        shortHint = `用刮水板挤出积水 · 干爽 ${st.dryPct}%`;
+        recTool = 'squeegee';
+      } else {
+        studioText = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+        shortHint = `暖风烘干蓬松 · 干爽 ${st.dryPct}%`;
+        recTool = 'dryer';
+      }
+    } else if (remDebris > 18 || st.dustAvg > 0.22) {
+      studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
+      shortHint = remDebris > 0 ? `先吸尘除杂 · 剩余 ${remDebris} 处` : '用吸尘器吸净表层浮灰';
+      recTool = 'vacuum';
+    } else if (stubbornDirt > 0.045) {
+      if (st.foamAvg < 0.10 && st.wetAvg < 0.18) {
+        studioText = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
+        shortHint = '喷洒泡沫软化泥壳与污渍';
+        recTool = 'foam';
+      } else {
+        studioText = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
+        shortHint = '用圆刷揉搓瓦解顽固污渍';
+        recTool = 'scrub';
+      }
+    } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
+      studioText = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
+      shortHint = '高压冲水或刮水清理残泡';
+      recTool = 'rinse';
+    } else if (st.hasVisibleDirt && st.cleanPct >= 93) {
+      studioText = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
+      shortHint = '还有局部残污 · 点进度环定位或开验污灯';
+      recTool = 'scrub';
+    } else if (remDebris > 0) {
+      studioText = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
+      shortHint = `吸尘清理最后 ${remDebris} 处碎屑`;
+      recTool = 'vacuum';
+    } else {
+      studioText = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+      shortHint = `干爽度 ${st.dryPct}% · 即将完工`;
+      recTool = st.dryPct < 95 ? 'dryer' : null;
+    }
   }
 
   if (pill) {
@@ -594,7 +850,6 @@ function syncWashProgressUI(triggerCelebrate = false) {
     if (doneActs) doneActs.classList.toggle('visible', isSparkling);
     setRecommendedRackTool(studioMode === 'wash' && !isSparkling ? recTool : null);
 
-    const curRug = RUGS[activeRugIndex];
     if (curRug) syncRugCardBadge(curRug.id, displayPct, isSparkling);
   }
 }
@@ -957,6 +1212,10 @@ async function showRug(index, opts = {}) {
     } else {
       applyStageDirtToRug(workingStage);
     }
+  } else {
+    initRugSession(rug, false);
+    spotPulseAnim.active = false;
+    spotGuideGroup.visible = false;
   }
   recomputeActiveWashStats();
   syncWashProgressUI(false);
@@ -998,6 +1257,8 @@ async function showRug(index, opts = {}) {
       uBrushPress: sharedUniforms.uBrushPress,
       uInspectMode: sharedUniforms.uInspectMode,
       uTime: sharedUniforms.uTime,
+      uSweepProgress: sharedUniforms.uSweepProgress,
+      uSweepStrength: sharedUniforms.uSweepStrength,
       uDetailRepeat: { value: new THREE.Vector2(rug.detailRepeat[0], rug.detailRepeat[1]) },
       uPomScale: { value: rug.pomScale },
       uDetailNormalStr: { value: rug.detailNormalStr },
@@ -1086,6 +1347,9 @@ async function showRug(index, opts = {}) {
   } else {
     rugPopAnim = 1;
     rugRoot.scale.set(1, 1, 1);
+  }
+  if (!IS_STUDIO_MODE) {
+    captureBeforeSnapshotForCurrentRug();
   }
 }
 
@@ -1285,6 +1549,12 @@ const HUD_HOVER_SELECTORS = [
 ];
 
 function isPointerNearHudChrome(clientX, clientY, marginPx = 22) {
+  if (
+    document.getElementById('celebrationModal')?.classList.contains('open') ||
+    document.getElementById('albumModal')?.classList.contains('open')
+  ) {
+    return true;
+  }
   for (let i = 0; i < HUD_HOVER_SELECTORS.length; i++) {
     const el = document.querySelector(HUD_HOVER_SELECTORS[i]);
     if (!el || el.offsetParent === null) continue;
@@ -2405,7 +2675,15 @@ function triggerRewashCurrentRug() {
   const rug = RUGS[activeRugIndex];
   const st = IS_STUDIO_MODE ? workingStage : getEffectiveStage(rug);
   const seed = Number((Math.random() * 500 + 1).toFixed(2));
+  clearTimeout(celebrateOpenTimer);
+  milestoneUI.closeCelebration();
+  spotPulseAnim.active = false;
+  spotGuideGroup.visible = false;
   applyStageDirtToRug(st, seed);
+  if (!IS_STUDIO_MODE && rug) {
+    initRugSession(rug, true);
+    captureBeforeSnapshotForCurrentRug();
+  }
   setStudioMode('wash');
   setActiveTool('vacuum');
   asmrAudio.ensureContext();
@@ -2419,7 +2697,7 @@ document.getElementById('playGoGroomBtn')?.addEventListener('click', () => {
   setStudioMode('groom');
 });
 
-document.getElementById('playNextRugBtn')?.addEventListener('click', () => {
+function goToNextPublishedRug() {
   const visibleIndices = RUGS
     .map((r, idx) => ({ r, idx }))
     .filter(({ r }) => IS_STUDIO_MODE || (!r.isDraft && getEffectiveStage(r).published !== false))
@@ -2428,6 +2706,24 @@ document.getElementById('playNextRugBtn')?.addEventListener('click', () => {
   const pos = visibleIndices.indexOf(activeRugIndex);
   const nextIdx = visibleIndices[(pos + 1) % visibleIndices.length];
   showRug(nextIdx);
+}
+
+document.getElementById('playNextRugBtn')?.addEventListener('click', goToNextPublishedRug);
+
+// Pure-Visual Remaining-Spot Pulse Finder (click top progress ring -> 3D glowing halo on worst remaining spot!)
+document.getElementById('playSpotFinderBtn')?.addEventListener('click', () => {
+  if (IS_STUDIO_MODE || !activeWashSurface) return;
+  const spot = activeWashSurface.findWorstRemainingSpot(activeDebrisField);
+  if (!spot) {
+    showMilestoneBanner('✨ 这张地毯已经 100% 焕然一新啦！');
+    return;
+  }
+  if (studioMode !== 'wash') setStudioMode('wash');
+  triggerSpotPulse(spot.x, spot.z);
+  showMilestoneBanner(`🔍 ${spot.label}`);
+  if (spot.toolKey) setRecommendedRackTool(spot.toolKey);
+  asmrAudio.ensureContext();
+  asmrAudio.playMilestoneChime(0);
 });
 
 document.getElementById('quickCleanBtn').addEventListener('click', () => {
@@ -2941,6 +3237,44 @@ function animate() {
   const baseDapple = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
   courtyardDappleMesh.material.opacity = baseDapple * (1.0 - uvInspectSmooth);
 
+  // Diagonal warm sunlit golden shimmer wave on wash milestone clear
+  if (sweepAnim.active) {
+    sweepAnim.elapsed += dt;
+    const t = sweepAnim.elapsed / sweepAnim.dur;
+    if (t >= 1.0) {
+      sweepAnim.active = false;
+      sharedUniforms.uSweepStrength.value = 0.0;
+      sharedUniforms.uSweepProgress.value = -0.5;
+    } else {
+      sharedUniforms.uSweepProgress.value = -0.18 + t * 1.36;
+      sharedUniforms.uSweepStrength.value = Math.sin(t * Math.PI);
+    }
+  }
+
+  // Soft glowing teal-and-cream 3D pulse ring over remaining dirty/foamy/wet spot
+  if (spotPulseAnim.active) {
+    spotPulseAnim.elapsed += dt;
+    const u = spotPulseAnim.elapsed / spotPulseAnim.dur;
+    if (u >= 1.0) {
+      spotPulseAnim.active = false;
+      spotGuideGroup.visible = false;
+    } else {
+      const fadeIn = Math.min(1.0, u * 9.0);
+      const fadeOut = 1.0 - Math.max(0.0, (u - 0.72) / 0.28);
+      const alpha = fadeIn * fadeOut;
+      const breathe = 1.0 + 0.10 * Math.sin(spotPulseAnim.elapsed * 7.5);
+      const waveT = (spotPulseAnim.elapsed * 1.45) % 1.0;
+      spotGuideGroup.position.set(spotPulseAnim.x, pileTopY + 0.018, spotPulseAnim.z);
+      spotOuterRing.scale.setScalar(breathe);
+      spotInnerRing.scale.setScalar(1.0 + 0.05 * Math.cos(spotPulseAnim.elapsed * 7.5));
+      spotWaveRing.scale.setScalar(0.85 + waveT * 1.15);
+      spotOuterMat.opacity = 0.86 * alpha;
+      spotInnerMat.opacity = 0.92 * alpha;
+      spotWaveMat.opacity = (1.0 - waveT) * 0.62 * alpha;
+      spotGuideGroup.visible = true;
+    }
+  }
+
   // Shortest-arc smooth yaw rotation aligning brush/comb/vacuum/squeegee with stroke velocity!
   let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
   while (dYaw > Math.PI) dYaw -= Math.PI * 2;
@@ -3024,6 +3358,15 @@ async function boot() {
   const initialIdx = pickInitialRugIndex();
   activeRugIndex = initialIdx;
   const initialStage = getEffectiveStage(RUGS[initialIdx]);
+  if (!IS_STUDIO_MODE) {
+    const savedAll = playerProgressStore.getAllProgress();
+    Object.entries(savedAll).forEach(([rugId, rec]) => {
+      if (rec?.completed) rugProgressMap.set(rugId, { pct: 100, done: true });
+    });
+    playerProgressStore.loadAllSouvenirs()
+      .then(rows => milestoneUI.setAlbumEntries(rows))
+      .catch(() => {});
+  }
   buildRugDock();
   const loaderSub = document.getElementById('loaderSub');
 
