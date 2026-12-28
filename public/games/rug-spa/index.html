@@ -3129,12 +3129,12 @@
         float dHz = (hU - hD) * disp * 24.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
 
-        // Step 3: Real 3D mud crust bump + heavy soaked pile (dedicated 3D Foam Blanket renders volumetric foam!)
+        // Step 3: Real 3D mud crust bump + dramatic wet-matted vs dry-fluffy pile loft!
         vec2 washUvV = uv * (1.0 - 2.0 * uWashPad) + vec2(uWashPad);
         vec4 washV = texture2D(uWashMap, washUvV);
         float washEdge = smoothstep(0.06, 0.38, edgeT);
         float mudBump = washV.r * 0.019 * washEdge;
-        float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.72) * (1.0 - washV.g * 0.45) * min(0.022, disp * 0.36) * washEdge;
+        float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.78) * (1.0 - washV.g * 0.40) * min(0.036, disp * 0.48) * washEdge;
 
         vec3 pos = position;
         pos.y += h * disp + mudBump - wetWeight;
@@ -3384,14 +3384,20 @@
         float fiberGrain = mix(1.0, mix(grainLo, grainHi, detailH), clamp(txNorm * 0.70, 0.0, 1.0));
         baseColor *= fiberGrain;
 
-        // Step 3A: Fiber-dyed liquid coffee/tea/wine rings & dark sticky oil/moss grime (zero thickness -> 100% fiber texture preserved!)
+        // Step 3A: Fiber-dyed liquid coffee/tea/wine rings, dark sticky oil/moss grime & moisture state
         vec2 washUv = vUv * (1.0 - 2.0 * uWashPad) + vec2(uWashPad);
         vec4 dirtSample = texture2D(uDirtMap, washUv);
+        vec4 wash = texture2D(uWashMap, washUv);
         float dMask = smoothstep(0.0, 0.14, vEdgeT);
+        float wMask = smoothstep(0.0, 0.16, vEdgeT);
         float dustAmt = dirtSample.r * dMask;
         float stainAmt = dirtSample.g * dMask;
         float grimeAmt = dirtSample.b * dMask;
         float stainTintVar = dirtSample.a;
+        float mudAmt = wash.r * wMask;
+        float foamAmt = wash.g * wMask;
+        float slurryAmt = wash.b * wMask;
+        float wetAmt = wash.a * wMask;
 
         if (stainAmt > 0.004) {
           // Authentic liquid dye absorption: warm espresso coffee -> amber tea -> deep burgundy wine
@@ -3412,10 +3418,12 @@
         }
 
         // 2. Reoriented 3-Scale Normal Combination + Smooth Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope
+        //    Wet wool clumps and mats down smoothly; freshly blow-dried wool pops crisp & aerated!
         vec3 macroMapN = texture2D(uNormal, albedoUv).rgb * 2.0 - 1.0;
         float nBoost = 0.74 + 0.30 * uReliefMult;
         float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.02, 1.24, closeBoost), txPresence);
-        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62);
+        float wetMatting = mix(1.10, 0.46, smoothstep(0.06, 0.82, wetAmt));
+        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62) * wetMatting;
 
         // When fibers are pushed in +napTilt, their exposed shiny shaft normal leans opposite (-napTilt)
         float fiberTiltAmt = uMatType < 0.5 ? 0.24 : (uMatType < 1.5 ? 0.20 : 0.20);
@@ -3528,17 +3536,29 @@
         }
 
         // =========================================================
-        // STEP 3 & 3A: DRY DUST VEIL + OILY GRIME + WET-TO-DRY SHEEN + CRACKED MUD CRUST + SOAP FOAM BOW-WAVE
+        // STEP 3 & 3A: DRY-FLUFF BLOOM + DRY DUST VEIL + OILY GRIME + 3-ZONE WET/HALF-DRY/DRY OPTICS + MUD CRUST
         // =========================================================
-        vec4 wash = texture2D(uWashMap, washUv);
-        float wMask = smoothstep(0.0, 0.16, vEdgeT);
-        float mudAmt = wash.r * wMask;
-        float foamAmt = wash.g * wMask;
-        float slurryAmt = wash.b * wMask;
-        float wetAmt = wash.a * wMask;
+        vec2 worldGrid = vWorldPos.xz;
+
+        // Freshly-dried, clean aerated wool / velvet / Persian bloom:
+        // Pops warm, bright, and airy-fluffy on tuft crowns when clean & dry, and vanishes as soon as fibers get damp!
+        float cleanDryMask = smoothstep(0.32, 0.03, wetAmt)
+          * (1.0 - clamp(dustAmt * 0.88, 0.0, 1.0))
+          * (1.0 - clamp(mudAmt * 0.92, 0.0, 1.0))
+          * (1.0 - clamp(foamAmt * 0.85, 0.0, 1.0));
+        if (cleanDryMask > 0.004) {
+          float ndotvDry = clamp(dot(N, V), 0.0, 1.0);
+          float tuftCrown = smoothstep(0.28, 0.92, detailH);
+          // Warm sunlit airy brightness lift on clean dry yarn tips (makes drying strokes pop clearly!)
+          vec3 warmDryLift = mix(vec3(1.02, 1.01, 0.99), vec3(1.10, 1.07, 1.01), tuftCrown);
+          col *= mix(vec3(1.0), warmDryLift, cleanDryMask * 0.88);
+          // Soft matte peach-fuzz dry microfiber halo catching studio light
+          float dryFuzzHalo = pow(1.0 - ndotvDry, 2.0) * (0.45 + 0.55 * detailH) * topSurfaceMask;
+          vec3 fuzzCol = mix(baseColor * 1.18 + vec3(0.10, 0.09, 0.07), uSheenColor, 0.52);
+          col += fuzzCol * dryFuzzHalo * cleanDryMask * (uMatType < 0.5 ? 0.17 : 0.12) * macroAo;
+        }
 
         if (dustAmt > 0.004 || grimeAmt > 0.004 || mudAmt > 0.004 || foamAmt > 0.004 || wetAmt > 0.004 || slurryAmt > 0.004) {
-          vec2 worldGrid = vWorldPos.xz;
           float wt = 1.0 / max(uWashTexSize, 64.0);
 
           // 3A-0. Dry Airborne Dust & Fine Sand Veil (chalky matte dust coat -> instant dramatic vivid color pop when vacuumed!)
@@ -3565,21 +3585,43 @@
             col += vec3(0.55, 0.60, 0.48) * uLightColor * uLightIntensity * oilSpec * 0.14;
           }
 
-          // 3A. Wet-to-Dry Carpet Optics: soaking dark -> cool damp matted -> bright warm dry fluff!
+          // 3A. 3-Zone Moisture Optics:
+          //     - Zone 1 (Soaking Wet >0.65): heavy deep Beer-Lambert saturation + sharp glossy liquid-film glint
+          //     - Zone 2 (Half-Dry Damp ~0.35..0.65): unmistakable cool dark-damp matte-satin wrung wool (NO bright white glare!)
+          //     - Zone 3 (Dry <0.20): warm sunlit fluffy bloom above -> crystal-clear drying front!
           if (wetAmt > 0.004) {
-            float dampVis = pow(clamp(wetAmt, 0.0, 1.0), 0.68);
-            vec3 soakedCol = pow(max(col, vec3(0.003)), vec3(1.16)) * vec3(0.50, 0.52, 0.56);
-            col = mix(col, soakedCol, dampVis * 0.90);
+            // Organic capillary drying front: raised tuft tips dry slightly earlier than deep fiber valleys!
+            float dryEdgeNoise = (vNoise(worldGrid * 16.0) - 0.5) * 0.10 + (0.5 - detailH) * 0.14;
+            float effWet = clamp(wetAmt + dryEdgeNoise * smoothstep(0.02, 0.22, wetAmt) * (1.0 - smoothstep(0.65, 0.92, wetAmt)), 0.0, 1.0);
+
+            // Stage A: Half-dry wrung-out damp wool (ramps firmly across 0.08..0.52 so squeegeed rug reads clearly dark & cool-damp!)
+            float halfDryBand = smoothstep(0.05, 0.50, effWet);
+            // Stage B: Fully water-logged soaking wet (ramps across 0.56..0.95 for deep heavy darkening + glossy water glint!)
+            float soakingBand = smoothstep(0.56, 0.94, effWet);
+
+            // Rich cool-damp wrung wool tone (distinctly darker & cooler than warm sunlit dry fluff!)
+            vec3 halfDryCol = pow(max(col, vec3(0.003)), vec3(1.16)) * vec3(0.54, 0.58, 0.65);
+            // Deep heavy water-logged wool tone (even deeper Beer-Lambert internal absorption)
+            vec3 soakedCol  = pow(max(col, vec3(0.003)), vec3(1.28)) * vec3(0.37, 0.40, 0.46);
+
+            vec3 wetTarget = mix(halfDryCol, soakedCol, soakingBand);
+            col = mix(col, wetTarget, halfDryBand * 0.96);
 
             // Subtle muddy wash-water tint when dirty water pools before rinsing
             float dirtyWater = clamp(slurryAmt * wetAmt * (1.0 - foamAmt * 0.65), 0.0, 1.0);
             vec3 muddyWaterTint = vec3(0.11, 0.08, 0.052) * (uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * 0.85);
-            col = mix(col, muddyWaterTint, dirtyWater * 0.52);
+            col = mix(col, muddyWaterTint, dirtyWater * 0.54);
 
-            float wetSpec = pow(max(dot(N, H), 0.0), 38.0) * (0.50 + 0.50 * detailH);
-            float wetFres = pow(1.0 - max(dot(N, V), 0.0), 2.8) * topSurfaceMask;
-            col += uLightColor * uLightIntensity * wetSpec * dampVis * 0.36;
-            col += mix(uAmbientColor, vec3(0.84, 0.93, 1.0), 0.60) * wetFres * dampVis * 0.24;
+            // Specular & Fresnel strictly separated by moisture zone:
+            //   - Half-dry damp stays matte-satin (tiny soft cool sheen, NEVER washes out the dark damp tone!)
+            //   - Soaking wet gleams with crisp liquid-film specular highlights & sky Fresnel!
+            float ndothW = max(dot(N, H), 0.0);
+            float ndotvW = max(dot(N, V), 0.0);
+            float dampSatin = pow(ndothW, 18.0) * (0.35 + 0.65 * detailH) * halfDryBand * (1.0 - soakingBand * 0.5) * 0.07;
+            float soakGlint = pow(ndothW, 56.0) * (0.45 + 0.55 * detailH) * soakingBand * 0.44;
+            float soakFres  = pow(1.0 - ndotvW, 2.8) * topSurfaceMask * (halfDryBand * 0.05 + soakingBand * 0.24);
+            col += uLightColor * uLightIntensity * (dampSatin + soakGlint);
+            col += mix(uAmbientColor, vec3(0.78, 0.90, 1.0), 0.68) * soakFres;
           }
 
           // 3B. Photographic Macro Garden-Soil & Cracked Clay Mud Crust (real macro soil PBR + deep cliff-edge AO!)
