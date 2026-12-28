@@ -1637,21 +1637,34 @@
       top: 64px;
       right: 14px;
       bottom: 14px;
-      z-index: 15;
+      z-index: 18;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 9px;
       pointer-events: none;
+    }
+
+    .play-rack-card,
+    .play-icon-pill,
+    .play-brand-pill,
+    .play-status-hud,
+    .tool-dock,
+    .rug-rail-box,
+    .studio-controls {
+      cursor: default;
     }
 
     .play-rack-card {
       pointer-events: auto;
       width: 90px;
-      max-height: 100%;
+      max-height: calc(100% - 118px);
       overflow-y: auto;
       scrollbar-width: none;
       padding: 7px 6px 8px;
       border-radius: 22px;
-      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
@@ -1733,7 +1746,7 @@
 
     .rack-tool-img {
       width: 56px;
-      height: 52px;
+      height: 50px;
       object-fit: contain;
       pointer-events: none;
       filter: drop-shadow(0 4px 5px rgba(28, 20, 12, 0.22));
@@ -1751,7 +1764,7 @@
 
     .rack-tool-svg-wrap {
       width: 56px;
-      height: 52px;
+      height: 50px;
       display: grid;
       place-items: center;
       color: var(--accent);
@@ -1804,91 +1817,6 @@
       flex-shrink: 0;
     }
 
-    .rack-size-dots {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 3px 5px;
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--surface-subtle) 75%, transparent);
-    }
-
-    .rack-dot-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      border: none;
-      background: transparent;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background 0.14s ease, transform 0.12s ease;
-    }
-
-    .rack-dot-btn:hover {
-      background: color-mix(in srgb, var(--surface) 80%, transparent);
-    }
-
-    .rack-dot-btn.active {
-      background: var(--surface);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-    }
-
-    .rack-dot-circle {
-      border-radius: 999px;
-      background: var(--text-muted);
-      transition: background 0.14s ease;
-    }
-
-    .rack-dot-btn.active .rack-dot-circle {
-      background: var(--accent);
-    }
-
-    .rack-util-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      width: 100%;
-    }
-
-    .rack-util-btn {
-      height: 32px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 800;
-      transition: all 0.15s ease;
-    }
-
-    .rack-util-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .rack-util-btn.uv-active {
-      background: linear-gradient(135deg, #6d28d9, #4f46e5);
-      border-color: #a78bfa;
-      color: #ffffff;
-      box-shadow: 0 0 14px rgba(139, 92, 246, 0.55);
-    }
-
-    .rack-util-btn svg {
-      width: 15px;
-      height: 15px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
     .rack-groom-act {
       width: 100%;
       padding: 6px 4px;
@@ -1907,10 +1835,141 @@
       color: var(--accent);
     }
 
+    /* Standalone Boutique UV Inspection Lamp Button */
+    .play-uv-card {
+      pointer-events: auto;
+      position: relative;
+      width: 90px;
+      padding: 9px 6px 8px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(124, 58, 237, 0.34);
+      background: linear-gradient(155deg, color-mix(in srgb, rgba(139, 92, 246, 0.15) 85%, var(--surface)), color-mix(in srgb, var(--surface) 88%, transparent));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 24px rgba(109, 40, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      color: #6d28d9;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    [data-theme="dark"] .play-uv-card {
+      color: #c4b5fd;
+      border-color: rgba(167, 139, 250, 0.38);
+      background: linear-gradient(155deg, rgba(76, 29, 149, 0.42), rgba(30, 24, 52, 0.84));
+    }
+
+    .play-uv-card:hover {
+      transform: translateX(-2px) translateY(-1px);
+      border-color: rgba(124, 58, 237, 0.65);
+      box-shadow: 0 12px 26px rgba(124, 58, 237, 0.24);
+    }
+
+    .play-uv-card.uv-active {
+      background: linear-gradient(145deg, #7c3aed 0%, #4f46e5 58%, #3730a3 100%);
+      border-color: #c4b5fd;
+      color: #ffffff;
+      box-shadow: 0 10px 28px rgba(124, 58, 237, 0.52), 0 0 0 3px rgba(167, 139, 250, 0.24);
+      transform: translateX(-4px);
+    }
+
+    .play-uv-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 1px 4px;
+      border-radius: 999px;
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: rgba(124, 58, 237, 0.14);
+      color: inherit;
+    }
+
+    .play-uv-card.uv-active .play-uv-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .play-uv-icon {
+      width: 34px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+    }
+
+    .play-uv-icon .uv-beam {
+      opacity: 0.38;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform-origin: 18px 16px;
+    }
+
+    .play-uv-card:hover .play-uv-icon .uv-beam {
+      opacity: 0.65;
+    }
+
+    .play-uv-card.uv-active .play-uv-icon .uv-beam {
+      opacity: 0.95;
+      animation: uvBeamGlow 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes uvBeamGlow {
+      from { opacity: 0.72; }
+      to { opacity: 1.0; }
+    }
+
+    .play-uv-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+    }
+
+    .play-rewash-pill {
+      pointer-events: auto;
+      width: 90px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 6px 18px rgba(32, 22, 12, 0.09);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+
+    .play-rewash-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .play-rewash-pill svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     @media (max-width: 720px) {
       .play-status-hud { max-width: calc(100vw - 24px); top: 54px; }
       .play-tool-rack { right: 8px; top: 96px; }
-      .play-rack-card { width: 74px; padding: 6px 4px; }
+      .play-rack-card, .play-uv-card, .play-rewash-pill { width: 76px; }
+      .play-rack-card { padding: 6px 4px; }
       .rack-tool-img { width: 46px; height: 42px; }
       html[data-app-mode="play"] .left-rail { width: 116px; left: 8px; top: 96px; }
     }
@@ -1990,9 +2049,6 @@
           <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16"/><path d="M12 4v16"/></svg>
         </button>
         <div class="play-pill-sep" aria-hidden="true"></div>
-        <button id="playOrbitBtn" class="play-icon-btn" type="button" title="观察旋转模式（左键自由旋转欣赏地毯）" aria-label="观察旋转模式">
-          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
-        </button>
         <button id="playPanBtn" class="play-icon-btn" type="button" title="拖移画面（左键平移镜头）" aria-label="拖移画面">
           <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10V5a2 2 0 0 0-4 0v9"/><path d="M6 12a2 2 0 0 0-2 2v1a7 7 0 0 0 14 0v-4a2 2 0 0 0-4 0"/></svg>
         </button>
@@ -2013,7 +2069,7 @@
       </div>
     </div>
 
-    <!-- Right-Side Vertical 3D Studio Tool Rack (Player Mode Only) -->
+    <!-- Right-Side Vertical 3D Studio Tool Rack + Standalone UV Lamp Card (Player Mode Only) -->
     <aside class="play-tool-rack play-only" aria-label="3D 洗护工具架">
       <div class="play-rack-card">
         <div class="rack-mode-switch" role="tablist" aria-label="洗护与理绒切换">
@@ -2081,30 +2137,31 @@
           <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">⬆️ 顺毛</button>
           <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
         </div>
-
-        <div class="rack-sep" aria-hidden="true"></div>
-
-        <div class="rack-size-dots" role="group" aria-label="工具作用范围" title="切换工具作用范围：小 / 中 / 大">
-          <button class="rack-dot-btn" data-bsize="sm" type="button" title="小范围（精细修边）" aria-label="小范围">
-            <span class="rack-dot-circle" style="width:6px;height:6px"></span>
-          </button>
-          <button class="rack-dot-btn active" data-bsize="md" type="button" title="标准范围" aria-label="标准范围">
-            <span class="rack-dot-circle" style="width:10px;height:10px"></span>
-          </button>
-          <button class="rack-dot-btn" data-bsize="lg" type="button" title="大范围（快速推进）" aria-label="大范围">
-            <span class="rack-dot-circle" style="width:14px;height:14px"></span>
-          </button>
-        </div>
-
-        <div class="rack-util-row">
-          <button id="playUvBtn" class="rack-util-btn" type="button" title="紫外线验污灯（快捷键 Tab）：高亮隐藏残污与水汽" aria-label="紫外线验污灯">
-            <svg viewBox="0 0 24 24"><path d="M18 6l-6 6"/><path d="M15 3l6 6-3 3-6-6 3-3z"/><path d="M12 12l-6.5 6.5a2.1 2.1 0 1 1-3-3L9 9"/><path d="M5 5l1.5 1.5" opacity="0.6"/><path d="M10 3v2" opacity="0.6"/></svg>
-          </button>
-          <button id="playResetWashBtn" class="rack-util-btn" type="button" title="重新清洗这张地毯" aria-label="重新清洗">
-            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          </button>
-        </div>
       </div>
+
+      <button id="playUvBtn" class="play-uv-card" type="button" title="紫外线验污灯（快捷键 Tab）：照出肉眼难见的残污、浮泡与水汽" aria-label="紫外线验污灯">
+        <span class="play-uv-badge">UV</span>
+        <span class="play-uv-icon" aria-hidden="true">
+          <svg viewBox="0 0 40 32" width="36" height="28" fill="none">
+            <path class="uv-beam" d="M16 14L3 5v22l13-9z" fill="url(#uvConeGrad)"/>
+            <defs>
+              <linearGradient id="uvConeGrad" x1="16" y1="16" x2="2" y2="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="currentColor" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0.05"/>
+              </linearGradient>
+            </defs>
+            <rect x="16" y="10.5" width="7" height="11" rx="2" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.16"/>
+            <path d="M23 12.5h11a2.5 2.5 0 0 1 2.5 2.5v2a2.5 2.5 0 0 1-2.5 2.5H23v-7z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.10"/>
+            <circle cx="28" cy="16" r="1.4" fill="currentColor"/>
+          </svg>
+        </span>
+        <span id="playUvLabel" class="play-uv-label">验污灯</span>
+      </button>
+
+      <button id="playResetWashBtn" class="play-rewash-pill" type="button" title="重新清洗这张地毯" aria-label="重新清洗">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span>重洗</span>
+      </button>
     </aside>
 
     <div id="stageToast" class="stage-toast" role="status" aria-live="polite"></div>
@@ -2281,14 +2338,6 @@
         </div>
 
         <div class="tool-divider" aria-hidden="true"></div>
-
-        <button class="tool-btn" data-tool="view" type="button" title="纯旋转观察模式">👀 观察</button>
-
-        <div class="brush-size-group" id="brushSizeGroup" role="group" aria-label="工具尺寸">
-          <button class="size-pill" data-bsize="sm" type="button" title="小号">小</button>
-          <button class="size-pill active" data-bsize="md" type="button" title="中号">中</button>
-          <button class="size-pill" data-bsize="lg" type="button" title="大号">大</button>
-        </div>
 
         <button id="asmrSoundBtn" class="sound-btn" type="button" title="开关 ASMR 洗护音效">🔊</button>
       </div>
@@ -5310,13 +5359,56 @@
       };
     }
 
+    const HUD_HOVER_SELECTORS = [
+      '.play-rack-card',
+      '#playUvBtn',
+      '#playResetWashBtn',
+      '.play-top-right',
+      '.play-brand-pill',
+      '#playStatusHud',
+      '.tool-dock',
+      '.left-rail .rug-rail-box',
+      '.studio-controls'
+    ];
+
+    function isPointerNearHudChrome(clientX, clientY, marginPx = 22) {
+      for (let i = 0; i < HUD_HOVER_SELECTORS.length; i++) {
+        const el = document.querySelector(HUD_HOVER_SELECTORS[i]);
+        if (!el || el.offsetParent === null) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (
+          clientX >= r.left - marginPx &&
+          clientX <= r.right + marginPx &&
+          clientY >= r.top - marginPx &&
+          clientY <= r.bottom + marginPx
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function releaseHoverForHud() {
+      if (dragMode !== 'brush') {
+        brushRuntime.hovering = false;
+        setActiveToolVisShown(false);
+        canvas.style.cursor = 'default';
+      }
+    }
+
+    HUD_HOVER_SELECTORS.forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.addEventListener('pointerenter', releaseHoverForHud);
+    });
+
     function refreshCanvasCursor() {
       if (panModeToggle || spaceHeld) {
         canvas.style.cursor = dragMode === 'pan' ? 'grabbing' : 'move';
-      } else if (activeTool !== 'view' && brushRuntime.hovering) {
+      } else if (activeTool !== 'view' && (brushRuntime.hovering || dragMode === 'brush')) {
         canvas.style.cursor = activeTool === 'palm' ? 'pointer' : 'none';
       } else {
-        canvas.style.cursor = dragMode === 'orbit' ? 'grabbing' : 'grab';
+        canvas.style.cursor = dragMode === 'orbit' ? 'grabbing' : 'default';
       }
     }
 
@@ -5368,7 +5460,18 @@
       if (dragMode !== 'brush') {
         brushRuntime.hovering = false;
         setActiveToolVisShown(false);
+        refreshCanvasCursor();
       }
+    });
+
+    window.addEventListener('blur', () => {
+      activePointers.clear();
+      dragMode = null;
+      brushRuntime.hovering = false;
+      brushRuntime.pressing = false;
+      setActiveToolVisShown(false);
+      asmrAudio.stopStroke();
+      refreshCanvasCursor();
     });
 
     canvas.addEventListener('pointerdown', e => {
@@ -5430,10 +5533,11 @@
     });
 
     canvas.addEventListener('pointermove', e => {
-      // Hover tracking across rug + generous outer edge apron so edge sweeps start effortlessly!
+      // Hover tracking: show 3D tool & hide OS cursor ONLY while actually over the rug and away from HUD toolbars!
       if (activeTool !== 'view' && activePointers.size === 0 && !panModeToggle && !spaceHeld) {
         const hit = projectPointerToRugPlane(e.clientX, e.clientY);
-        if (hit && hit.insideApron) {
+        const nearHud = isPointerNearHudChrome(e.clientX, e.clientY);
+        if (hit && hit.overlapsRug && !nearHud) {
           brushRuntime.hovering = true;
           brushRuntime.worldX = hit.x;
           brushRuntime.worldZ = hit.z;
@@ -5616,11 +5720,21 @@
           asmrAudio.stopStroke();
         }
         dragMode = null;
+        if (typeof e?.clientX === 'number' && typeof e?.clientY === 'number') {
+          const hit = projectPointerToRugPlane(e.clientX, e.clientY);
+          const keepTool = Boolean(hit && hit.overlapsRug && !isPointerNearHudChrome(e.clientX, e.clientY));
+          brushRuntime.hovering = keepTool;
+          setActiveToolVisShown(keepTool);
+        } else {
+          brushRuntime.hovering = false;
+          setActiveToolVisShown(false);
+        }
         refreshCanvasCursor();
       }
     }
     canvas.addEventListener('pointerup', endPointer);
     canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('lostpointercapture', endPointer);
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -6266,7 +6380,6 @@
 
     const panModeBtn = document.getElementById('panModeBtn');
     const playPanBtn = document.getElementById('playPanBtn');
-    const playOrbitBtn = document.getElementById('playOrbitBtn');
 
     function setPanMode(nextOn) {
       panModeToggle = Boolean(nextOn);
@@ -6277,16 +6390,6 @@
 
     if (panModeBtn) panModeBtn.addEventListener('click', () => setPanMode(!panModeToggle));
     if (playPanBtn) playPanBtn.addEventListener('click', () => setPanMode(!panModeToggle));
-
-    if (playOrbitBtn) {
-      playOrbitBtn.addEventListener('click', () => {
-        if (activeTool === 'view') {
-          setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
-        } else {
-          setActiveTool('view');
-        }
-      });
-    }
 
     document.getElementById('playResetCamBtn')?.addEventListener('click', () => {
       setPanMode(false);
@@ -6309,9 +6412,6 @@
       document.querySelectorAll('[data-tool]').forEach(b => {
         b.classList.toggle('active', b.dataset.tool === nextTool);
       });
-      if (playOrbitBtn) {
-        playOrbitBtn.classList.toggle('active', nextTool === 'view');
-      }
       if (activeTool !== 'view' && panModeToggle) {
         setPanMode(false);
       }
@@ -6321,6 +6421,7 @@
 
     const uvInspectBtn = document.getElementById('uvInspectBtn');
     const playUvBtn = document.getElementById('playUvBtn');
+    const playUvLabel = document.getElementById('playUvLabel');
     function setUvInspectMode(nextEnabled) {
       uvInspectEnabled = Boolean(nextEnabled);
       if (uvInspectBtn) {
@@ -6329,6 +6430,9 @@
       }
       if (playUvBtn) {
         playUvBtn.classList.toggle('uv-active', uvInspectEnabled);
+      }
+      if (playUvLabel) {
+        playUvLabel.textContent = uvInspectEnabled ? '验污中' : '验污灯';
       }
       if (activeDebrisField) {
         activeDebrisField.setInspectMode(uvInspectEnabled);
