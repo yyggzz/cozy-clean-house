@@ -34,8 +34,8 @@ export const WASH_TOOLS = {
     id: 'foam',
     label: '🫧 泡沫',
     radiusWorld: 0.56,
-    acrossScale: 1.08,
-    alongScale: 1.0,
+    acrossScale: 0.80,
+    alongScale: 0.76,
     hint: '🫧 喷淋绵密泡沫：软化干裂泥壳、乳化咖啡渍与油垢（未吸的干灰遇水会变泥浆哦）'
   },
   scrub: {
@@ -428,7 +428,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         // Track clearly visible local patches so global averaging never hides obvious leftover dirt or white foam blobs
         if (m > 0.24 || st > 0.26 || gr > 0.24 || du > 0.36) visibleDirtSpots++;
         if (f > 0.28) visibleFoamSpots++;
-        if (w > 0.32 || l > 0.24) visibleWetSpots++;
+        if (w > 0.26 || l > 0.18) visibleWetSpots++;
         samples++;
       }
     }
@@ -449,7 +449,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     // Balanced cozy thresholds: catches any obvious palm-sized spot/foam blob, while forgiving tiny <0.45% micro-edges
     const hasVisibleDirt = dirtySpotRatio > 0.0045;
     const hasVisibleFoam = foamSpotRatio > 0.0055;
-    const hasVisibleWet = wetSpotRatio > 0.035;
+    const hasVisibleWet = wetSpotRatio > 0.025;
 
     // Weighted multi-layer cleanliness (dry debris + dry dust + mud crust + coffee stains + grime + leftover suds!)
     const grimeTotal = Math.min(
@@ -471,8 +471,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     }
 
     let dryPct = Math.floor(clamp01(1.0 - Math.max(wetAvg, waterAvg * 0.85)) * 100);
-    if (hasVisibleWet && dryPct >= 95) {
-      dryPct = 94;
+    if (hasVisibleWet && dryPct >= 96) {
+      dryPct = 95;
     }
 
     state.dirtyRatio = grimeTotal;
@@ -849,15 +849,15 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           // - High-pressure rinse: expanding radial water-flood apron + outward flow impulse!
           // - Vacuum nozzle: rubber side skirts gently push a subtle bead of displaced foam along left/right edges
           if (r2 >= 1.0) {
-            if (toolKey === 'foam' && r2 < 1.92) {
-              const haloF = 1.0 - (r2 - 1.0) / 0.92;
-              const haloRate = haloF * haloF * Math.min(1.0, subDt * 8.5 + 0.14);
-              fWet[idx] = clamp01(fWet[idx] + haloRate * 0.85);
-              fWater[idx] = clamp01(Math.max(fWater[idx], haloF * 0.20) + haloRate * 0.08);
-              if (r2 < 1.48) {
-                const mistF = 1.0 - (r2 - 1.0) / 0.48;
+            if (toolKey === 'foam' && r2 < 1.52) {
+              const haloF = 1.0 - (r2 - 1.0) / 0.52;
+              const haloRate = haloF * haloF * Math.min(1.0, subDt * 7.5 + 0.12);
+              fWet[idx] = clamp01(fWet[idx] + haloRate * 0.72);
+              fWater[idx] = clamp01(Math.max(fWater[idx], haloF * 0.16) + haloRate * 0.06);
+              if (r2 < 1.24) {
+                const mistF = 1.0 - (r2 - 1.0) / 0.24;
                 const mistNoise = 0.55 + 0.45 * fbm2(pu * 14.0, pv * 14.0, 2.3);
-                fFoam[idx] = clamp01(fFoam[idx] + mistF * mistF * haloRate * 0.38 * mistNoise);
+                fFoam[idx] = clamp01(fFoam[idx] + mistF * mistF * haloRate * 0.34 * mistNoise);
               }
               touchedWash = true;
               touchedWater = true;
@@ -1107,8 +1107,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             const takeSlurry = fSlurry[idx];
             const takeWater = fWater[idx] * falloff * 0.94;
             const takeWaterDirty = fWaterDirty[idx];
-            // Squeezing the heavy rubber blade presses deep trapped moisture right out of the wool pile!
-            const pressedFiberWater = Math.max(0, fWet[idx] - 0.22) * falloff * 0.90;
+            // Squeezing the heavy rubber blade scrapes away standing surface water & excess runoff,
+            // leaving realistically wrung-out damp wool (~54% deep fiber moisture -> ~46% dry) ready for the Warm-Air Dryer!
+            const pressedFiberWater = Math.max(0, fWet[idx] - 0.54) * falloff * 0.88;
             const takeMud = fMud[idx] * (0.06 + fWet[idx] * 0.22 + fFoam[idx] * 0.16) * falloff * 0.32;
 
             fFoam[idx] = clamp01(fFoam[idx] - takeFoam);
@@ -1247,11 +1248,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           } else if (toolKey === 'dryer') {
             touchedWash = true;
             touchedWater = true;
-            const rate = falloff * Math.min(1.0, subDt * 9.5 + 0.10);
-            fWet[idx] = clamp01(fWet[idx] - rate * 0.95);
-            fWater[idx] = clamp01(fWater[idx] - rate * 1.75);
+            const rate = falloff * Math.min(1.0, subDt * 7.8 + 0.08);
+            const oldWet = fWet[idx];
+            const oldWater = fWater[idx];
+            fWet[idx] = clamp01(oldWet - rate * 0.86);
+            fWater[idx] = clamp01(oldWater - rate * 1.65);
             fFoam[idx] = clamp01(fFoam[idx] - rate * 0.25);
-            pushedAccum += (fWet[idx] + fWater[idx]) * rate;
+            pushedAccum += (oldWet + oldWater) * rate;
           }
         }
       }
@@ -1353,7 +1356,10 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const wetDiff = Math.min(0.11, stepDt * 0.95);
     const waterDiffRug = Math.min(0.28, stepDt * 5.2);
     const waterDiffFloor = Math.min(0.42, stepDt * 9.0);
-    const evap = stepDt * 0.006;
+    // Natural slow ambient evaporation inside damp wool (so the Warm-Air Dryer is the real hero!),
+    // while thin spilled moisture on the hard studio floor still dries cleanly.
+    const evapRug = stepDt * 0.0012;
+    const evapFloor = stepDt * 0.015;
     const advScale = stepDt * 38.0; // texels per unit velocity
     const flowDamp = Math.max(0.0, 1.0 - stepDt * 2.8);
 
@@ -1433,8 +1439,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         fFoam[i] = clamp01((cF + (avgF - cF) * localDiff - floorMelt) * edgeFade);
         fSlurry[i] = clamp01(tmpSlurry[i] + (avgS - tmpSlurry[i]) * localDiff);
         const wetBase = onFloor
-          ? (cW + (avgW - cW) * wetDiff - evap * 2.5)
-          : Math.max(cW + (avgW - cW) * wetDiff - evap + soakedIntoRug * 0.85, nextL * 0.78);
+          ? (cW + (avgW - cW) * wetDiff - evapFloor)
+          : Math.max(cW + (avgW - cW) * wetDiff - evapRug + soakedIntoRug * 0.85, nextL * 0.78);
         fWet[i] = clamp01(wetBase * edgeFade);
       }
     }

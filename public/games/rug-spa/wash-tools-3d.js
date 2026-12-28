@@ -921,6 +921,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   const foamGroup = new THREE.Group();
   const fGuide = new THREE.Mesh(guideRingGeo, guideMat);
   fGuide.position.y = 0.008;
+  fGuide.scale.set(0.80, 1.0, 0.76);
   foamGroup.add(fGuide);
 
   // Soft grounded handheld shadow projected directly onto the carpet beneath the tilted foam bottle
@@ -1061,9 +1062,9 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   });
 
   const fanLen = 1.52;
-  const foamMistConeGeo = new THREE.CylinderGeometry(0.11, 0.72, fanLen, 28, 1, true);
-  // Squash Z slightly into a real duckbill wide-fan plume!
-  foamMistConeGeo.scale(1.22, 1.0, 0.56);
+  const foamMistConeGeo = new THREE.CylinderGeometry(0.10, 0.54, fanLen, 28, 1, true);
+  // Squash Z slightly into a crisp duckbill wide-fan plume matching the tighter carpet spray footprint!
+  foamMistConeGeo.scale(1.08, 1.0, 0.52);
   const foamMistMesh = new THREE.Mesh(foamMistConeGeo, foamConeMat);
   foamMistMesh.position.set(0, 0.486, -0.600);
   foamMistMesh.rotation.x = -(Math.PI / 2 - FOAM_RIG_PITCH);
