@@ -351,9 +351,47 @@ function buildIndustrialPbrMaps(THREE) {
   const creamBristle = mkBristleMaps([222, 212, 186], [244, 236, 214], [118, 108, 92]);
   const tealBristle = mkBristleMaps([38, 110, 106], [62, 146, 138], [18, 52, 50]);
 
+  // 8. Dark Matte-Charcoal Precision Micro-Perforated Rear Air-Intake Mesh (Dyson x MUJI Dryer!)
+  const dpC = document.createElement('canvas');
+  dpC.width = 256; dpC.height = 256;
+  const dpg = dpC.getContext('2d');
+  const dpB = document.createElement('canvas');
+  dpB.width = 256; dpB.height = 256;
+  const dpbg = dpB.getContext('2d');
+  dpg.fillStyle = '#363a41';
+  dpg.fillRect(0, 0, 256, 256);
+  dpbg.fillStyle = '#c8c8c8';
+  dpbg.fillRect(0, 0, 256, 256);
+  const dpStep = 16;
+  for (let y = 0; y < 256; y += dpStep) {
+    const offX = ((y / dpStep) % 2) * (dpStep * 0.5);
+    for (let x = -dpStep; x < 256 + dpStep; x += dpStep) {
+      const cx = x + offX + 4;
+      const cy = y + 4;
+      // Subtle machined chamfer highlight ring around each air-intake pore
+      dpg.fillStyle = '#474c55';
+      dpg.beginPath();
+      dpg.arc(cx, cy, 4.9, 0, Math.PI * 2);
+      dpg.fill();
+      // Deep shadowed circular intake hole
+      dpg.fillStyle = '#0c0e11';
+      dpg.beginPath();
+      dpg.arc(cx, cy, 3.8, 0, Math.PI * 2);
+      dpg.fill();
+
+      dpbg.fillStyle = '#242424';
+      dpbg.beginPath();
+      dpbg.arc(cx, cy, 4.3, 0, Math.PI * 2);
+      dpbg.fill();
+    }
+  }
+  const dryerPerfMap = mkTex(dpC, true, 1.0);
+  const dryerPerfBump = mkTex(dpB, false, 1.0);
+
   return {
     absBump, brushedBump, rubberBump, steelPerfMap, steelPerfBump,
     radialSteelMap, radialSteelBump, oakWoodMap, oakWoodBump,
+    dryerPerfMap, dryerPerfBump,
     bristleCreamMap: creamBristle.map,
     bristleCreamBump: creamBristle.bump,
     bristleTealMap: tealBristle.map,
@@ -802,6 +840,39 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       emissive: 0x1ee3cc,
       emissiveIntensity: 0.18,
       roughness: 0.22,
+      metalness: 0.05
+    }),
+    DryerCopperCore: new THREE.MeshPhysicalMaterial({
+      color: 0xbd7349,
+      roughness: 0.24,
+      metalness: 0.90,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.18,
+      bumpMap: pbrMaps.brushedBump,
+      bumpScale: 0.005,
+      roughnessMap: pbrMaps.brushedBump,
+      envMapIntensity: 1.65
+    }),
+    DryerHeaterGlow: new THREE.MeshStandardMaterial({
+      color: 0x5c2e16,
+      emissive: 0xff7b1a,
+      emissiveIntensity: 0.16,
+      roughness: 0.36,
+      metalness: 0.22
+    }),
+    DryerIntakeMesh: new THREE.MeshStandardMaterial({
+      map: pbrMaps.dryerPerfMap,
+      bumpMap: pbrMaps.dryerPerfBump,
+      bumpScale: 0.015,
+      roughness: 0.44,
+      metalness: 0.38,
+      envMapIntensity: 1.15
+    }),
+    DryerStatusLed: new THREE.MeshStandardMaterial({
+      color: 0xffcb80,
+      emissive: 0xff9a26,
+      emissiveIntensity: 0.32,
+      roughness: 0.20,
       metalness: 0.05
     })
   };
@@ -2290,64 +2361,83 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
   root.add(rinseGroup);
 
-  // 5. 💨 Sculpted Boutique Spa Warm-Air Dryer (glowing heater ring, scrolling warm-air ribbons & warm drying glow spot!)
+  // 5. 💨 Flagship Blender 4.0.2 Boutique Warm-Air Carpet Dryer (air_dryer.glb) + Shimmering Warm-Air Stream!
   const dryerGroup = new THREE.Group();
   const dGuide = new THREE.Mesh(guideRingGeo, new THREE.MeshBasicMaterial({
     color: 0xffd29d,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.36,
     depthWrite: false
   }));
   dGuide.position.y = 0.008;
   dryerGroup.add(dGuide);
 
-  // Angled sleek blow-dryer head + ergonomic charcoal handle
-  const dRig = new THREE.Group();
-  dRig.position.set(0, 0.56, -0.14);
-  dRig.rotation.x = 0.62;
-
-  const dBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.56, 28), satinPearlMat);
-  dBody.position.set(0, 0.28, 0);
-  dBody.castShadow = true;
-  dRig.add(dBody);
-
-  // Brushed aluminum rear intake mesh cap
-  const dRearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.08, 24), charcoalTrimMat);
-  dRearCap.position.set(0, 0.58, 0);
-  dRig.add(dRearCap);
-
-  // Champagne-brass magnetic concentrator nozzle ring
-  const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.032, 12, 28), brassMat);
-  dRing.rotation.x = Math.PI / 2;
-  dRing.position.set(0, 0.01, 0);
-  dRig.add(dRing);
-
-  // Recessed glowing warm-amber ceramic heater core (lights up warmly when blowing!)
-  const dCoilMat = new THREE.MeshStandardMaterial({
-    color: 0x4a2c1c,
-    emissive: 0xff8524,
-    emissiveIntensity: 0.15,
-    roughness: 0.4
+  // Soft grounded handheld shadow beneath the tilted boutique warm-air dryer
+  const dryerShadowMat = new THREE.MeshBasicMaterial({
+    map: foamShadowTex,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false
   });
-  const dCoil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 10, 24), dCoilMat);
-  dCoil.rotation.x = Math.PI / 2;
-  dCoil.position.set(0, 0.04, 0);
-  dRig.add(dCoil);
+  const dryerShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.55), dryerShadowMat);
+  dryerShadowPlane.rotation.x = -Math.PI / 2;
+  dryerShadowPlane.position.set(0, 0.010, -0.78);
+  dryerGroup.add(dryerShadowPlane);
 
-  // Sleek angled charcoal grip handle + brass cord collar
-  const dHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.72, 18), charcoalTrimMat);
-  dHandle.position.set(0, 0.36, -0.34);
-  dHandle.rotation.x = -1.18;
-  dHandle.castShadow = true;
-  dRig.add(dHandle);
-
-  const dHandleAccent = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 10, 20), brassMat);
-  dHandleAccent.position.set(0, 0.27, -0.18);
-  dHandleAccent.rotation.x = Math.PI / 2 - 1.18;
-  dRig.add(dHandleAccent);
+  // Heroic Handheld Aiming Rig: origin (0,0,0) of air_dryer.glb IS the Champagne-Brass Air-Multiplier Nozzle Exit!
+  // Positioned at (0, 0.78, -0.68) pitched down-forward at +0.82 rad (~47 deg) so +Z blows dead-center onto (0, 0.02, +0.03)!
+  const DRYER_RIG_BASE_Y = 0.78;
+  const DRYER_RIG_BASE_Z = -0.68;
+  const DRYER_RIG_BASE_PITCH = 0.82;
+  const dRig = new THREE.Group();
+  dRig.position.set(0, DRYER_RIG_BASE_Y, DRYER_RIG_BASE_Z);
+  dRig.rotation.x = DRYER_RIG_BASE_PITCH;
+  dRig.scale.setScalar(0.88);
   dryerGroup.add(dRig);
 
-  // Procedural scrolling shimmering warm-air stream ribbons on the heat cone!
+  // Lightweight fallback while air_dryer.glb loads (<45ms)
+  const dryerFallback = new THREE.Group();
+  const fbDryBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.56, 24), upgradedVacMats.PearlIvory);
+  fbDryBarrel.rotation.x = Math.PI / 2;
+  fbDryBarrel.position.set(0, 0, -0.32);
+  dryerFallback.add(fbDryBarrel);
+  const fbDryHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.78, 18), upgradedVacMats.CharcoalRubber);
+  fbDryHandle.position.set(0, -0.68, -0.35);
+  dryerFallback.add(fbDryHandle);
+  dRig.add(dryerFallback);
+
+  let dryerSwitchNode = null;
+  let dryerSwitchBaseZ = -0.456;
+  let dryerSwitchSlide = 0;
+
+  gltfLoader.load(
+    './models/air_dryer.glb?v=1',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'airDryerGlbModel';
+      model.traverse(obj => {
+        if (obj.name === 'DryerPowerSwitch') {
+          dryerSwitchNode = obj;
+          dryerSwitchBaseZ = obj.position.z;
+        }
+        if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) obj.material = upgraded;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      dRig.add(model);
+      dryerFallback.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('air_dryer.glb load failed, using fallback:', err);
+    }
+  );
+
+  // Procedural scrolling shimmering warm-air stream ribbons flowing straight out of the copper-brass Venturi nozzle!
   const airCanvas = document.createElement('canvas');
   airCanvas.width = 128;
   airCanvas.height = 128;
@@ -2355,8 +2445,8 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   airG.clearRect(0, 0, 128, 128);
   const airBg = airG.createLinearGradient(0, 0, 0, 128);
   airBg.addColorStop(0.0, 'rgba(255, 224, 170, 0.0)');
-  airBg.addColorStop(0.2, 'rgba(255, 224, 170, 0.34)');
-  airBg.addColorStop(0.7, 'rgba(255, 206, 138, 0.28)');
+  airBg.addColorStop(0.18, 'rgba(255, 224, 170, 0.30)');
+  airBg.addColorStop(0.72, 'rgba(255, 206, 138, 0.24)');
   airBg.addColorStop(1.0, 'rgba(255, 206, 138, 0.0)');
   airG.fillStyle = airBg;
   airG.fillRect(0, 0, 128, 128);
@@ -2366,10 +2456,10 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     const len = 36 + ((i * 19) % 34);
     const sGrad = airG.createLinearGradient(0, y0, 0, y0 + len);
     sGrad.addColorStop(0.0, 'rgba(255, 245, 220, 0.0)');
-    sGrad.addColorStop(0.5, 'rgba(255, 238, 200, 0.72)');
+    sGrad.addColorStop(0.5, 'rgba(255, 238, 200, 0.68)');
     sGrad.addColorStop(1.0, 'rgba(255, 245, 220, 0.0)');
     airG.strokeStyle = sGrad;
-    airG.lineWidth = 2.6;
+    airG.lineWidth = 2.4;
     airG.beginPath();
     airG.moveTo(x, y0);
     airG.lineTo(x, y0 + len);
@@ -2389,9 +2479,14 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide
   });
-  const dHeatCone = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.54, 24, 1, true), dHeatMat);
-  dHeatCone.position.set(0, 0.28, 0.02);
-  dryerGroup.add(dHeatCone);
+  // Tapered open-ended shimmer airflow cone parented directly inside dRig along +Z (originating right at brass nozzle lip!)
+  const dHeatConeGeo = new THREE.CylinderGeometry(0.17, 0.82, 1.12, 32, 1, true);
+  dHeatConeGeo.rotateX(Math.PI / 2); // top (r=0.17) at -Z, bottom (r=0.82) at +Z -> flip so r=0.17 sits at z=0!
+  dHeatConeGeo.rotateY(Math.PI);
+  const dHeatCone = new THREE.Mesh(dHeatConeGeo, dHeatMat);
+  dHeatCone.position.set(0, 0, 0.58);
+  dHeatCone.renderOrder = 4;
+  dRig.add(dHeatCone);
 
   // Soft warm sunlit golden glow pool on the rug surface right under the warm air blast!
   const warmSpotCanvas = document.createElement('canvas');
@@ -2888,15 +2983,24 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       rinseDropEmitAcc = 0;
     }
     const dryerActive = toolKey === 'dryer' && pressing;
+    dryerSwitchSlide += ((dryerActive ? 1.0 : 0.0) - dryerSwitchSlide) * Math.min(1, dt * 18.0);
+    if (dryerSwitchNode) {
+      // Inside AirDryerRoot (+90X), local -Z is UP along the handle: sliding -Z pushes the sage switch cleanly upward!
+      dryerSwitchNode.position.z = dryerSwitchBaseZ - dryerSwitchSlide * 0.024;
+    }
+    const airKick = dryerActive ? (-0.022 + 0.007 * Math.sin(sqWavePhase * 2.6)) : 0.0;
+    dRig.rotation.x += ((DRYER_RIG_BASE_PITCH + airKick) - dRig.rotation.x) * Math.min(1, dt * 14.0);
     if (dryerActive) {
-      airTex.offset.y += dt * 3.6;
-      dHeatCone.rotation.y += dt * 1.4;
+      airTex.offset.y += dt * 3.8;
+      dHeatCone.rotation.z += dt * 1.4;
       const pulse = 0.92 + 0.08 * Math.sin(sqWavePhase * 1.6);
       dWarmSpot.scale.setScalar(pulse);
     }
-    dHeatMat.opacity += ((dryerActive ? 0.68 : 0.0) - dHeatMat.opacity) * Math.min(1, dt * 14);
-    dWarmSpotMat.opacity += ((dryerActive ? 0.52 : 0.0) - dWarmSpotMat.opacity) * Math.min(1, dt * 12);
-    dCoilMat.emissiveIntensity += ((dryerActive ? 2.4 : 0.15) - dCoilMat.emissiveIntensity) * Math.min(1, dt * 10);
+    dHeatMat.opacity += ((dryerActive ? 0.62 : 0.0) - dHeatMat.opacity) * Math.min(1, dt * 14);
+    dWarmSpotMat.opacity += ((dryerActive ? 0.54 : 0.0) - dWarmSpotMat.opacity) * Math.min(1, dt * 12);
+    dryerShadowMat.opacity += ((dryerActive ? 0.72 : 0.58) - dryerShadowMat.opacity) * Math.min(1, dt * 10);
+    upgradedVacMats.DryerHeaterGlow.emissiveIntensity += ((dryerActive ? 3.2 : 0.16) - upgradedVacMats.DryerHeaterGlow.emissiveIntensity) * Math.min(1, dt * 9.0);
+    upgradedVacMats.DryerStatusLed.emissiveIntensity += ((dryerActive ? 2.4 : 0.32) - upgradedVacMats.DryerStatusLed.emissiveIntensity) * Math.min(1, dt * 14.0);
   }
 
   return {
