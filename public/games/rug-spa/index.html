@@ -1104,44 +1104,161 @@
       vertical-align: middle;
     }
 
-    .stage-author-panel {
-      width: 224px;
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--surface) 90%, transparent);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
+    /* Studio Mode: Pure Rug & Stage Design (zero washing toolbar!) */
+    html[data-app-mode="studio"] .tool-dock-wrap {
+      display: none !important;
     }
 
-    .stage-author-head {
-      width: 100%;
-      padding: 8px 11px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 11.5px;
-      font-weight: 800;
+    html[data-app-mode="studio"] .studio-controls {
+      max-height: calc(100% - 28px);
+    }
+
+    .studio-design-card {
+      width: 248px;
+      border-radius: 15px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
+      flex-direction: column;
+    }
+
+    .studio-tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 6px;
+      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
       border-bottom: 1px solid var(--border);
     }
 
-    .stage-author-panel.collapsed .stage-author-head {
-      border-bottom-color: transparent;
+    .studio-tab-btn {
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .stage-author-panel.collapsed .stage-author-body {
+    .studio-tab-btn:hover {
+      color: var(--text);
+      background: color-mix(in srgb, var(--surface) 75%, transparent);
+    }
+
+    .studio-tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 3px 10px rgba(20, 120, 108, 0.22);
+    }
+
+    .studio-preview-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 11px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: color-mix(in srgb, var(--surface) 60%, transparent);
+    }
+
+    .studio-preview-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text);
+    }
+
+    .studio-tab-pane {
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .studio-tab-pane.hidden {
       display: none;
     }
 
-    .stage-author-body {
-      padding: 9px 11px 10px;
+    .studio-section-block {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
+    }
+
+    .studio-section-block + .studio-section-block {
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .studio-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .studio-seg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .studio-seg-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .studio-seg-grid .mini-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      text-align: center;
+      border-radius: 7px;
+    }
+
+    .studio-card-footer {
+      padding: 8px 11px 10px;
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface-subtle) 65%, transparent);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .studio-orbit-tip {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 9;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+      white-space: nowrap;
+      opacity: 0.85;
     }
 
     .stage-save-dot {
@@ -2201,101 +2318,147 @@
     <div class="studio-controls">
       <div class="control-group" role="group" aria-label="相机视角">
         <button class="mini-btn active" data-cam="front" type="button">📐 立体视角</button>
-        <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视清洗</button>
+        <button class="mini-btn" data-cam="top" type="button">⬇️ 俯视</button>
         <button class="mini-btn studio-only" data-cam="macro" type="button">🔍 材质微距</button>
         <button class="mini-btn studio-only" data-cam="edge" type="button">🪡 锁边特写</button>
         <button id="panModeBtn" class="mini-btn" type="button" title="切换左键拖拽为平移画面（也随时支持 右键 / Shift+左键 平移）">🖐️ 拖移</button>
       </div>
 
-      <div class="control-group studio-only" role="group" aria-label="工坊光照">
-        <button class="mini-btn active" data-light="morning" type="button">☀️ 晨光</button>
-        <button class="mini-btn" data-light="studio" type="button">💡 柔光</button>
-        <button class="mini-btn" data-light="warm" type="button">🌙 暖夜</button>
-      </div>
-
-      <div class="control-group studio-only" role="group" aria-label="地面材质">
-        <button class="mini-btn active" data-floor="terrazzo" type="button">🪨 水磨石</button>
-        <button class="mini-btn" data-floor="oak" type="button">🪵 原木地板</button>
-        <button class="mini-btn" data-floor="slate" type="button">🏛️ 深岩板砖</button>
-      </div>
-
-      <div class="slider-panel studio-only">
-        <div class="slider-row">
-          <div class="slider-label">
-            <span>🧶 立体浮雕厚度</span>
-            <span id="reliefVal" class="tabular">100%</span>
-          </div>
-          <input id="reliefSlider" type="range" min="30" max="180" value="100" />
+      <!-- Developer Studio Only: Separated Material Design vs Dirt Design Tabs -->
+      <section class="studio-design-card studio-only" id="studioDesignCard" aria-label="地毯质感与脏污设计面板">
+        <div class="studio-tab-bar" role="tablist" aria-label="设计模式切换">
+          <button class="studio-tab-btn active" data-studio-tab="material" type="button" role="tab" aria-selected="true" title="洁净地毯状态下，专心调校毛绒长度、纹理质感、光线与地板">🧶 质感设计</button>
+          <button class="studio-tab-btn" data-studio-tab="dirt" type="button" role="tab" aria-selected="false" title="切换到实时脏污预览，调校泥巴/污渍/杂物配方与上架状态">💩 脏污设计</button>
         </div>
-        <div class="slider-row">
-          <div class="slider-label">
-            <span>☀️ 扫过阳光角度</span>
-            <span id="sunVal" class="tabular">38°</span>
-          </div>
-          <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
+
+        <div class="studio-preview-strip">
+          <span id="studioPreviewLabel" class="studio-preview-pill">✨ 洁净原貌预览</span>
+          <span id="stageSaveDot" class="stage-save-dot saved">预设</span>
         </div>
-      </div>
 
-      <!-- Developer Studio Only: Per-Rug Dirt Recipe, Default Camera & Publish Control -->
-      <section class="stage-author-panel studio-only" id="stageAuthorPanel" aria-label="本毯脏污与发布配置">
-        <button id="stageAuthorToggle" class="stage-author-head" type="button">
-          <span>🧪 本毯脏污与发布<span id="stageSaveDot" class="stage-save-dot saved">已同步</span></span>
-          <span id="stageAuthorChevron">▾</span>
-        </button>
-        <div class="stage-author-body">
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>🟤 泥巴厚壳</span>
-              <span id="dirtMudVal" class="tabular">100%</span>
+        <!-- TAB 1: Material, Pile Length & Stage Lighting Design (Clean Rug Preview) -->
+        <div class="studio-tab-pane" id="studioPaneMaterial" role="tabpanel">
+          <div class="studio-section-block">
+            <span class="studio-section-title">💡 工坊光照</span>
+            <div class="studio-seg-grid" role="group" aria-label="工坊光照">
+              <button class="mini-btn active" data-light="morning" type="button" title="温暖晨间斜射阳光">☀️ 晨光</button>
+              <button class="mini-btn" data-light="daylight" type="button" title="介于晨光与柔光之间的自然晴日窗光">🌤️ 晴日</button>
+              <button class="mini-btn" data-light="studio" type="button" title="柔和均匀棚拍散射光">💡 柔光</button>
+              <button class="mini-btn" data-light="warm" type="button" title="温馨低照度暖夜氛围光">🌙 暖夜</button>
             </div>
-            <input id="dirtMudSlider" type="range" min="0" max="150" value="100" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>☕ 咖啡酒渍</span>
-              <span id="dirtStainVal" class="tabular">100%</span>
-            </div>
-            <input id="dirtStainSlider" type="range" min="0" max="150" value="100" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>🛢️ 油垢深污</span>
-              <span id="dirtGrimeVal" class="tabular">100%</span>
-            </div>
-            <input id="dirtGrimeSlider" type="range" min="0" max="150" value="100" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>🌫️ 表层浮灰</span>
-              <span id="dirtDustVal" class="tabular">100%</span>
-            </div>
-            <input id="dirtDustSlider" type="range" min="0" max="150" value="100" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>🍂 3D 固体杂物</span>
-              <span id="dirtDebrisVal" class="tabular">92%</span>
-            </div>
-            <input id="dirtDebrisSlider" type="range" min="0" max="100" value="92" />
           </div>
 
-          <div class="stage-mini-row">
-            <button id="stageRollSeedBtn" class="stage-mini-btn" type="button" title="随机更换一组脏污与杂物位置">🎲 换分布</button>
-            <button id="stageSetCamBtn" class="stage-mini-btn" type="button" title="把当前立体/俯视角度设为玩家进入本毯的默认视角">📐 默认: 立体</button>
+          <div class="studio-section-block">
+            <span class="studio-section-title">🪵 地面材质</span>
+            <div class="studio-seg-grid cols-3" role="group" aria-label="地面材质">
+              <button class="mini-btn active" data-floor="terrazzo" type="button">🪨 水磨石</button>
+              <button class="mini-btn" data-floor="oak" type="button">🪵 原木</button>
+              <button class="mini-btn" data-floor="slate" type="button">🏛️ 深岩</button>
+            </div>
           </div>
 
-          <label class="stage-publish-toggle" title="勾选后该地毯会出现在玩家清洗游戏页的地毯列表中">
-            <span>🚀 上架到玩家页</span>
-            <input id="stagePublishedChk" type="checkbox" checked />
-          </label>
-
-          <div class="stage-mini-row">
-            <button id="stageSaveBtn" class="stage-mini-btn primary" type="button" title="保存当前地毯的地板、光照、浮雕厚度、脏污与上架设置">💾 保存本毯</button>
-            <button id="stageResetBtn" class="stage-mini-btn" type="button" title="恢复为默认预设">↺ 重置</button>
+          <div class="studio-section-block">
+            <span class="studio-section-title">🧶 毛绒与质感参数</span>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>✨ 毛绒长度</span>
+                <span id="pileLengthVal" class="tabular">100%</span>
+              </div>
+              <input id="pileLengthSlider" type="range" min="40" max="220" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>⛰️ 立体浮雕厚度</span>
+                <span id="reliefVal" class="tabular">100%</span>
+              </div>
+              <input id="reliefSlider" type="range" min="30" max="180" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🫧 绒毛颗粒粗细</span>
+                <span id="pileGrainVal" class="tabular">100%</span>
+              </div>
+              <input id="pileGrainSlider" type="range" min="60" max="160" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🌟 绒面光泽</span>
+                <span id="sheenMultVal" class="tabular">100%</span>
+              </div>
+              <input id="sheenMultSlider" type="range" min="30" max="180" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>☀️ 扫过阳光角度</span>
+                <span id="sunVal" class="tabular">38°</span>
+              </div>
+              <input id="sunAngleSlider" type="range" min="0" max="360" value="38" />
+            </div>
           </div>
+        </div>
+
+        <!-- TAB 2: Dirt Layers & Player Publishing (Live Dirty Preview) -->
+        <div class="studio-tab-pane hidden" id="studioPaneDirt" role="tabpanel">
+          <div class="studio-section-block">
+            <span class="studio-section-title">🧪 分层脏污配方</span>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🟤 泥巴厚壳</span>
+                <span id="dirtMudVal" class="tabular">100%</span>
+              </div>
+              <input id="dirtMudSlider" type="range" min="0" max="150" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>☕ 咖啡酒渍</span>
+                <span id="dirtStainVal" class="tabular">100%</span>
+              </div>
+              <input id="dirtStainSlider" type="range" min="0" max="150" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🛢️ 油垢深污</span>
+                <span id="dirtGrimeVal" class="tabular">100%</span>
+              </div>
+              <input id="dirtGrimeSlider" type="range" min="0" max="150" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🌫️ 表层浮灰</span>
+                <span id="dirtDustVal" class="tabular">100%</span>
+              </div>
+              <input id="dirtDustSlider" type="range" min="0" max="150" value="100" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>🍂 3D 固体杂物</span>
+                <span id="dirtDebrisVal" class="tabular">92%</span>
+              </div>
+              <input id="dirtDebrisSlider" type="range" min="0" max="100" value="92" />
+            </div>
+          </div>
+
+          <div class="studio-section-block">
+            <span class="studio-section-title">🚀 分布与上架</span>
+            <div class="stage-mini-row">
+              <button id="stageRollSeedBtn" class="stage-mini-btn" type="button" title="随机更换一组脏污与杂物位置">🎲 换分布</button>
+              <button id="stageSetCamBtn" class="stage-mini-btn" type="button" title="把当前立体/俯视角度设为玩家进入本毯的默认视角">📐 默认: 立体</button>
+            </div>
+            <label class="stage-publish-toggle" title="勾选后该地毯会出现在玩家清洗游戏页的地毯列表中">
+              <span>🚀 上架到玩家页</span>
+              <input id="stagePublishedChk" type="checkbox" checked />
+            </label>
+          </div>
+        </div>
+
+        <div class="studio-card-footer">
+          <button id="stageSaveBtn" class="stage-mini-btn primary" type="button" title="保存当前地毯的毛绒质感、光照、地板、脏污与上架设置">💾 保存本毯</button>
+          <button id="stageResetBtn" class="stage-mini-btn" type="button" title="恢复为默认预设">↺ 重置</button>
         </div>
       </section>
     </div>
+
+    <div class="studio-orbit-tip studio-only" aria-hidden="true">🖱️ 左键拖拽旋转视角 · 滚轮缩放细节 · 右键平移画面</div>
 
     <!-- Step 2 & Step 3: Deep Wash Spa + Interactive Nap Grooming & ASMR Tool Dock -->
     <div class="tool-dock-wrap" id="toolDockWrap">
@@ -2489,7 +2652,7 @@
 
   <script type="module">
     import * as THREE from '../../vendor/three.module.min.js';
-    import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js?v=2';
+    import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js?v=3';
     import { forgeCustomRug } from './custom-rug-forge.js';
     import {
       encodeImageForStorage,
@@ -2694,7 +2857,23 @@
         hemiInt: 0.48,
         fillInt: 0.42,
         envInt: 0.68,
-        exposure: 1.04
+        exposure: 1.04,
+        dappleOpacity: 0.78
+      },
+      daylight: {
+        bg: 0xd2d1ca,
+        keyColor: new THREE.Color(0xfff8eb),
+        ambientColor: new THREE.Color(0xced0d2),
+        keyInt: 1.70,
+        spotInt: 19,
+        spotColor: 0xfff3dc,
+        keyElev: 5.4,
+        keyDist: 5.2,
+        hemiInt: 0.60,
+        fillInt: 0.50,
+        envInt: 0.72,
+        exposure: 1.04,
+        dappleOpacity: 0.44
       },
       studio: {
         bg: 0xd4d8de,
@@ -2708,7 +2887,8 @@
         hemiInt: 0.72,
         fillInt: 0.58,
         envInt: 0.75,
-        exposure: 1.03
+        exposure: 1.03,
+        dappleOpacity: 0.18
       },
       warm: {
         bg: 0x1e1c1a,
@@ -2722,7 +2902,8 @@
         hemiInt: 0.18,
         fillInt: 0.22,
         envInt: 0.35,
-        exposure: 1.02
+        exposure: 1.02,
+        dappleOpacity: 0.24
       }
     };
 
@@ -2740,7 +2921,7 @@
         lumRef: 0.78,
         groutLum: 0.66,
         showDrain: true,
-        fog: { morning: 0xcfcac0, studio: 0xd4d8de, warm: 0x1e1c1a }
+        fog: { morning: 0xcfcac0, daylight: 0xd2d1ca, studio: 0xd4d8de, warm: 0x1e1c1a }
       },
       oak: {
         name: '北欧白橡木',
@@ -2754,7 +2935,7 @@
         lumRef: 0.68,
         groutLum: 0.50,
         showDrain: false,
-        fog: { morning: 0xcbbba4, studio: 0xcfc8be, warm: 0x221b15 }
+        fog: { morning: 0xcbbba4, daylight: 0xcdc2b2, studio: 0xcfc8be, warm: 0x221b15 }
       },
       slate: {
         name: '深岩板砖',
@@ -2768,7 +2949,7 @@
         lumRef: 0.34,
         groutLum: 0.24,
         showDrain: true,
-        fog: { morning: 0x464849, studio: 0x52565a, warm: 0x161719 }
+        fog: { morning: 0x464849, daylight: 0x4c4f52, studio: 0x52565a, warm: 0x161719 }
       }
     };
 
@@ -2777,6 +2958,9 @@
     let currentLightPreset = 'morning';
     let sunAngleDeg = 38;
     let reliefMult = 1.0;
+    let pileLengthMult = 1.0;
+    let pileGrainMult = 1.0;
+    let sheenMultVal = 1.0;
 
     const supportsHalfFloatRT = Boolean(
       renderer.capabilities.isWebGL2 || renderer.extensions.get('OES_texture_half_float')
@@ -2797,6 +2981,9 @@
       uAmbientColor: { value: new THREE.Color(0xc5c4be) },
       uAmbientIntensity: { value: 0.52 },
       uReliefMult: { value: 1.0 },
+      uPileLength: { value: 1.0 },
+      uPileGrain: { value: 1.0 },
+      uSheenMult: { value: 1.0 },
       uBrushPos: { value: new THREE.Vector2(99, 99) },
       uBrushRadius: { value: 0.34 },
       uBrushPress: { value: 0.0 },
@@ -3062,6 +3249,7 @@
       uniform float uIsShaped;
       uniform float uThickness;
       uniform float uReliefMult;
+      uniform float uPileLength;
       uniform float uAspect;
       uniform float uMatType;
       uniform float uCornerRadius;
@@ -3124,7 +3312,8 @@
         float hD = sampleRugHeight(uv - vec2(0.0, eps.y), tmp);
         float hU = sampleRugHeight(uv + vec2(0.0, eps.y), tmp);
 
-        float disp = uThickness * uReliefMult;
+        float pileLiftMult = 0.86 + 0.14 * uPileLength;
+        float disp = uThickness * uReliefMult * pileLiftMult;
         float dHx = (hR - hL) * disp * 24.0;
         float dHz = (hU - hD) * disp * 24.0;
         vGeomNormal = normalize(vec3(-dHx, 1.0, dHz));
@@ -3136,8 +3325,17 @@
         float mudBump = washV.r * 0.019 * washEdge;
         float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.78) * (1.0 - washV.g * 0.40) * min(0.036, disp * 0.48) * washEdge;
 
+        // Adjustable plush pile length loft + organic high-pile tuft silhouette wave
+        float plushMask = smoothstep(0.08, 0.62, edgeT);
+        float plushLoft = (uPileLength - 1.0) * 0.022 * plushMask;
+        float shagAmt = max(0.0, uPileLength - 1.0);
+        float shagWave = shagAmt > 0.001
+          ? (sin(uv.x * 58.0 + sin(uv.y * 41.0) * 1.6) * 0.5 + cos(uv.y * 64.0 - sin(uv.x * 37.0) * 1.4) * 0.5)
+            * 0.0075 * shagAmt * plushMask
+          : 0.0;
+
         vec3 pos = position;
-        pos.y += h * disp + mudBump - wetWeight;
+        pos.y += h * disp + plushLoft + shagWave + mudBump - wetWeight;
 
         vec4 worldPos = modelMatrix * vec4(pos, 1.0);
 
@@ -3186,6 +3384,9 @@
       uniform float uSheen;
       uniform vec3 uSheenColor;
       uniform float uReliefMult;
+      uniform float uPileLength;
+      uniform float uPileGrain;
+      uniform float uSheenMult;
       uniform float uTextileAmt;
       uniform float uInspectMode;
       uniform float uTime;
@@ -3264,13 +3465,13 @@
       }
 
       // 16-Step Offset-Limited Steep Parallax Occlusion Mapping (zero grazing smear or slice banding!)
-      vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost) {
+      vec2 parallaxDetailUv(vec2 baseDetailUv, vec3 viewDirWorld, float pomDepth, float closeBoost, vec2 detailRep) {
         if (pomDepth <= 0.0004) return baseDetailUv;
 
         vec3 Vts = normalize(vec3(viewDirWorld.x, -viewDirWorld.z, max(viewDirWorld.y, 0.12)));
         float numSteps = mix(8.0, 16.0, closeBoost);
         float layerDepth = 1.0 / numSteps;
-        vec2 deltaUv = (Vts.xy / (Vts.z + 0.48)) * pomDepth * uDetailRepeat * 0.28 / numSteps;
+        vec2 deltaUv = (Vts.xy / (Vts.z + 0.48)) * pomDepth * detailRep * 0.28 / numSteps;
 
         vec2 currUv = baseDetailUv;
         float currLayer = 0.0;
@@ -3297,10 +3498,10 @@
       }
 
       // 4-Step Directional Micro Self-Shadowing: each tiny wool tuft casts a soft sunlit shadow onto its neighbor!
-      float pomMicroShadow(vec2 detailUv, float startH, vec3 lightDirWorld, float pomDepth) {
+      float pomMicroShadow(vec2 detailUv, float startH, vec3 lightDirWorld, float pomDepth, vec2 detailRep) {
         if (pomDepth <= 0.001 || lightDirWorld.y <= 0.08) return 1.0;
         vec3 Lts = normalize(vec3(lightDirWorld.x, -lightDirWorld.z, max(lightDirWorld.y, 0.25)));
-        vec2 stepUv = (Lts.xy / (Lts.z + 0.45)) * pomDepth * uDetailRepeat * 0.22 / 4.0;
+        vec2 stepUv = (Lts.xy / (Lts.z + 0.45)) * pomDepth * detailRep * 0.22 / 4.0;
         float maxOcc = 0.0;
         for (int i = 1; i <= 4; i++) {
           float fi = float(i) * 0.25;
@@ -3337,9 +3538,19 @@
         float grooveGain = uMatType < 0.5 ? 1.95 : (uMatType < 1.5 ? 0.78 : 1.45);
         vec2 grooveSlope = vec2(gR - gL, gU - gD) * grooveGain * napEdgeSafe;
 
+        // Adjustable grain coarseness & pile length response (exact 1.0 identity at defaults!)
+        vec2 effDetailRepeat = uDetailRepeat / max(uPileGrain, 0.35);
+        float pileLenClamped = clamp(uPileLength, 0.35, 2.40);
+        float pilePomMult = pow(pileLenClamped, 1.38);
+        float pileNorm = pileLenClamped >= 1.0
+          ? (1.0 + (pileLenClamped - 1.0) * 0.42)
+          : (0.62 + (pileLenClamped - 0.4) * (0.38 / 0.6));
+        float pileFuzzBoost = 0.55 + 0.45 * pileNorm;
+        float effSheen = uSheen * uSheenMult;
+
         // Combed fibers lean subtly in the brushed direction (zero discontinuity!)
         vec2 napUvShift = vec2(napTilt.x, -napTilt.y) * 0.045;
-        vec2 rawDetailUv = vUv * uDetailRepeat + napUvShift;
+        vec2 rawDetailUv = vUv * effDetailRepeat + napUvShift;
 
         vec3 camVec = cameraPosition - vWorldPos;
         float camDist = length(camVec);
@@ -3353,8 +3564,8 @@
         // 1. Dual-Octave Distance-Adaptive Textile Detail (prevents mipmap washout at full-rug overview!)
         //    - Micro octave (1.0x): crisp individual wool strands up close
         //    - Meso octave (0.40x): 2.5x plumper wool tuft clusters / velvet clouds / woven ribs visible from afar!
-        float effPom = uPomScale * uReliefMult * (1.0 + uTextileAmt * 0.65);
-        vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost);
+        float effPom = uPomScale * uReliefMult * pilePomMult * (1.0 + uTextileAmt * 0.65);
+        vec2 detailUv = parallaxDetailUv(rawDetailUv, V, effPom, closeBoost, effDetailRepeat);
         vec3 microDetailN = texture2D(uDetailNormal, detailUv).rgb * 2.0 - 1.0;
         float microDetailH = texture2D(uDetailHeight, detailUv).r;
 
@@ -3370,11 +3581,12 @@
         vec3 detailMapN = normalize(mix(microDetailN, mesoN, mesoBlend));
         float detailH = clamp(mix(microDetailH, mesoH, mesoBlend) + rakeGroove * 0.12, 0.0, 1.0);
 
-        vec2 microShift = (detailUv - rawDetailUv) / uDetailRepeat;
+        vec2 microShift = (detailUv - rawDetailUv) / effDetailRepeat;
 
-        // For flat 2D art uploads (uTextileAmt > 0): break razor-sharp digital ink edges into real fuzzy wool loops / woven knots!
+        // For flat 2D art uploads (uTextileAmt > 0) or long shaggy pile: break crisp edges into real fuzzy wool loops!
         float warpAmp = uMatType < 0.5 ? 0.0026 : (uMatType < 1.5 ? 0.0008 : 0.0015);
-        vec2 yarnWarp = vec2(detailMapN.x, -detailMapN.y) * warpAmp * txNorm * edgeSafe;
+        float extraPileWarp = max(0.0, pileLenClamped - 1.0) * 0.48;
+        vec2 yarnWarp = vec2(detailMapN.x, -detailMapN.y) * warpAmp * (txNorm + extraPileWarp) * edgeSafe;
         vec2 albedoUv = clamp(vUv + microShift * 0.65 * edgeSafe + yarnWarp, 0.004, 0.996);
         vec3 baseColor = texture2D(uAlbedo, albedoUv).rgb;
 
@@ -3423,7 +3635,7 @@
         float nBoost = 0.74 + 0.30 * uReliefMult;
         float distDetailGain = mix(mix(0.66, 1.18, closeBoost), mix(1.02, 1.24, closeBoost), txPresence);
         float wetMatting = mix(1.10, 0.46, smoothstep(0.06, 0.82, wetAmt));
-        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62) * wetMatting;
+        float detailWeight = uDetailNormalStr * distDetailGain * (1.0 + txNorm * 0.62) * wetMatting * pileNorm;
 
         // When fibers are pushed in +napTilt, their exposed shiny shaft normal leans opposite (-napTilt)
         float fiberTiltAmt = uMatType < 0.5 ? 0.24 : (uMatType < 1.5 ? 0.20 : 0.20);
@@ -3435,7 +3647,7 @@
           vGeomNormal.z + (-macroMapN.y * uMacroNormalStr * 0.54 * edgeSafe - detailMapN.y * detailWeight * 0.68) * nBoost + napNormalTilt.y + grooveSlope.y
         ));
 
-        float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe);
+        float microShadow = pomMicroShadow(detailUv, microDetailH, L, effPom * mix(0.60, 1.15, closeBoost) * edgeSafe, effDetailRepeat);
 
         // Physically-grounded View- & Side-Sunlit Anisotropic Nap Response (clear contrast for BOTH up/down AND left/right!):
         //   +1 (顺毛 / With-Nap): shafts catching window sun & view -> bright silky sheen!
@@ -3450,7 +3662,7 @@
 
         // Multi-bounce Warm Wool Scattering + Deep Carved V-Groove Crevice AO + Inner Binding Seam Crease
         float distAoGain = mix(mix(0.75, 1.15, closeBoost), mix(1.02, 1.18, closeBoost), txPresence);
-        float aoAmt = clamp(uDetailAoStr * distAoGain * (1.0 + txNorm * 0.78), 0.0, 0.52);
+        float aoAmt = clamp(uDetailAoStr * distAoGain * (1.0 + txNorm * 0.78) * (0.68 + 0.32 * pileNorm), 0.0, 0.58);
         float detailAo = mix(1.0 - aoAmt, 1.0 + aoAmt * 0.32, detailH);
         float innerSeamAo = mix(0.76, 1.01, smoothstep(0.0, 0.55, vEdgeT));
         float carveFloor = mix(0.78, 0.48, clamp(txNorm * 0.68, 0.0, 1.0));
@@ -3467,7 +3679,7 @@
           // === PIPELINE 0: SCULPTED TUFTED WOOL (Cat / Bear / Retro) ===
           float wrapDiff = clamp((dot(N, L) + 0.38) / 1.38, 0.0, 1.0);
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
-          float fuzz = pow(1.0 - ndotv, 2.4) * uSheen * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
+          float fuzz = pow(1.0 - ndotv, 2.4) * effSheen * pileFuzzBoost * (0.45 + 0.55 * wrapDiff) * (0.55 + 0.45 * detailH) * topSurfaceMask;
 
           float tuftCloud = 0.78 + 0.42 * detailH;
           float woolNapVal = 1.0 + aniso * 0.19 * tuftCloud + rakeGroove * 0.085;
@@ -3480,7 +3692,7 @@
           // Soft luminous combed wool sheen modulated by wool tuft height
           float woolNapSheen = smoothstep(-0.10, 0.90, aniso) * (0.35 + 0.65 * wrapDiff) * tuftCloud * topSurfaceMask;
           col += uSheenColor * fuzz * 0.16 * (0.45 + 0.55 * length(baseColor)) * macroAo;
-          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.10 * macroAo;
+          col += mix(baseColor * 1.25, uSheenColor, 0.58) * woolNapSheen * 0.10 * uSheenMult * macroAo;
 
         } else if (uMatType < 1.5) {
           // === PIPELINE 1: SILK VELVET + METALLIC GOLD THREADS (Art Deco) ===
@@ -3495,7 +3707,7 @@
           float velvetCloud = 0.84 + 0.32 * detailH;
           float napShift = clamp(aniso * 0.5 + 0.5, 0.0, 1.0);
           float velvetFresnel = pow(1.0 - ndotv, 1.90) * topSurfaceMask;
-          float velvetLuster = velvetFresnel * (0.38 + 0.82 * napShift) * uSheen * velvetCloud;
+          float velvetLuster = velvetFresnel * (0.38 + 0.82 * napShift) * effSheen * pileFuzzBoost * velvetCloud;
           float velvetDiff = clamp((dot(N, L) + 0.34) / 1.34, 0.0, 1.0);
 
           // Crisp luxury liquid-silk contrast: deep midnight velvet against-nap vs gleaming sapphire-silk with-nap!
@@ -3504,7 +3716,7 @@
           float silkGlint = smoothstep(-0.18, 0.88, aniso) * (0.45 + 0.55 * ndotl) * velvetCloud * topSurfaceMask;
 
           vec3 velvetCol = deepVelvet * velvetNapVal * (uAmbientColor * uAmbientIntensity * 0.96 + uLightColor * uLightIntensity * velvetDiff * 0.95) * macroAo;
-          velvetCol += silkTint * (velvetLuster * 0.34 * (0.45 + 0.55 * ndotl) + silkGlint * 0.25 * macroAo);
+          velvetCol += silkTint * (velvetLuster * 0.34 * (0.45 + 0.55 * ndotl) + silkGlint * 0.25 * uSheenMult * macroAo);
 
           // Metallic gold filaments stay crisp and unbent over the liquid velvet pile!
           float goldSpec = pow(ndoth, 42.0) * (0.5 + 0.9 * detailH);
@@ -3520,7 +3732,7 @@
           float wrapDiff = clamp((dot(N, L) + 0.32) / 1.32, 0.0, 1.0);
           float ndotv = clamp(dot(N, V), 0.0, 1.0);
           float ndoth = clamp(dot(N, H), 0.0, 1.0);
-          float woolSheen = pow(1.0 - ndotv, 2.8) * uSheen + pow(ndoth, 14.0) * 0.08 * detailH;
+          float woolSheen = pow(1.0 - ndotv, 2.8) * effSheen * pileFuzzBoost + pow(ndoth, 14.0) * 0.08 * uSheenMult * detailH;
 
           float knotCloud = 0.80 + 0.38 * detailH;
           float persianNapVal = 1.0 + aniso * 0.17 * knotCloud + rakeGroove * 0.068;
@@ -3532,7 +3744,7 @@
 
           float silkAbrash = smoothstep(-0.08, 0.88, aniso) * (0.35 + 0.65 * wrapDiff) * knotCloud * topSurfaceMask;
           col += uSheenColor * woolSheen * 0.16 * macroAo;
-          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * macroAo;
+          col += mix(baseColor * 1.2, uSheenColor, 0.52) * silkAbrash * 0.09 * uSheenMult * macroAo;
         }
 
         // =========================================================
@@ -3553,7 +3765,7 @@
           vec3 warmDryLift = mix(vec3(1.02, 1.01, 0.99), vec3(1.10, 1.07, 1.01), tuftCrown);
           col *= mix(vec3(1.0), warmDryLift, cleanDryMask * 0.88);
           // Soft matte peach-fuzz dry microfiber halo catching studio light
-          float dryFuzzHalo = pow(1.0 - ndotvDry, 2.0) * (0.45 + 0.55 * detailH) * topSurfaceMask;
+          float dryFuzzHalo = pow(1.0 - ndotvDry, 2.0) * (0.45 + 0.55 * detailH) * topSurfaceMask * pileFuzzBoost;
           vec3 fuzzCol = mix(baseColor * 1.18 + vec3(0.10, 0.09, 0.07), uSheenColor, 0.52);
           col += fuzzCol * dryFuzzHalo * cleanDryMask * (uMatType < 0.5 ? 0.17 : 0.12) * macroAo;
         }
@@ -3745,6 +3957,7 @@
       uniform sampler2D uOverlockHeight;
       uniform float uThickness;
       uniform float uReliefMult;
+      uniform float uPileLength;
       uniform float uStitchBump;
 
       varying vec2 vUv;
@@ -3759,9 +3972,10 @@
         vRugUv = aRugUv;
         vProfileY = aProfileY;
 
-        // Track relief slider smoothly in height while updating analytical profile normals via inverse-transpose!
-        vec3 basePos = vec3(position.x, 0.0012 + aProfileY * uThickness * uReliefMult, position.z);
-        vec3 geomN = normalize(vec3(normal.x * uReliefMult, normal.y, normal.z * uReliefMult));
+        // Track relief & pile length sliders smoothly in height while updating analytical profile normals via inverse-transpose!
+        float effThick = uReliefMult * (0.86 + 0.14 * uPileLength);
+        vec3 basePos = vec3(position.x, 0.0012 + aProfileY * uThickness * effThick, position.z);
+        vec3 geomN = normalize(vec3(normal.x * effThick, normal.y, normal.z * effThick));
 
         // Real 3D yarn-coil silhouette micro-displacement on the visible outer belly & top shoulder
         float oh = texture2D(uOverlockHeight, uv).r;
@@ -3785,6 +3999,7 @@
 
       uniform float uMatType;
       uniform float uSheen;
+      uniform float uSheenMult;
       uniform vec3 uSheenColor;
 
       uniform vec3 uLightDir;
@@ -3841,13 +4056,14 @@
         float ndotv = clamp(dot(N, V), 0.0, 1.0);
         float ndoth = clamp(dot(N, H), 0.0, 1.0);
         float upperShoulderMask = smoothstep(0.32, 0.78, vUv.y);
+        float effSheen = uSheen * uSheenMult;
 
         vec3 col = vec3(0.0);
 
         if (uMatType < 0.5) {
           // Chunky hand-whipstitched merino wool collar (Cat / Bear / Retro)
           float wrapDiff = clamp((dot(N, L) + 0.30) / 1.30, 0.0, 1.0) * horizonShadow;
-          float woolFuzz = pow(1.0 - ndotv, 2.5) * uSheen * (0.42 + 0.58 * stitchH) * upperShoulderMask * (0.35 + 0.65 * horizonShadow);
+          float woolFuzz = pow(1.0 - ndotv, 2.5) * effSheen * (0.42 + 0.58 * stitchH) * upperShoulderMask * (0.35 + 0.65 * horizonShadow);
           vec3 direct = uLightColor * uLightIntensity * wrapDiff;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           // Subtle warm stone floor bounce light on the lower undercut curve
@@ -3858,7 +4074,7 @@
           // Sleek tailored silk-serged cord piping (Art Deco Velvet)
           float diff = clamp((dot(N, L) + 0.24) / 1.24, 0.0, 1.0) * horizonShadow;
           float silkSpec = pow(ndoth, 28.0) * (0.45 + 0.55 * stitchH) * horizonShadow * upperShoulderMask;
-          float silkFresnel = pow(1.0 - ndotv, 2.0) * upperShoulderMask * uSheen;
+          float silkFresnel = pow(1.0 - ndotv, 2.0) * upperShoulderMask * effSheen;
           vec3 direct = uLightColor * uLightIntensity * diff;
           vec3 ambient = uAmbientColor * uAmbientIntensity * 0.92;
           col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc));
@@ -3868,7 +4084,7 @@
           // Slim traditional hand-overcast Persian wool selvedge
           float wrapDiff = clamp((dot(N, L) + 0.26) / 1.26, 0.0, 1.0) * horizonShadow;
           float woolSpec = pow(ndoth, 16.0) * 0.09 * stitchH * horizonShadow * upperShoulderMask;
-          float woolRim = pow(1.0 - ndotv, 2.7) * uSheen * upperShoulderMask * 0.14;
+          float woolRim = pow(1.0 - ndotv, 2.7) * effSheen * upperShoulderMask * 0.14;
           vec3 direct = uLightColor * uLightIntensity * wrapDiff;
           vec3 ambient = uAmbientColor * uAmbientIntensity;
           col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc));
@@ -4448,7 +4664,7 @@
         dust: st.dust ?? 1.0
       });
       if (activeDebrisField) {
-        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
+        activeDebrisField.syncPileHeight(getEffectivePileTopY(activeRugThickness, 0.92));
         activeDebrisField.populate(seed + 3.1, st.debrisDensity ?? 0.92);
       }
       recomputeActiveWashStats();
@@ -4722,6 +4938,26 @@
       }
     }
 
+    let studioDesignTab = 'material'; // 'material' (clean rug + texture/light) | 'dirt' (live dirty preview + publish)
+
+    function getEffectivePileTopY(thickness = activeRugThickness, ratio = 0.92) {
+      const liftMult = 0.86 + 0.14 * pileLengthMult;
+      const extraPlush = (pileLengthMult - 1.0) * 0.020;
+      return Math.max(0.004, 0.002 + thickness * reliefMult * liftMult * ratio + extraPlush);
+    }
+
+    function syncActiveLayerHeights() {
+      if (activeDebrisField) {
+        activeDebrisField.syncPileHeight(getEffectivePileTopY(activeRugThickness, 0.92));
+      }
+      if (activeWaterSheet) {
+        activeWaterSheet.setPileBaseY(getEffectivePileTopY(activeRugThickness, 0.87));
+      }
+      if (activeFoamBlanket) {
+        activeFoamBlanket.syncPileHeight(getEffectivePileTopY(activeRugThickness, 0.88));
+      }
+    }
+
     function applyReliefValue(val) {
       reliefMult = Math.max(0.3, Math.min(1.8, Number(val) || 1.0));
       sharedUniforms.uReliefMult.value = reliefMult;
@@ -4730,15 +4966,38 @@
       const lb = document.getElementById('reliefVal');
       if (sl) sl.value = String(pct);
       if (lb) lb.textContent = `${pct}%`;
-      if (activeDebrisField) {
-        activeDebrisField.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.92);
-      }
-      if (activeWaterSheet) {
-        activeWaterSheet.setPileBaseY(0.002 + activeRugThickness * reliefMult * 0.87);
-      }
-      if (activeFoamBlanket) {
-        activeFoamBlanket.syncPileHeight(0.002 + activeRugThickness * reliefMult * 0.88);
-      }
+      syncActiveLayerHeights();
+    }
+
+    function applyPileLengthValue(val) {
+      pileLengthMult = Math.max(0.4, Math.min(2.2, Number(val) || 1.0));
+      sharedUniforms.uPileLength.value = pileLengthMult;
+      const pct = Math.round(pileLengthMult * 100);
+      const sl = document.getElementById('pileLengthSlider');
+      const lb = document.getElementById('pileLengthVal');
+      if (sl) sl.value = String(pct);
+      if (lb) lb.textContent = `${pct}%`;
+      syncActiveLayerHeights();
+    }
+
+    function applyPileGrainValue(val) {
+      pileGrainMult = Math.max(0.6, Math.min(1.6, Number(val) || 1.0));
+      sharedUniforms.uPileGrain.value = pileGrainMult;
+      const pct = Math.round(pileGrainMult * 100);
+      const sl = document.getElementById('pileGrainSlider');
+      const lb = document.getElementById('pileGrainVal');
+      if (sl) sl.value = String(pct);
+      if (lb) lb.textContent = `${pct}%`;
+    }
+
+    function applySheenMultValue(val) {
+      sheenMultVal = Math.max(0.3, Math.min(1.8, Number(val) || 1.0));
+      sharedUniforms.uSheenMult.value = sheenMultVal;
+      const pct = Math.round(sheenMultVal * 100);
+      const sl = document.getElementById('sheenMultSlider');
+      const lb = document.getElementById('sheenMultVal');
+      if (sl) sl.value = String(pct);
+      if (lb) lb.textContent = `${pct}%`;
     }
 
     function applyStageEnvironment(stageCfg) {
@@ -4746,6 +5005,9 @@
       currentLightPreset = LIGHT_PRESETS[st.light] ? st.light : 'morning';
       sunAngleDeg = Number.isFinite(Number(st.sunAngle)) ? Number(st.sunAngle) : 38;
       applyReliefValue(st.relief ?? 1.0);
+      applyPileLengthValue(st.pileLength ?? 1.0);
+      applyPileGrainValue(st.pileGrain ?? 1.0);
+      applySheenMultValue(st.sheenMult ?? 1.0);
 
       document.querySelectorAll('[data-light]').forEach(b => {
         b.classList.toggle('active', b.dataset.light === currentLightPreset);
@@ -4859,9 +5121,11 @@
           uOverlockNormal: { value: overlockCache.normal },
           uThickness: { value: rug.thickness },
           uReliefMult: sharedUniforms.uReliefMult,
+          uPileLength: sharedUniforms.uPileLength,
           uStitchBump: { value: rug.stitchBump },
           uMatType: { value: rug.matType },
           uSheen: { value: rug.sheen },
+          uSheenMult: sharedUniforms.uSheenMult,
           uSheenColor: { value: rug.sheenColor },
           uLightDir: sharedUniforms.uLightDir,
           uLightColor: sharedUniforms.uLightColor,
@@ -4930,15 +5194,24 @@
       activeNapSurface = napSurface;
       activeAlphaSampler = rug.isShaped ? getAlphaSampler(assets.alpha) : null;
       const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
-      const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, Boolean(inForge), stage);
+      const startClean = Boolean(inForge) || (IS_STUDIO_MODE && studioDesignTab === 'material');
+      const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, startClean, stage);
       activeWashSurface = washSurface;
 
       // Mount this rug's 3D physical solid debris field cleanly inside sibling debrisRoot!
       while (debrisRoot.children.length > 0) debrisRoot.remove(debrisRoot.children[0]);
-      activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, Boolean(inForge), stage);
+      activeDebrisField = getOrCreateDebrisField(rug, topW, topD, activeAlphaSampler, startClean, stage);
       activeDebrisField.setInspectMode(uvInspectEnabled);
       debrisRoot.add(activeDebrisField.group);
       washTools3D.resetVacuumBin();
+      if (IS_STUDIO_MODE) {
+        if (startClean || rug.isDraft) {
+          activeWashSurface.resetClean();
+          activeDebrisField.clearAll();
+        } else {
+          applyStageDirtToRug(workingStage);
+        }
+      }
       recomputeActiveWashStats();
       syncWashProgressUI(false);
 
@@ -4971,6 +5244,9 @@
           uBevelWidth: { value: rug.bevelWidth },
           uEdgeFuzz: { value: rug.edgeFuzz },
           uReliefMult: sharedUniforms.uReliefMult,
+          uPileLength: sharedUniforms.uPileLength,
+          uPileGrain: sharedUniforms.uPileGrain,
+          uSheenMult: sharedUniforms.uSheenMult,
           uBrushPos: sharedUniforms.uBrushPos,
           uBrushRadius: sharedUniforms.uBrushRadius,
           uBrushPress: sharedUniforms.uBrushPress,
@@ -5008,7 +5284,7 @@
         isShaped: Boolean(rug.isShaped),
         aspect: topW / topD,
         cornerRadius: rug.cornerRadius,
-        pileBaseY: 0.002 + rug.thickness * reliefMult * 0.87,
+        pileBaseY: getEffectivePileTopY(rug.thickness, 0.87),
         sharedUniforms
       });
       rugRoot.add(activeWaterSheet.mesh);
@@ -5022,7 +5298,7 @@
         isShaped: Boolean(rug.isShaped),
         aspect: topW / topD,
         cornerRadius: rug.cornerRadius,
-        pileBaseY: 0.002 + rug.thickness * reliefMult * 0.88,
+        pileBaseY: getEffectivePileTopY(rug.thickness, 0.88),
         sharedUniforms
       });
       rugRoot.add(activeFoamBlanket.mesh);
@@ -5270,7 +5546,7 @@
     let studioMode = 'wash'; // 'wash' | 'groom'
     let lastWashTool = 'vacuum';
     let lastGroomTool = 'brush';
-    activeTool = 'vacuum';
+    activeTool = IS_STUDIO_MODE ? 'view' : 'vacuum';
 
     function isWashTool(k) { return Boolean(WASH_TOOLS[k]); }
     function isGroomTool(k) { return Boolean(BRUSH_TOOLS[k]); }
@@ -5357,7 +5633,7 @@
       ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndcPointer, camera);
 
-      const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.92;
+      const pileTopY = getEffectivePileTopY(activeRugThickness, 0.92);
       rugHorizonPlane.constant = -pileTopY;
       if (!raycaster.ray.intersectPlane(rugHorizonPlane, planeHitPt)) return null;
 
@@ -6191,6 +6467,7 @@
         await applyLiveForge(snap, { animatePop: false, markDraft: false });
         forgeState.targetIndex = null;
       }
+      if (IS_STUDIO_MODE) syncStudioPreviewState();
     }
 
     async function saveForgeDrawer() {
@@ -6494,6 +6771,7 @@
     }
 
     window.addEventListener('keydown', e => {
+      if (IS_STUDIO_MODE) return;
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -6638,11 +6916,11 @@
     playSoundBtn?.addEventListener('click', toggleAsmrAudio);
 
     // =========================================================
-    // 9C. DEVELOPER STUDIO STAGE & DIRT AUTHORING CONTROLLER
+    // 9C. DEVELOPER STUDIO STAGE, MATERIAL & DIRT AUTHORING CONTROLLER
     // =========================================================
-    const stageAuthorPanel = document.getElementById('stageAuthorPanel');
-    const stageAuthorToggle = document.getElementById('stageAuthorToggle');
-    const stageAuthorChevron = document.getElementById('stageAuthorChevron');
+    const studioPaneMaterial = document.getElementById('studioPaneMaterial');
+    const studioPaneDirt = document.getElementById('studioPaneDirt');
+    const studioPreviewLabel = document.getElementById('studioPreviewLabel');
     const stageSaveDot = document.getElementById('stageSaveDot');
     const dirtMudSlider = document.getElementById('dirtMudSlider');
     const dirtStainSlider = document.getElementById('dirtStainSlider');
@@ -6651,6 +6929,36 @@
     const dirtDebrisSlider = document.getElementById('dirtDebrisSlider');
     const stageSetCamBtn = document.getElementById('stageSetCamBtn');
     const stagePublishedChk = document.getElementById('stagePublishedChk');
+
+    function syncStudioPreviewState() {
+      if (!IS_STUDIO_MODE || !activeWashSurface) return;
+      const rug = RUGS[activeRugIndex];
+      const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
+      if (studioDesignTab === 'material' || inForge || rug?.isDraft) {
+        activeWashSurface.resetClean();
+        if (activeDebrisField) activeDebrisField.clearAll();
+        recomputeActiveWashStats();
+        syncWashProgressUI(false);
+      } else {
+        applyStageDirtToRug(workingStage);
+      }
+    }
+
+    function setStudioDesignTab(nextTab) {
+      if (!IS_STUDIO_MODE) return;
+      studioDesignTab = nextTab === 'dirt' ? 'dirt' : 'material';
+      document.querySelectorAll('[data-studio-tab]').forEach(btn => {
+        const isActive = btn.dataset.studioTab === studioDesignTab;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      if (studioPaneMaterial) studioPaneMaterial.classList.toggle('hidden', studioDesignTab !== 'material');
+      if (studioPaneDirt) studioPaneDirt.classList.toggle('hidden', studioDesignTab !== 'dirt');
+      if (studioPreviewLabel) {
+        studioPreviewLabel.textContent = studioDesignTab === 'material' ? '✨ 洁净原貌预览' : '🧪 实时脏污预览';
+      }
+      syncStudioPreviewState();
+    }
 
     function syncStageAuthorUI() {
       if (!IS_STUDIO_MODE) return;
@@ -6705,7 +7013,10 @@
         floor: workingStage.floor,
         light: workingStage.light,
         sunAngle: Math.round(workingStage.sunAngle),
-        relief: Number(workingStage.relief.toFixed(2)),
+        relief: Number((workingStage.relief ?? 1.0).toFixed(2)),
+        pileLength: Number((workingStage.pileLength ?? 1.0).toFixed(2)),
+        pileGrain: Number((workingStage.pileGrain ?? 1.0).toFixed(2)),
+        sheenMult: Number((workingStage.sheenMult ?? 1.0).toFixed(2)),
         defaultCam: workingStage.defaultCam === 'top' ? 'top' : 'front',
         dirtSeed: Number(workingStage.dirtSeed.toFixed(2)),
         dirtIntensity: Number((workingStage.dirtIntensity ?? 0.94).toFixed(2)),
@@ -6721,23 +7032,22 @@
       syncStageAuthorUI();
       buildRugDock();
       if (!silent) {
-        showStageToast(`💾 已保存「${rug.short}」的场景与脏污配置`);
+        showStageToast(`💾 已保存「${rug.short}」的质感与脏污配置`);
       }
     }
 
     if (IS_STUDIO_MODE) {
-      if (stageAuthorToggle && stageAuthorPanel) {
-        stageAuthorToggle.addEventListener('click', () => {
-          const collapsed = stageAuthorPanel.classList.toggle('collapsed');
-          if (stageAuthorChevron) stageAuthorChevron.textContent = collapsed ? '▸' : '▾';
-        });
-      }
+      document.querySelectorAll('[data-studio-tab]').forEach(btn => {
+        btn.addEventListener('click', () => setStudioDesignTab(btn.dataset.studioTab));
+      });
 
       let dirtLiveTimer = null;
       const scheduleDirtApply = () => {
         clearTimeout(dirtLiveTimer);
         dirtLiveTimer = setTimeout(() => {
-          applyStageDirtToRug(workingStage);
+          if (studioDesignTab === 'dirt') {
+            applyStageDirtToRug(workingStage);
+          }
         }, 45);
       };
 
@@ -6761,7 +7071,7 @@
       document.getElementById('stageRollSeedBtn')?.addEventListener('click', () => {
         workingStage.dirtSeed = Number((Math.random() * 500 + 1).toFixed(2));
         markStageDirty();
-        applyStageDirtToRug(workingStage);
+        if (studioDesignTab === 'dirt') applyStageDirtToRug(workingStage);
       });
 
       stageSetCamBtn?.addEventListener('click', () => {
@@ -6789,7 +7099,7 @@
         workingStage = { ...getDefaultStageForRug(rug) };
         stageDirty = false;
         applyStageEnvironment(workingStage);
-        applyStageDirtToRug(workingStage);
+        syncStudioPreviewState();
         syncStageAuthorUI();
         buildRugDock();
         showStageToast(`↺ 已恢复「${rug.short}」为默认预设`);
@@ -6858,6 +7168,30 @@
       const pct = Number(e.target.value);
       workingStage.relief = pct / 100;
       applyReliefValue(workingStage.relief);
+      markStageDirty();
+    });
+
+    document.getElementById('pileLengthSlider')?.addEventListener('input', e => {
+      if (!IS_STUDIO_MODE) return;
+      const pct = Number(e.target.value);
+      workingStage.pileLength = pct / 100;
+      applyPileLengthValue(workingStage.pileLength);
+      markStageDirty();
+    });
+
+    document.getElementById('pileGrainSlider')?.addEventListener('input', e => {
+      if (!IS_STUDIO_MODE) return;
+      const pct = Number(e.target.value);
+      workingStage.pileGrain = pct / 100;
+      applyPileGrainValue(workingStage.pileGrain);
+      markStageDirty();
+    });
+
+    document.getElementById('sheenMultSlider')?.addEventListener('input', e => {
+      if (!IS_STUDIO_MODE) return;
+      const pct = Number(e.target.value);
+      workingStage.sheenMult = pct / 100;
+      applySheenMultValue(workingStage.sheenMult);
       markStageDirty();
     });
 
@@ -6941,7 +7275,7 @@
         activeNapSurface.updateSweep(dt);
       }
 
-      const pileTopY = 0.002 + activeRugThickness * reliefMult * 0.94;
+      const pileTopY = getEffectivePileTopY(activeRugThickness, 0.94);
       const isActivelyPressing = dragMode === 'brush' && brushRuntime.pressing;
 
       // Continuous hold-to-suction / spray / scrub / rinse / dry even when holding still over tough dirt!
@@ -7030,7 +7364,8 @@
       // Gentle afternoon courtyard tree-shadow breeze drift across the studio floor
       courtyardDappleMesh.position.x = Math.sin(sharedUniforms.uTime.value * 0.38) * 0.18;
       courtyardDappleMesh.position.z = -0.4 + Math.cos(sharedUniforms.uTime.value * 0.29) * 0.14;
-      courtyardDappleMesh.material.opacity = 0.78 * (1.0 - uvInspectSmooth);
+      const baseDapple = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
+      courtyardDappleMesh.material.opacity = baseDapple * (1.0 - uvInspectSmooth);
 
       // Shortest-arc smooth yaw rotation aligning brush/comb/vacuum/squeegee with stroke velocity!
       let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
