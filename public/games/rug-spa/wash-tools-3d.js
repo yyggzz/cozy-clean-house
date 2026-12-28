@@ -1181,42 +1181,64 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   );
   root.add(scrubGroup);
 
-  // 3. 🪒 Sculpted Aluminum Carpet Squeegee + Live 3D Translucent Water Bow-Wave Surge!
+  // 3. 🪒 Flagship Blender 4.0.2 Heavy Aluminum & Blonde Oak Carpet Squeegee (squeegee.glb) + Live 3D Water Bow-Wave!
   const squeegeeGroup = new THREE.Group();
-  const bladeRubber = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.15, 0.065), darkRubberMat);
-  bladeRubber.position.set(0, 0.075, 0);
-  bladeRubber.castShadow = true;
-  squeegeeGroup.add(bladeRubber);
 
-  // Sleek rounded brushed-aluminum clamp bar with metallic end-caps
-  const bladeClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 2.58, 18), steelMat);
-  bladeClamp.rotation.z = Math.PI / 2;
-  bladeClamp.position.set(0, 0.19, 0);
-  bladeClamp.castShadow = true;
-  squeegeeGroup.add(bladeClamp);
+  // Soft grounded contact shadow along the heavy 2.6-unit EPDM rubber blade
+  const sqShadowMat = new THREE.MeshBasicMaterial({
+    map: foamShadowTex,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false
+  });
+  const sqShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.92, 0.82), sqShadowMat);
+  sqShadowPlane.rotation.x = -Math.PI / 2;
+  sqShadowPlane.position.set(0, 0.008, -0.08);
+  squeegeeGroup.add(sqShadowPlane);
 
-  for (const side of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.074, 14, 12), charcoalTrimMat);
-    cap.position.set(side * 1.29, 0.19, 0);
-    squeegeeGroup.add(cap);
-  }
-  for (let i = -2; i <= 2; i++) {
-    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 10), brassMat);
-    rivet.rotation.x = Math.PI / 2;
-    rivet.position.set(i * 0.52, 0.19, 0);
-    squeegeeGroup.add(rivet);
-  }
+  const squeegeeRig = new THREE.Group();
+  squeegeeGroup.add(squeegeeRig);
 
-  const sqCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.105, 0.24, 18), brassMat);
-  sqCollar.position.set(0, 0.32, -0.06);
-  sqCollar.rotation.x = -0.54;
-  squeegeeGroup.add(sqCollar);
+  // Lightweight fallback while squeegee.glb loads (<40ms)
+  const sqFallback = new THREE.Group();
+  const fbBlade = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.16, 0.065), upgradedVacMats.CharcoalRubber);
+  fbBlade.position.set(0, 0.08, 0);
+  sqFallback.add(fbBlade);
+  const fbBar = new THREE.Mesh(new THREE.BoxGeometry(2.50, 0.16, 0.14), upgradedVacMats.BrushedAluminum);
+  fbBar.position.set(0, 0.24, 0);
+  sqFallback.add(fbBar);
+  squeegeeRig.add(sqFallback);
 
-  const sqPole = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.074, 1.28, 18), woodMat);
-  sqPole.position.set(0, 0.88, -0.42);
-  sqPole.rotation.x = -0.56;
-  sqPole.castShadow = true;
-  squeegeeGroup.add(sqPole);
+  let squeegeeHandleNode = null;
+  let squeegeeHandleBaseX = -0.54;
+  let squeegeePressSmooth = 0;
+
+  gltfLoader.load(
+    './models/squeegee.glb?v=1',
+    gltf => {
+      const model = gltf.scene;
+      model.name = 'squeegeeGlbModel';
+      model.traverse(obj => {
+        if (obj.name === 'SqueegeeHandlePivot') {
+          squeegeeHandleNode = obj;
+          squeegeeHandleBaseX = obj.rotation.x;
+        }
+        if (obj.isMesh) {
+          const mName = obj.material ? obj.material.name : '';
+          const upgraded = upgradedVacMats[mName];
+          if (upgraded) obj.material = upgraded;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      squeegeeRig.add(model);
+      sqFallback.visible = false;
+    },
+    undefined,
+    err => {
+      console.warn('squeegee.glb load failed, using fallback:', err);
+    }
+  );
 
   // Live 3D Optical Translucent Water Bow-Wave riding right in front (+Z) of the rubber blade when squeezing water or foam!
   const sqWaveGroup = new THREE.Group();
@@ -1461,7 +1483,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   const gunRig = new THREE.Group();
   gunRig.position.set(0, GUN_RIG_BASE_Y, GUN_RIG_BASE_Z);
   gunRig.rotation.x = GUN_RIG_BASE_PITCH;
-  gunRig.scale.setScalar(1.12);
+  gunRig.scale.setScalar(1.28);
   rinseGroup.add(gunRig);
 
   // Lightweight fallback while pressure_gun.glb loads (<50ms)
@@ -2755,10 +2777,18 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       scrubHeroRig.position.y += ((scrubActive ? -0.012 : 0.0) - scrubHeroRig.position.y) * Math.min(1, dt * 14);
       scrubShadowMat.opacity += ((scrubActive ? 0.88 : 0.70) - scrubShadowMat.opacity) * Math.min(1, dt * 12);
     }
-    // Live 3D Optical Squeegee Water Bow-Wave Surge!
-    const targetE = toolKey === 'squeegee' && pressing ? sqWaveTarget : 0;
+    // Live 3D Optical Squeegee Handle Swivel Articulation & Water Bow-Wave Surge!
+    const sqActive = toolKey === 'squeegee' && pressing;
+    squeegeePressSmooth += ((sqActive ? 1.0 : 0.0) - squeegeePressSmooth) * Math.min(1, dt * 14.0);
+    const targetE = sqActive ? sqWaveTarget : 0;
     sqWaveEnergy += (targetE - sqWaveEnergy) * Math.min(1, dt * (targetE > sqWaveEnergy ? 18.0 : 6.8));
     sqWaveTarget = Math.max(0, sqWaveTarget - dt * 2.5);
+    if (squeegeeHandleNode) {
+      // Lean handle smoothly forward around the horizontal brass clevis pin when bearing down on water!
+      squeegeeHandleNode.rotation.x = squeegeeHandleBaseX + squeegeePressSmooth * 0.14 + sqWaveEnergy * 0.08;
+    }
+    squeegeeRig.position.y += ((sqActive ? -0.012 : 0.0) - squeegeeRig.position.y) * Math.min(1, dt * 16.0);
+    sqShadowMat.opacity += ((sqActive ? 0.84 : 0.64) - sqShadowMat.opacity) * Math.min(1, dt * 12.0);
     if (sqWaveEnergy > 0.015 && toolKey === 'squeegee') {
       sqWaveGroup.visible = true;
       const pulse = 1.0 + 0.06 * Math.sin(sqWavePhase);
