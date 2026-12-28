@@ -41,7 +41,7 @@ export const WASH_TOOLS = {
   scrub: {
     id: 'scrub',
     label: '🌀 圆刷',
-    radiusWorld: 0.42,
+    radiusWorld: 0.35,
     acrossScale: 1.0,
     alongScale: 1.0,
     hint: '🌀 喷完泡沫后用圆刷旋转揉搓！瓦解干裂泥壳、咖啡渍与油垢并搅出细腻湿润脏泡'

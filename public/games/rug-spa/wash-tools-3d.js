@@ -1213,7 +1213,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   scrubGroup.add(scrubShadowPlane);
 
   const scrubHeroRig = new THREE.Group();
-  scrubHeroRig.scale.setScalar(1.08);
+  scrubHeroRig.scale.setScalar(1.06);
   scrubGroup.add(scrubHeroRig);
 
   // Brief lightweight fallback while rotary_scrubber.glb downloads (<60ms)
@@ -2555,6 +2555,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   });
   const particles = new THREE.Points(pGeo, pMat);
   particles.frustumCulled = false;
+  particles.visible = false;
   scene.add(particles);
 
   let pCursor = 0;
@@ -2695,12 +2696,18 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         toolKey === 'vacuum'  ? (0.12 + Math.random() * 0.12) :
                                 (0.22 + Math.random() * 0.24);
     }
+    if (count > 0) {
+      particles.visible = true;
+      pGeo.attributes.position.needsUpdate = true;
+    }
   }
 
   function updateParticles(dt) {
     let anyAlive = false;
+    let dirty = false;
     for (let i = 0; i < MAX_P; i++) {
       if (pLife[i] < pMaxLife[i]) {
+        dirty = true;
         pLife[i] += dt;
         if (pLife[i] >= pMaxLife[i]) {
           pPos[i * 3 + 1] = -99;
@@ -2713,9 +2720,10 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
         }
       }
     }
-    if (anyAlive) {
+    if (dirty) {
       pGeo.attributes.position.needsUpdate = true;
     }
+    particles.visible = anyAlive;
     updateWaterDroplets(dt);
   }
 
