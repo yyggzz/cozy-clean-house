@@ -1273,6 +1273,647 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* =========================================================
+       BOUTIQUE COZY PLAYER GAME HUD (data-app-mode="play")
+       Full-bleed sunlit floor, zero SaaS header, visual 3D tool rack!
+       ========================================================= */
+    html[data-app-mode="play"] .topbar,
+    html[data-app-mode="play"] .rug-info-float,
+    html[data-app-mode="play"] .studio-controls,
+    html[data-app-mode="play"] .tool-dock-wrap {
+      display: none !important;
+    }
+
+    html[data-app-mode="play"] .left-rail {
+      top: 62px;
+      left: 14px;
+      bottom: 16px;
+      width: 140px;
+    }
+
+    html[data-app-mode="play"] .rail-reopen-btn {
+      top: 62px;
+      left: 14px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+    }
+
+    html[data-app-mode="play"] .rug-rail-box {
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 28px rgba(32, 22, 12, 0.10);
+    }
+
+    html[data-app-mode="play"] .rug-rail-head {
+      padding: 7px 9px;
+      font-size: 11px;
+    }
+
+    html[data-app-mode="play"] .rug-dock {
+      gap: 7px;
+      padding: 7px;
+    }
+
+    html[data-app-mode="play"] .rug-card-btn {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 5px 5px 6px;
+      gap: 4px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--surface) 64%, transparent);
+      position: relative;
+    }
+
+    html[data-app-mode="play"] .rug-card-btn:hover {
+      transform: translateY(-1px);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+    }
+
+    html[data-app-mode="play"] .rug-card-btn.active {
+      background: color-mix(in srgb, var(--accent-soft) 75%, var(--surface));
+      box-shadow: 0 4px 12px rgba(20, 120, 108, 0.16);
+    }
+
+    html[data-app-mode="play"] .rug-thumb {
+      width: 100%;
+      height: 66px;
+      border-radius: 8px;
+    }
+
+    html[data-app-mode="play"] .rug-btn-title {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    html[data-app-mode="play"] .rug-btn-tag {
+      display: none;
+    }
+
+    .rug-clean-badge {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.15;
+      background: rgba(255, 252, 246, 0.90);
+      color: #5b4d3e;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      display: none;
+    }
+
+    .rug-clean-badge.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .rug-clean-badge.done {
+      background: linear-gradient(135deg, #2e9d62, #1e7e4f);
+      color: #ffffff;
+    }
+
+    /* Top-Left Floating Brand Capsule */
+    .play-brand-pill {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 16;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px 5px 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(32, 22, 12, 0.09);
+    }
+
+    .play-back-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      text-decoration: none;
+      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .play-back-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      transform: translateX(-1px);
+    }
+
+    .play-brand-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* Top-Center Unified Progress & Guidance Pill */
+    .play-status-hud {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 26px rgba(32, 22, 12, 0.10);
+      max-width: calc(100vw - 440px);
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .play-status-hud.sparkle {
+      border-color: rgba(46, 157, 98, 0.55);
+      background: color-mix(in srgb, #ecfaf1 88%, var(--surface));
+      box-shadow: 0 8px 28px rgba(46, 157, 98, 0.18);
+    }
+
+    [data-theme="dark"] .play-status-hud.sparkle {
+      background: rgba(24, 58, 38, 0.88);
+    }
+
+    .play-ring-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .play-ring-svg {
+      width: 24px;
+      height: 24px;
+      transform: rotate(-90deg);
+    }
+
+    .play-ring-bg {
+      fill: none;
+      stroke: color-mix(in srgb, var(--text-muted) 22%, transparent);
+      stroke-width: 3;
+    }
+
+    .play-ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 56.55;
+      stroke-dashoffset: 56.55;
+      transition: stroke-dashoffset 0.28s ease, stroke 0.25s ease;
+    }
+
+    .play-status-hud.sparkle .play-ring-fg {
+      stroke: #2e9d62;
+    }
+
+    .play-prog-pct {
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      min-width: 30px;
+    }
+
+    .play-hud-sep {
+      width: 1px;
+      height: 15px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .play-step-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-status-hud.sparkle .play-step-hint {
+      color: #1f7a4a;
+    }
+
+    [data-theme="dark"] .play-status-hud.sparkle .play-step-hint {
+      color: #8ce9a8;
+    }
+
+    .play-done-actions {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      margin-left: 2px;
+      flex-shrink: 0;
+    }
+
+    .play-done-actions.visible {
+      display: inline-flex;
+    }
+
+    .play-cta-chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 157, 98, 0.35);
+      background: rgba(46, 157, 98, 0.12);
+      color: #1c7848;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .play-cta-chip:hover {
+      background: #2e9d62;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    [data-theme="dark"] .play-cta-chip {
+      color: #8ce9a8;
+      border-color: rgba(140, 233, 168, 0.35);
+    }
+
+    /* Top-Right Minimal Icon-Only Camera & Utility Bar */
+    .play-top-right {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .play-icon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(32, 22, 12, 0.09);
+    }
+
+    .play-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    .play-icon-btn:hover {
+      background: color-mix(in srgb, var(--surface-subtle) 90%, transparent);
+      color: var(--text);
+    }
+
+    .play-icon-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28);
+    }
+
+    .play-icon-btn.muted {
+      opacity: 0.48;
+    }
+
+    .play-icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .play-pill-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Right-Side Vertical 3D Studio Tool Rack */
+    .play-tool-rack {
+      position: absolute;
+      top: 64px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .play-rack-card {
+      pointer-events: auto;
+      width: 90px;
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 7px 6px 8px;
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(32, 22, 12, 0.13);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .play-rack-card::-webkit-scrollbar { display: none; }
+
+    .rack-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      padding: 2px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+      border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+
+    .rack-mode-btn {
+      padding: 4px 0;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .rack-mode-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+    }
+
+    .rack-tools-col {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rack-tools-col.hidden {
+      display: none;
+    }
+
+    .rack-tool-btn {
+      position: relative;
+      width: 100%;
+      padding: 4px 3px 5px;
+      border-radius: 15px;
+      border: 1.5px solid transparent;
+      background: color-mix(in srgb, var(--surface-subtle) 58%, transparent);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .rack-tool-btn:hover {
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+      transform: translateX(-2px);
+    }
+
+    .rack-tool-btn.active {
+      background: linear-gradient(155deg, color-mix(in srgb, var(--accent-soft) 95%, var(--surface)), color-mix(in srgb, var(--surface) 92%, transparent));
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transform: translateX(-4px);
+    }
+
+    .rack-tool-img {
+      width: 56px;
+      height: 52px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 5px rgba(28, 20, 12, 0.22));
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+    }
+
+    .rack-tool-btn:hover .rack-tool-img {
+      transform: scale(1.06) rotate(-2deg);
+    }
+
+    .rack-tool-btn.active .rack-tool-img {
+      transform: scale(1.11) rotate(-4deg);
+      filter: drop-shadow(0 7px 9px rgba(15, 118, 110, 0.32));
+    }
+
+    .rack-tool-svg-wrap {
+      width: 56px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .rack-tool-name {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+    }
+
+    .rack-tool-btn.active .rack-tool-name {
+      color: var(--accent);
+    }
+
+    .rack-step-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #2e9d62;
+      box-shadow: 0 0 0 0 rgba(46, 157, 98, 0.65);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .rack-tool-btn[data-recommended="true"] .rack-step-dot {
+      opacity: 1;
+      transform: scale(1);
+      animation: rackPulse 1.8s ease-out infinite;
+    }
+
+    @keyframes rackPulse {
+      0% { box-shadow: 0 0 0 0 rgba(46, 157, 98, 0.65); }
+      70% { box-shadow: 0 0 0 6px rgba(46, 157, 98, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(46, 157, 98, 0); }
+    }
+
+    .rack-sep {
+      width: 78%;
+      height: 1px;
+      background: var(--border);
+      margin: 1px 0;
+      flex-shrink: 0;
+    }
+
+    .rack-size-dots {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 3px 5px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--surface-subtle) 75%, transparent);
+    }
+
+    .rack-dot-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .rack-dot-btn:hover {
+      background: color-mix(in srgb, var(--surface) 80%, transparent);
+    }
+
+    .rack-dot-btn.active {
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .rack-dot-circle {
+      border-radius: 999px;
+      background: var(--text-muted);
+      transition: background 0.14s ease;
+    }
+
+    .rack-dot-btn.active .rack-dot-circle {
+      background: var(--accent);
+    }
+
+    .rack-util-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .rack-util-btn {
+      height: 32px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+
+    .rack-util-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .rack-util-btn.uv-active {
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      border-color: #a78bfa;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(139, 92, 246, 0.55);
+    }
+
+    .rack-util-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .rack-groom-act {
+      width: 100%;
+      padding: 6px 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .rack-groom-act:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @media (max-width: 720px) {
+      .play-status-hud { max-width: calc(100vw - 24px); top: 54px; }
+      .play-tool-rack { right: 8px; top: 96px; }
+      .play-rack-card { width: 74px; padding: 6px 4px; }
+      .rack-tool-img { width: 46px; height: 42px; }
+      html[data-app-mode="play"] .left-rail { width: 116px; left: 8px; top: 96px; }
+    }
   </style>
 </head>
 <body>
@@ -1283,8 +1924,7 @@
         <div class="title-icon play-only">🫧</div>
         <div class="title-icon studio-only">🛠️</div>
         <div style="min-width:0">
-          <h1 class="title-main play-only">地毯深层洗护 · 3D 解压洗护屋</h1>
-          <p class="title-sub play-only">吸尘除杂 · 泡沫揉搓 · 高压冲水 · 刮水烘干 · 顺毛理绒</p>
+          <h1 class="title-main play-only">地毯洗护</h1>
           <h1 class="title-main studio-only">地毯洗护工坊<span class="studio-badge">设计后台</span></h1>
           <p class="title-sub studio-only">逐毯调校材质厚度、地板光照、脏污配方与上架状态</p>
         </div>
@@ -1317,6 +1957,156 @@
   <div class="stage-wrap" id="stageWrap">
     <canvas id="webglCanvas"></canvas>
 
+    <!-- Boutique Full-Bleed Player Mode HUD -->
+    <div class="play-brand-pill play-only">
+      <a href="../../" class="play-back-btn" title="返回解压清洁屋" aria-label="返回解压清洁屋">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <span class="play-brand-title">地毯洗护</span>
+    </div>
+
+    <div class="play-status-hud play-only" id="playStatusHud" role="status" aria-live="polite">
+      <div class="play-ring-wrap">
+        <svg class="play-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="play-ring-bg" cx="12" cy="12" r="9" />
+          <circle class="play-ring-fg" id="playProgRing" cx="12" cy="12" r="9" />
+        </svg>
+        <span class="play-prog-pct" id="playProgPct">0%</span>
+      </div>
+      <div class="play-hud-sep" aria-hidden="true"></div>
+      <span class="play-step-hint" id="playStepHint">🍂 先吸尘 · 剩余 200 处杂物</span>
+      <div class="play-done-actions" id="playDoneActions">
+        <button id="playGoGroomBtn" class="play-cta-chip" type="button">🧶 去理绒</button>
+        <button id="playNextRugBtn" class="play-cta-chip" type="button">下一张 →</button>
+      </div>
+    </div>
+
+    <div class="play-top-right play-only">
+      <div class="play-icon-pill" role="group" aria-label="镜头与视角">
+        <button class="play-icon-btn active" data-cam="front" type="button" title="立体视角" aria-label="立体视角">
+          <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>
+        </button>
+        <button class="play-icon-btn" data-cam="top" type="button" title="俯视清洗视角" aria-label="俯视清洗视角">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16"/><path d="M12 4v16"/></svg>
+        </button>
+        <div class="play-pill-sep" aria-hidden="true"></div>
+        <button id="playOrbitBtn" class="play-icon-btn" type="button" title="观察旋转模式（左键自由旋转欣赏地毯）" aria-label="观察旋转模式">
+          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+        </button>
+        <button id="playPanBtn" class="play-icon-btn" type="button" title="拖移画面（左键平移镜头）" aria-label="拖移画面">
+          <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10V5a2 2 0 0 0-4 0v9"/><path d="M6 12a2 2 0 0 0-2 2v1a7 7 0 0 0 14 0v-4a2 2 0 0 0-4 0"/></svg>
+        </button>
+        <button id="playResetCamBtn" class="play-icon-btn" type="button" title="视角归位" aria-label="视角归位">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+
+      <div class="play-icon-pill" role="group" aria-label="音效与主题">
+        <button id="playSoundBtn" class="play-icon-btn" type="button" title="开关 ASMR 洗护音效" aria-label="开关 ASMR 洗护音效">
+          <svg id="playSoundOnSvg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>
+          <svg id="playSoundOffSvg" viewBox="0 0 24 24" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+        </button>
+        <button id="playThemeBtn" class="play-icon-btn" type="button" title="切换界面主题" aria-label="切换界面主题">
+          <svg id="playMoonSvg" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg id="playSunSvg" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right-Side Vertical 3D Studio Tool Rack (Player Mode Only) -->
+    <aside class="play-tool-rack play-only" aria-label="3D 洗护工具架">
+      <div class="play-rack-card">
+        <div class="rack-mode-switch" role="tablist" aria-label="洗护与理绒切换">
+          <button class="rack-mode-btn active" data-mode="wash" type="button">洗护</button>
+          <button class="rack-mode-btn" data-mode="groom" type="button">理绒</button>
+        </div>
+
+        <div class="rack-tools-col" id="playWashRack">
+          <button class="rack-tool-btn active" data-tool="vacuum" type="button" title="吸尘器：吸走 3D 落叶、泥块与表层干灰">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/vacuum.webp?v=1" alt="吸尘" />
+            <span class="rack-tool-name">吸尘</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="foam" type="button" title="泡沫壶：喷洒浓密泡沫，软化干裂泥壳与污渍">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/foam.webp?v=1" alt="泡沫" />
+            <span class="rack-tool-name">泡沫</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="scrub" type="button" title="电动圆刷：旋转揉搓起泡，彻底分解泥壳与顽固污渍">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/scrub.webp?v=1" alt="圆刷" />
+            <span class="rack-tool-name">圆刷</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲走脏泡与污垢">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/rinse.webp?v=1" alt="冲水" />
+            <span class="rack-tool-name">冲水</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="squeegee" type="button" title="刮水板：推净积水与残泡，刮出清澈半干绒面">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/squeegee.webp?v=1" alt="刮水" />
+            <span class="rack-tool-name">刮水</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="dryer" type="button" title="暖风烘干机：吹干水汽，恢复蓬松干爽毛绒">
+            <span class="rack-step-dot"></span>
+            <img class="rack-tool-img" src="../../assets/ui/tools/dryer.webp?v=1" alt="烘干" />
+            <span class="rack-tool-name">烘干</span>
+          </button>
+        </div>
+
+        <div class="rack-tools-col hidden" id="playGroomRack">
+          <button class="rack-tool-btn" data-tool="palm" type="button" title="掌心抚摸：宽幅顺毛，打造细腻云雾丝光">
+            <div class="rack-tool-svg-wrap">
+              <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M29 22V12a2.5 2.5 0 0 0-5 0v8"/>
+                <path d="M24 18V9.5a2.5 2.5 0 0 0-5 0V20"/>
+                <path d="M19 20v-7.5a2.5 2.5 0 0 0-5 0V28"/>
+                <path d="M34 24v-7a2.5 2.5 0 0 0-5 0"/>
+                <path d="M14 26.5c-2.5 0-4 2-4 4.2 0 5.5 5 11.3 13 11.3 7.5 0 11-5.2 11-12v-6"/>
+                <path d="M8 14c2-2 4-2 6 0" opacity="0.55"/>
+                <path d="M35 12c2-2 4-2 6 0" opacity="0.55"/>
+              </svg>
+            </div>
+            <span class="rack-tool-name">抚摸</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="brush" type="button" title="猪鬃软刷：轻柔拍松绒毛，梳出细腻顺毛光泽">
+            <img class="rack-tool-img" src="../../assets/ui/tools/brush.webp?v=1" alt="软刷" />
+            <span class="rack-tool-name">软刷</span>
+          </button>
+          <button class="rack-tool-btn" data-tool="comb" type="button" title="桧木宽齿梳：梳理出清晰立体的治愈波纹条纹">
+            <img class="rack-tool-img" src="../../assets/ui/tools/comb.webp?v=1" alt="梳毛" />
+            <span class="rack-tool-name">梳毛</span>
+          </button>
+          <div class="rack-sep" aria-hidden="true"></div>
+          <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">⬆️ 顺毛</button>
+          <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
+        </div>
+
+        <div class="rack-sep" aria-hidden="true"></div>
+
+        <div class="rack-size-dots" role="group" aria-label="工具作用范围" title="切换工具作用范围：小 / 中 / 大">
+          <button class="rack-dot-btn" data-bsize="sm" type="button" title="小范围（精细修边）" aria-label="小范围">
+            <span class="rack-dot-circle" style="width:6px;height:6px"></span>
+          </button>
+          <button class="rack-dot-btn active" data-bsize="md" type="button" title="标准范围" aria-label="标准范围">
+            <span class="rack-dot-circle" style="width:10px;height:10px"></span>
+          </button>
+          <button class="rack-dot-btn" data-bsize="lg" type="button" title="大范围（快速推进）" aria-label="大范围">
+            <span class="rack-dot-circle" style="width:14px;height:14px"></span>
+          </button>
+        </div>
+
+        <div class="rack-util-row">
+          <button id="playUvBtn" class="rack-util-btn" type="button" title="紫外线验污灯（快捷键 Tab）：高亮隐藏残污与水汽" aria-label="紫外线验污灯">
+            <svg viewBox="0 0 24 24"><path d="M18 6l-6 6"/><path d="M15 3l6 6-3 3-6-6 3-3z"/><path d="M12 12l-6.5 6.5a2.1 2.1 0 1 1-3-3L9 9"/><path d="M5 5l1.5 1.5" opacity="0.6"/><path d="M10 3v2" opacity="0.6"/></svg>
+          </button>
+          <button id="playResetWashBtn" class="rack-util-btn" type="button" title="重新清洗这张地毯" aria-label="重新清洗">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
     <div id="stageToast" class="stage-toast" role="status" aria-live="polite"></div>
 
     <div class="loader-overlay" id="loaderOverlay">
@@ -1325,7 +2115,7 @@
       <div id="loaderSub" style="font-size:12px;color:var(--text-muted)">0%</div>
     </div>
 
-    <button id="railReopenBtn" class="rail-reopen-btn" type="button">▶ 🧶 地毯库</button>
+    <button id="railReopenBtn" class="rail-reopen-btn" type="button">▶ 🧶 地毯</button>
 
     <aside class="left-rail" aria-label="地毯信息与列表">
       <div class="rug-info-float">
@@ -3630,18 +4420,48 @@
       activeWashSurface.recomputeStats(rem, tot);
     }
 
+    const rugProgressMap = new Map(); // rugId -> { pct: number, done: boolean }
+
+    function syncRugCardBadge(rugId, pct, done) {
+      if (!rugId) return;
+      rugProgressMap.set(rugId, { pct, done });
+      const badge = document.querySelector(`.rug-clean-badge[data-rug-badge="${CSS.escape(rugId)}"]`);
+      if (!badge) return;
+      if (done) {
+        badge.textContent = '✨ 已焕新';
+        badge.classList.add('visible', 'done');
+      } else if (pct > 0) {
+        badge.textContent = `${pct}%`;
+        badge.classList.add('visible');
+        badge.classList.remove('done');
+      } else {
+        badge.classList.remove('visible', 'done');
+      }
+    }
+
+    function setRecommendedRackTool(toolKey) {
+      document.querySelectorAll('#playWashRack .rack-tool-btn').forEach(btn => {
+        btn.dataset.recommended = (toolKey && btn.dataset.tool === toolKey) ? 'true' : 'false';
+      });
+    }
+
     function syncWashProgressUI(triggerCelebrate = false) {
       const pill = document.getElementById('washProgressPill');
-      if (!pill || !activeWashSurface) return;
+      if (!activeWashSurface) return;
       const st = activeWashSurface.state;
       const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
       const stubbornDirt = st.mudAvg + st.stainAvg * 0.85 + (st.grimeAvg || 0) * 0.95;
       const isCleanEnough = st.cleanPct >= 99 && !st.hasVisibleDirt && !st.hasVisibleFoam && remDebris === 0;
       const isDryEnough = st.dryPct >= 95 && !st.hasVisibleWet;
       const isSparkling = isCleanEnough && isDryEnough;
-      pill.classList.toggle('sparkle', isSparkling);
+
+      let studioText = '';
+      let shortHint = '';
+      let recTool = null;
+
       if (isSparkling) {
-        pill.textContent = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
+        studioText = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
+        shortHint = '✨ 焕然一新！';
         if (triggerCelebrate && !st.completedNotified) {
           st.completedNotified = true;
           asmrAudio.playCleanChime();
@@ -3650,26 +4470,79 @@
         }
       } else if (isCleanEnough && !isDryEnough) {
         if (st.wetAvg > 0.42 || st.waterAvg > 0.12) {
-          pill.textContent = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
+          studioText = `✨ 已冲净 ${st.cleanPct}% · 建议用 🪒 刮水 挤出积水，再 💨 烘干（干爽 ${st.dryPct}%）`;
+          shortHint = `用刮水板挤出积水 · 干爽 ${st.dryPct}%`;
+          recTool = 'squeegee';
         } else {
-          pill.textContent = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+          studioText = `✨ 已洗净 ${st.cleanPct}% · 建议用 💨 烘干 吹干蓬松（干爽 ${st.dryPct}%）`;
+          shortHint = `暖风烘干蓬松 · 干爽 ${st.dryPct}%`;
+          recTool = 'dryer';
         }
       } else if (remDebris > 18 || st.dustAvg > 0.22) {
-        pill.textContent = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
+        studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 建议先用 🧹 吸尘 吸净落叶干灰`;
+        shortHint = remDebris > 0 ? `先吸尘除杂 · 剩余 ${remDebris} 处` : '用吸尘器吸净表层浮灰';
+        recTool = 'vacuum';
       } else if (stubbornDirt > 0.045) {
         if (st.foamAvg < 0.10 && st.wetAvg < 0.18) {
-          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
+          studioText = `🫧 洁净 ${st.cleanPct}% · 建议先喷 🫧 泡沫 湿润软化泥壳与咖啡渍`;
+          shortHint = '喷洒泡沫软化泥壳与污渍';
+          recTool = 'foam';
         } else {
-          pill.textContent = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
+          studioText = `🫧 洁净 ${st.cleanPct}% · 建议用 🌀 圆刷 搓散泥壳与顽固污渍`;
+          shortHint = '用圆刷揉搓瓦解顽固污渍';
+          recTool = 'scrub';
         }
       } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
-        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
+        studioText = `🫧 洁净 ${st.cleanPct}% · 还有残留泡沫，用 🚿 冲水 或 🪒 刮水 收尾`;
+        shortHint = '高压冲水或刮水清理残泡';
+        recTool = 'rinse';
       } else if (st.hasVisibleDirt && st.cleanPct >= 93) {
-        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
+        studioText = `🫧 洁净 ${st.cleanPct}% · 局部还有明显残污，可开 🔦 验污灯 查找`;
+        shortHint = '还有几处局部残污，可开验污灯查看';
+        recTool = 'scrub';
       } else if (remDebris > 0) {
-        pill.textContent = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
+        studioText = `🍂 残留杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 用 🧹 吸尘 收尾`;
+        shortHint = `吸尘清理最后 ${remDebris} 处碎屑`;
+        recTool = 'vacuum';
       } else {
-        pill.textContent = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+        studioText = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
+        shortHint = `干爽度 ${st.dryPct}% · 即将完工`;
+        recTool = st.dryPct < 95 ? 'dryer' : null;
+      }
+
+      if (pill) {
+        pill.classList.toggle('sparkle', isSparkling);
+        pill.textContent = studioText;
+      }
+
+      // Sync boutique Top-Center Player Progress HUD + Left-Rail Rug Badge + Right-Side Step Dot
+      const playHud = document.getElementById('playStatusHud');
+      if (playHud) {
+        const displayPct = isSparkling ? 100 : Math.min(99, Math.max(0, Math.round(st.cleanPct)));
+        playHud.classList.toggle('sparkle', isSparkling);
+        const pctEl = document.getElementById('playProgPct');
+        if (pctEl) pctEl.textContent = `${displayPct}%`;
+        const ringEl = document.getElementById('playProgRing');
+        if (ringEl) {
+          const circum = 56.55;
+          ringEl.style.strokeDashoffset = (circum * (1 - displayPct / 100)).toFixed(2);
+        }
+        const hintEl = document.getElementById('playStepHint');
+        if (hintEl) {
+          if (uvInspectEnabled) {
+            hintEl.textContent = '🔦 验污中：橙红=污渍 · 金黄=干灰杂物 · 青蓝=残泡水汽';
+          } else if (studioMode === 'groom') {
+            hintEl.textContent = '🧶 顺毛理绒中 · 轻滑绒面梳出丝绒光影';
+          } else {
+            hintEl.textContent = shortHint;
+          }
+        }
+        const doneActs = document.getElementById('playDoneActions');
+        if (doneActs) doneActs.classList.toggle('visible', isSparkling);
+        setRecommendedRackTool(studioMode === 'wash' && !isSparkling ? recTool : null);
+
+        const curRug = RUGS[activeRugIndex];
+        if (curRug) syncRugCardBadge(curRug.id, displayPct, isSparkling);
       }
     }
 
@@ -4650,13 +5523,19 @@
                   } else if (res.needsFoam) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '💡 地毯还是干的！请先用 🫧 泡沫 喷湿软化，再用 🌀 圆刷 才能搓出细腻脏泡哦';
+                    const playHint = document.getElementById('playStepHint');
+                    if (playHint) playHint.textContent = '💡 地毯还是干的，请先喷泡沫再用圆刷';
                   } else if (res.needsSoap) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '💧 清水湿刷可松动泥巴但不会起泡；喷一点 🫧 泡沫 再刷，去渍除油更彻底哦';
+                    const playHint = document.getElementById('playStepHint');
+                    if (playHint) playHint.textContent = '💧 清水可松泥；喷一点泡沫去渍更彻底';
                     washTools3D.spawnParticles('rinse', hit.x, pileY, hit.z, dirX, dirZ, 1);
                   } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
                     const hintEl = document.getElementById('brushHintPill');
                     if (hintEl) hintEl.textContent = '🧹 吸尘器吸走了表层浮沫与碎屑；残留湿泡与深层污渍请用 💦 冲水 或 🪒 刮水 彻底清理哦';
+                    const playHint = document.getElementById('playStepHint');
+                    if (playHint) playHint.textContent = '🧹 已吸走浮沫 · 残泡请用冲水或刮水清理';
                     washTools3D.spawnParticles('foam', hit.x, pileY, hit.z, -dirX, -dirZ, 1);
                   } else {
                     washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
@@ -4794,7 +5673,17 @@
           ? r.materialTag
           : (PLAYER_MAT_LABELS[r.pipeline] || '3D 手工毯');
 
+        const prog = rugProgressMap.get(r.id);
+        const badgeCls = !IS_STUDIO_MODE && prog
+          ? (prog.done ? ' visible done' : (prog.pct > 0 ? ' visible' : ''))
+          : '';
+        const badgeTxt = prog?.done ? '✨ 已焕新' : (prog?.pct > 0 ? `${prog.pct}%` : '');
+        const cleanBadgeHtml = !IS_STUDIO_MODE
+          ? `<span class="rug-clean-badge${badgeCls}" data-rug-badge="${r.id}">${badgeTxt}</span>`
+          : '';
+
         card.innerHTML = `
+          ${cleanBadgeHtml}
           <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.thumb || r.albedo}" alt="${r.name}" />
           <div>
             <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}${statusBadge}</div>
@@ -5355,31 +6244,63 @@
       }
     });
 
-    document.querySelectorAll('[data-cam]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const p = CAM_PRESETS[btn.dataset.cam];
-        const rug = RUGS[activeRugIndex];
-        camState.targetTheta = p.theta;
-        camState.targetPhi = p.phi;
-        camState.targetRadius = p.autoFit ? computeFitRadius(rug, p.phi) : p.radius;
-        const look = p.look || rug?.edgeLookAt || [0, 0.05, 0];
-        camState.targetLookX = look[0];
-        camState.targetLookY = look[1];
-        camState.targetLookZ = look[2];
-        document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
+    function applyCameraPresetByKey(camKey) {
+      const p = CAM_PRESETS[camKey];
+      if (!p) return;
+      const rug = RUGS[activeRugIndex];
+      camState.targetTheta = p.theta;
+      camState.targetPhi = p.phi;
+      camState.targetRadius = p.autoFit ? computeFitRadius(rug, p.phi) : p.radius;
+      const look = p.look || rug?.edgeLookAt || [0, 0.05, 0];
+      camState.targetLookX = look[0];
+      camState.targetLookY = look[1];
+      camState.targetLookZ = look[2];
+      document.querySelectorAll('[data-cam]').forEach(b => {
+        b.classList.toggle('active', b.dataset.cam === camKey);
       });
+    }
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => applyCameraPresetByKey(btn.dataset.cam));
     });
 
     const panModeBtn = document.getElementById('panModeBtn');
-    panModeBtn.addEventListener('click', () => {
-      panModeToggle = !panModeToggle;
-      panModeBtn.classList.toggle('active', panModeToggle);
+    const playPanBtn = document.getElementById('playPanBtn');
+    const playOrbitBtn = document.getElementById('playOrbitBtn');
+
+    function setPanMode(nextOn) {
+      panModeToggle = Boolean(nextOn);
+      if (panModeBtn) panModeBtn.classList.toggle('active', panModeToggle);
+      if (playPanBtn) playPanBtn.classList.toggle('active', panModeToggle);
       refreshCanvasCursor();
+    }
+
+    if (panModeBtn) panModeBtn.addEventListener('click', () => setPanMode(!panModeToggle));
+    if (playPanBtn) playPanBtn.addEventListener('click', () => setPanMode(!panModeToggle));
+
+    if (playOrbitBtn) {
+      playOrbitBtn.addEventListener('click', () => {
+        if (activeTool === 'view') {
+          setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
+        } else {
+          setActiveTool('view');
+        }
+      });
+    }
+
+    document.getElementById('playResetCamBtn')?.addEventListener('click', () => {
+      setPanMode(false);
+      const rug = RUGS[activeRugIndex];
+      const st = rug ? getEffectiveStage(rug) : DEFAULT_STAGE_CONFIG;
+      const defCam = (st.defaultCam === 'top' || st.defaultCam === 'front') ? st.defaultCam : 'front';
+      applyCameraPresetByKey(defCam);
     });
 
-    // Step 2 & Step 3: Bottom Tool Dock mode switcher + tool bindings
+    // Step 2 & Step 3: Tool Dock & Boutique Right-Side 3D Tool Rack bindings
     const washToolGroup = document.getElementById('washToolGroup');
     const groomToolGroup = document.getElementById('groomToolGroup');
+    const playWashRack = document.getElementById('playWashRack');
+    const playGroomRack = document.getElementById('playGroomRack');
 
     function setActiveTool(nextTool) {
       activeTool = nextTool;
@@ -5388,29 +6309,40 @@
       document.querySelectorAll('[data-tool]').forEach(b => {
         b.classList.toggle('active', b.dataset.tool === nextTool);
       });
+      if (playOrbitBtn) {
+        playOrbitBtn.classList.toggle('active', nextTool === 'view');
+      }
       if (activeTool !== 'view' && panModeToggle) {
-        panModeToggle = false;
-        panModeBtn.classList.remove('active');
+        setPanMode(false);
       }
       syncSpaToolVisibility();
       refreshCanvasCursor();
     }
 
     const uvInspectBtn = document.getElementById('uvInspectBtn');
+    const playUvBtn = document.getElementById('playUvBtn');
     function setUvInspectMode(nextEnabled) {
       uvInspectEnabled = Boolean(nextEnabled);
       if (uvInspectBtn) {
         uvInspectBtn.classList.toggle('uv-active', uvInspectEnabled);
         uvInspectBtn.textContent = uvInspectEnabled ? '🔦 验污中' : '🔦 验污灯';
       }
+      if (playUvBtn) {
+        playUvBtn.classList.toggle('uv-active', uvInspectEnabled);
+      }
       if (activeDebrisField) {
         activeDebrisField.setInspectMode(uvInspectEnabled);
       }
       syncSpaToolVisibility();
+      syncWashProgressUI(false);
     }
 
     if (uvInspectBtn) {
-      uvInspectBtn.addEventListener('click', () => {
+      uvInspectBtn.addEventListener('click', () => setUvInspectMode(!uvInspectEnabled));
+    }
+    if (playUvBtn) {
+      playUvBtn.addEventListener('click', () => {
+        if (studioMode !== 'wash') setStudioMode('wash');
         setUvInspectMode(!uvInspectEnabled);
       });
     }
@@ -5434,9 +6366,12 @@
       document.querySelectorAll('[data-mode]').forEach(b => {
         b.classList.toggle('active', b.dataset.mode === studioMode);
       });
-      washToolGroup.classList.toggle('hidden', studioMode !== 'wash');
-      groomToolGroup.classList.toggle('hidden', studioMode !== 'groom');
+      if (washToolGroup) washToolGroup.classList.toggle('hidden', studioMode !== 'wash');
+      if (groomToolGroup) groomToolGroup.classList.toggle('hidden', studioMode !== 'groom');
+      if (playWashRack) playWashRack.classList.toggle('hidden', studioMode !== 'wash');
+      if (playGroomRack) playGroomRack.classList.toggle('hidden', studioMode !== 'groom');
       setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
+      syncWashProgressUI(false);
     }
 
     document.querySelectorAll('[data-mode]').forEach(btn => {
@@ -5447,7 +6382,7 @@
       btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
     });
 
-    document.getElementById('makeDirtyBtn').addEventListener('click', () => {
+    function triggerRewashCurrentRug() {
       if (!activeWashSurface) return;
       const rug = RUGS[activeRugIndex];
       const st = IS_STUDIO_MODE ? workingStage : getEffectiveStage(rug);
@@ -5457,6 +6392,24 @@
       setActiveTool('vacuum');
       asmrAudio.ensureContext();
       asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
+    }
+
+    document.getElementById('makeDirtyBtn').addEventListener('click', triggerRewashCurrentRug);
+    document.getElementById('playResetWashBtn')?.addEventListener('click', triggerRewashCurrentRug);
+
+    document.getElementById('playGoGroomBtn')?.addEventListener('click', () => {
+      setStudioMode('groom');
+    });
+
+    document.getElementById('playNextRugBtn')?.addEventListener('click', () => {
+      const visibleIndices = RUGS
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => IS_STUDIO_MODE || (!r.isDraft && getEffectiveStage(r).published !== false))
+        .map(({ idx }) => idx);
+      if (visibleIndices.length <= 1) return;
+      const pos = visibleIndices.indexOf(activeRugIndex);
+      const nextIdx = visibleIndices[(pos + 1) % visibleIndices.length];
+      showRug(nextIdx);
     });
 
     document.getElementById('quickCleanBtn').addEventListener('click', () => {
@@ -5472,18 +6425,22 @@
     document.querySelectorAll('[data-bsize]').forEach(btn => {
       btn.addEventListener('click', () => {
         brushSizeKey = btn.dataset.bsize;
-        document.querySelectorAll('[data-bsize]').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('[data-bsize]').forEach(b => {
+          b.classList.toggle('active', b.dataset.bsize === brushSizeKey);
+        });
         syncSpaToolVisibility();
       });
     });
 
     const smoothAllBtn = document.getElementById('smoothAllBtn');
+    const playSmoothBtn = document.getElementById('playSmoothBtn');
     let smoothSweepDirZ = -1; // -1 = sweep bottom->top (向上顺毛·亮泽), +1 = sweep top->bottom (向下逆毛·深邃)
     function syncSmoothAllLabel() {
-      smoothAllBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 向上顺毛' : '⬇️ 向下逆毛';
+      if (smoothAllBtn) smoothAllBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 向上顺毛' : '⬇️ 向下逆毛';
+      if (playSmoothBtn) playSmoothBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 顺毛' : '⬇️ 逆毛';
     }
     syncSmoothAllLabel();
-    smoothAllBtn.addEventListener('click', () => {
+    function triggerSmoothAll() {
       if (!activeNapSurface) return;
       const rug = RUGS[activeRugIndex];
       const sweepTool = isGroomTool(activeTool) ? activeTool : 'brush';
@@ -5493,29 +6450,46 @@
       syncSmoothAllLabel();
       asmrAudio.ensureContext();
       asmrAudio.playSweepSfx(dirZ < 0 ? 'smooth-up' : 'smooth-down', rug?.matType ?? 0);
-    });
+    }
+    smoothAllBtn.addEventListener('click', triggerSmoothAll);
+    playSmoothBtn?.addEventListener('click', triggerSmoothAll);
 
-    document.getElementById('scruffleBtn').addEventListener('click', () => {
+    function triggerScruffleNap() {
       if (!activeNapSurface) return;
       const rug = RUGS[activeRugIndex];
       activeNapSurface.scruffle(Math.random() * 999);
       asmrAudio.ensureContext();
       asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
-    });
+    }
+    document.getElementById('scruffleBtn').addEventListener('click', triggerScruffleNap);
+    document.getElementById('playScruffleBtn')?.addEventListener('click', triggerScruffleNap);
 
     const asmrSoundBtn = document.getElementById('asmrSoundBtn');
+    const playSoundBtn = document.getElementById('playSoundBtn');
+    const playSoundOnSvg = document.getElementById('playSoundOnSvg');
+    const playSoundOffSvg = document.getElementById('playSoundOffSvg');
     function syncAsmrSoundBtn() {
       const on = asmrAudio.isEnabled();
-      asmrSoundBtn.textContent = on ? '🔊' : '🔇';
-      asmrSoundBtn.classList.toggle('muted', !on);
-      asmrSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
+      if (asmrSoundBtn) {
+        asmrSoundBtn.textContent = on ? '🔊' : '🔇';
+        asmrSoundBtn.classList.toggle('muted', !on);
+        asmrSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
+      }
+      if (playSoundBtn) {
+        playSoundBtn.classList.toggle('muted', !on);
+        playSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
+      }
+      if (playSoundOnSvg) playSoundOnSvg.style.display = on ? 'block' : 'none';
+      if (playSoundOffSvg) playSoundOffSvg.style.display = on ? 'none' : 'block';
     }
     syncAsmrSoundBtn();
-    asmrSoundBtn.addEventListener('click', () => {
+    function toggleAsmrAudio() {
       const next = asmrAudio.setEnabled(!asmrAudio.isEnabled());
       if (next) asmrAudio.ensureContext();
       syncAsmrSoundBtn();
-    });
+    }
+    asmrSoundBtn.addEventListener('click', toggleAsmrAudio);
+    playSoundBtn?.addEventListener('click', toggleAsmrAudio);
 
     // =========================================================
     // 9C. DEVELOPER STUDIO STAGE & DIRT AUTHORING CONTROLLER
@@ -5743,17 +6717,26 @@
 
     const THEME_KEY = 'cozy_clean_theme';
     function applyTheme(theme) {
+      const isDark = theme === 'dark';
       document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+      const tIcon = document.getElementById('themeIcon');
+      if (tIcon) tIcon.textContent = isDark ? '☀️' : '🌙';
+      const moonSvg = document.getElementById('playMoonSvg');
+      const sunSvg = document.getElementById('playSunSvg');
+      if (moonSvg) moonSvg.style.display = isDark ? 'none' : 'block';
+      if (sunSvg) sunSvg.style.display = isDark ? 'block' : 'none';
     }
     const savedTheme = localStorage.getItem(THEME_KEY) ||
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     applyTheme(savedTheme);
-    document.getElementById('themeToggleBtn').onclick = () => {
+    function toggleUiTheme() {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       localStorage.setItem(THEME_KEY, next);
       applyTheme(next);
-    };
+    }
+    document.getElementById('themeToggleBtn').onclick = toggleUiTheme;
+    const playThemeBtn = document.getElementById('playThemeBtn');
+    if (playThemeBtn) playThemeBtn.onclick = toggleUiTheme;
 
     // =========================================================
     // 10. RESIZE & ANIMATION LOOP
