@@ -319,10 +319,10 @@
         </div>
       </a>
       <div class="topbar-actions">
-        <div class="pill tabular" id="hubCoinsPill" title="清洁屋通用金币">
-          <span>🪙</span>
-          <span id="hubCoins">0</span>
-        </div>
+        <a href="./games/rug-spa/" class="pill tabular" id="hubProgressPill" title="已焕新地毯数 · 点击进入洗护工坊">
+          <span>✨</span>
+          <span>已焕新 <strong id="hubRefreshedCount">0</strong> 张</span>
+        </a>
         <button class="btn" id="themeToggleBtn" type="button" aria-label="切换明暗主题">
           <span id="themeIcon">🌙</span>
           <span id="themeText">深色</span>
@@ -401,7 +401,7 @@
         <!-- Game 1: Rug Spa (LIVE) -->
         <a href="./games/rug-spa/" class="game-card">
           <div class="card-thumb" style="background: #ddd8ce;">
-            <span class="card-badge badge-live">✨ 3D PBR 工坊 · Step 1</span>
+            <span class="card-badge badge-live">✨ 3D 沉浸洗护 · 已上线</span>
             <img src="./assets/textures/rugs/cat_albedo.webp" alt="治愈橘猫簇绒毛毯" style="width:100%;height:100%;object-fit:cover;display:block;" />
           </div>
           <div class="card-body">
@@ -539,7 +539,7 @@
   <script>
     (function () {
       const THEME_KEY = 'cozy_clean_theme';
-      const SAVE_KEY = 'cozy_clean_house_save_v1';
+      const PROGRESS_KEY = 'cozy_clean_player_progress_v1';
 
       function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
@@ -557,11 +557,13 @@
         applyTheme(next);
       });
 
-      // Read shared coins from localStorage
+      // Read live 3D Rug Spa completion progress from localStorage
       try {
-        const save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-        if (typeof save.coins === 'number') {
-          document.getElementById('hubCoins').textContent = save.coins;
+        const progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+        if (progress && typeof progress === 'object') {
+          const completedCount = Object.values(progress).filter(item => item && item.completed).length;
+          const el = document.getElementById('hubRefreshedCount');
+          if (el) el.textContent = completedCount;
         }
       } catch (_) {}
     })();

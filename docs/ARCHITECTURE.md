@@ -26,6 +26,8 @@ flowchart TD
     APP --> WTOOLS["wash-tools-3d.js (6 件洗护工具 GLB 与粒子)"]
     APP --> GTOOLS["groom-tools-3d.js (3 件理绒 3D 工具)"]
     APP --> AUDIO["asmr-audio.js (Web Audio ASMR 合成)"]
+    APP --> PROGRESS["player-progress-store.js (焕新进度 / 相册存储 / 纪念图合成)"]
+    APP --> MILESTONE["milestone-ui.js (精装对比结算卡与纪念相册 UI)"]
     APP --> FORGE["custom-rug-forge.js + custom-rug-store.js"]
 ```
 
@@ -40,6 +42,7 @@ flowchart TD
 | **画布默认交互** | 清洗/理绒工具直接作用在毯面（`activeTool = 'vacuum'`） | 纯 3D 检视模式（`activeTool = 'view'`，左键旋转、滚轮缩放、右键平移） |
 | **地毯初始状态** | 按每毯已保存的 `stage` 配方生成脏污与杂物 | 分离双标签：「🧶 质感设计」自动洁净原貌预览；「💩 脏污设计」实时预览分层脏污 |
 | **可调参数** | 锁定每毯光照、地板、毛绒参数与脏污配方 | 可逐毯调节光线（晨光/晴日/柔光/暖夜）、地板、毛绒长度/粗细/光泽/浮雕厚度、5 层脏污与上架状态 |
+| **结算与相册** | 100% 洁净烘干后触发 2.45s 焕新光波庆祝 → 展开精装亚麻 Before/After 对比卡与纪念相册 | 仅作为美术与脏污调参台，不触发玩家结算弹窗 |
 | **自定义地毯** | 仅展示勾选「上架到玩家页」的地毯 | 开放「自定义地毯工坊」，传图实时 3D 预览并存入 IndexedDB |
 
 ---
@@ -79,9 +82,11 @@ flowchart TD
 
 | 存储介质 | Key | 用途 |
 | :--- | :--- | :--- |
+| `localStorage` | `cozy_clean_player_progress_v1` | 玩家每毯焕新徽章、累计清洗次数、最近清洗时间与清除杂物数（大厅首页同步读取） |
 | `localStorage` | `cozy_clean_rug_stage_v1` | 设计后台保存的每毯光照、地板、毛绒参数、脏污配方与上架状态 |
 | `localStorage` | `cozy_clean_floor` | 地板默认偏好 |
 | `localStorage` | `cozy_clean_theme` | 明/暗 UI 主题 |
+| `IndexedDB` | `CozyCleanRugAlbumDB` | 焕新纪念相册的 Before/After WebP 快照记录 |
 | `IndexedDB` | `CozyCleanCustomRugsDB` | 用户上传生成的自定义 3D 地毯图片与参数记录 |
 
 ---

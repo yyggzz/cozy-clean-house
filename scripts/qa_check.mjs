@@ -108,11 +108,13 @@ if (importLinkErrors === 0) {
 // =========================================================
 console.log('\n[2/4] Verifying relative asset & module links...');
 const scanFiles = [
+  path.join(ROOT, 'public/index.html'),
   path.join(RUG_SPA_DIR, 'index.html'),
   path.join(RUG_SPA_DIR, 'studio.html'),
+  path.join(RUG_SPA_DIR, 'styles/rug-spa.css'),
   ...jsFiles
 ];
-const assetRe = /['"`]((?:\.\/|\.\.\/)+[^'"`\s?#$]+?\.(?:js|css|webp|png|jpg|jpeg|glb|json|html))(?:\?[^'"`\s]*)?['"`]/g;
+const assetRe = /(?:['"`]|url\(\s*['"`]?)((?:\.\/|\.\.\/)+[^'"`\s?#$)]+?\.(?:js|css|webp|png|jpg|jpeg|glb|json|html))(?:\?[^'"`\s)]*)?(?:['"`]|\s*\))/g;
 const checkedRefs = new Set();
 let missingCount = 0;
 

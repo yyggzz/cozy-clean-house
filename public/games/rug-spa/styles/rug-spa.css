@@ -74,16 +74,6 @@ body {
   flex-shrink: 0;
 }
 
-.step-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .stage-wrap {
   position: relative;
   flex: 1;
@@ -245,19 +235,6 @@ body.rail-collapsed .rail-reopen-btn {
 .mini-btn.active {
   background: var(--accent);
   color: var(--accent-fg);
-}
-
-.slider-panel {
-  padding: 10px 13px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 215px;
 }
 
 .slider-row {
@@ -916,37 +893,6 @@ body.rail-collapsed .rail-reopen-btn {
   flex-shrink: 0;
 }
 
-.brush-size-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.size-pill {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.size-pill.active {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-}
-
 .sound-btn {
   width: 30px;
   height: 30px;
@@ -1048,7 +994,6 @@ body.rail-collapsed .rail-reopen-btn {
   .left-rail { width: 205px; top: 10px; left: 10px; bottom: 72px; }
   .rug-info-desc { display: none; }
   .studio-controls { top: 10px; right: 10px; }
-  .slider-panel { width: 175px; padding: 8px 10px; }
   .tool-dock-wrap { bottom: 10px; max-width: calc(100% - 16px); }
   .tool-btn { padding: 5px 8px; font-size: 11.5px; }
   .forge-drawer {
@@ -1060,7 +1005,6 @@ body.rail-collapsed .rail-reopen-btn {
     max-height: 54vh;
   }
   .forge-sliders { grid-template-columns: 1fr; }
-  .stage-author-panel { width: 190px; }
 }
 
 /* Dual-Page Mode Gating: Public Player Mode vs Developer Studio Mode */

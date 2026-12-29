@@ -42,7 +42,7 @@ python3 scripts/process_rug.py \
 
 | 工具 | 脚本 | 输出 GLB |
 | :--- | :--- | :--- |
-| LED 吸尘器（含可旋转滚刷） | `scripts/build_vacuum_glb.py` | `models/vacuum_hero.glb` |
+| LED 吸尘器（含可旋转滚刷） | `scripts/build_vacuum_glb.py` | `models/vacuum_body.glb` |
 | 泡沫喷壶（含透明刻度瓶与按压扳机） | `scripts/build_foam_cannon_glb.py` | `models/foam_cannon.glb` |
 | 电动圆刷（含独立旋转刷盘） | `scripts/build_rotary_scrubber_glb.py` | `models/rotary_scrubber.glb` |
 | 高压扇形水枪（含独立扳机） | `scripts/build_pressure_gun_glb.py` | `models/pressure_gun.glb` |
@@ -54,6 +54,8 @@ python3 scripts/process_rug.py \
 ```bash
 blender --background --python scripts/build_vacuum_glb.py
 ```
+
+> 另保留可选的 `scripts/generate_3d_tool.py`（基于 `fal-ai/trellis-2` 的 Image-to-3D GLB 生成脚本），便于后续快速探索新 3D 道具原型。
 
 ---
 
@@ -75,7 +77,18 @@ blender --background --python scripts/render_tool_icons.py
 
 ---
 
-## 5. 资产变更后必跑校验
+## 5. 精装亚麻布面 UI 母版与 9-Slice 贴图（`public/assets/ui/`）
+
+单张焕新对比结算卡与「焕新纪念相册」共享同一套实拍级精装亚麻布面（Concept B）素材，确保两处界面在织纹密度、3D 凹陷车线与 45° 斜切内凹裱窗上 1:1 一致：
+- `bookcloth_master_plate[_dark].webp`：单张结算卡实拍母版（800×1010）
+- `bookcloth_shell_9slice[_dark].webp`：纪念相册 9-slice 精装外框与 3D 压线包边
+- `bookcloth_garment_label[_dark].webp`：棉布缝制织标抬头贴图
+- `bookcloth_window_9slice[_dark].webp`：45° 斜切 2mm 内凹照片裱窗 9-slice 贴图
+- `linen_fabric_tile.webp` / `linen_fabric_dark.webp` / `linen_bookcloth_teal.webp`：1:1 原生织纹缝线按钮与高清纪念图导出底纹
+
+---
+
+## 6. 资产变更后必跑校验
 
 每次增删贴图、模型或修改 `rug-catalog.js` 后，务必执行：
 

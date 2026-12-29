@@ -9,7 +9,7 @@
 | 页面 | 路径 | 说明 |
 | :--- | :--- | :--- |
 | **游戏大厅首页** | `/` | 《解压清洁屋》合集入口 |
-| **地毯深层洗护（玩家版）** | `/games/rug-spa/` | 公开玩家体验：全屏沉浸式 3D 地毯洗护（吸尘 → 泡沫 → 圆刷 → 冲水 → 刮水 → 烘干 → 理绒）、3D 工具架、UV 验污灯、ASMR 音效 |
+| **地毯深层洗护（玩家版）** | `/games/rug-spa/` | 公开玩家体验：全屏沉浸式 3D 地毯洗护（吸尘 / 泡沫 / 圆刷 / 冲水 / 刮水 / 烘干 / 理绒自由组合）、3D 工具架、UV 验污灯、ASMR 音效、精装亚麻 Before/After 对比结算卡与焕新纪念相册 |
 | **地毯设计后台（开发版）** | `/games/rug-spa/studio.html` | 开发者专用工坊：分离式「🧶 质感设计（洁净预览：毛绒长度/颗粒/光泽/浮雕/4 组光照/3 套地板）」与「💩 脏污设计（实时脏污配方/上架/导出 JSON）」，以及传图实时定制 3D 地毯工坊 |
 
 ---
@@ -27,12 +27,13 @@ cozy-clean-house/
 │   ├── qa_check.mjs                    # 一键自动化质检（语法 / 断链 / 目录校验 / 清洗物理回归）
 │   ├── process_rug.py                  # 地毯平面图 -> PBR 贴图 + 异形 3D 轮廓提取流水线
 │   ├── build_*_glb.py                  # 6 件旗舰 3D 洗护工具 Blender 建模脚本
+│   ├── generate_3d_tool.py             # 可选 fal.ai Image-to-3D 道具生成脚本（备用）
 │   ├── render_tool_icons.py            # 从 Blender GLB 自动渲染透明底工具图标
 │   └── process_debris_assets.py        # 3D 固体杂物（枯叶/泥块/毛絮）纹理处理脚本
 └── public/
     ├── index.html                      # 合集大厅首页
     ├── vendor/                         # Three.js、GLTFLoader 等本地零外链依赖
-    ├── assets/                         # 地毯 PBR 贴图、地板贴图、杂物贴图、工具 UI 图标
+    ├── assets/                         # 地毯 PBR 贴图、地板贴图、杂物贴图、工具 UI 图标、精装亚麻 UI 贴图
     └── games/rug-spa/
         ├── index.html                  # 主页面 HTML 骨架（玩家版与设计后台共用，由 URL 模式切换）
         ├── studio.html                 # 开发者后台跳转入口（-> index.html?mode=studio）
@@ -42,6 +43,8 @@ cozy-clean-house/
         ├── rug-catalog.js              # 零过拟合地毯材质管线预设与关卡配置表
         ├── stage-presets.js            # 4 组工坊光照（晨光/晴日/柔光/暖夜）与 3 套地板预设
         ├── stage-store.js              # 每毯场景与脏污配置本地持久化存储
+        ├── player-progress-store.js    # 玩家焕新进度、纪念相册持久化（IndexedDB）与高清纪念图导出
+        ├── milestone-ui.js             # 精装亚麻 Before/After 对比结算卡与焕新纪念相册交互控制器
         ├── rug-geometry.js             # 接触阴影、有机 3D 轮廓、立体拷边、底衬与波斯流苏几何构建器
         ├── wash-sim-engine.js          # 1024×1024 双通道脏污/泡沫/水流/干湿物理仿真引擎
         ├── foam-3d-engine.js           # 3D 连续体积泡沫毯渲染引擎
@@ -53,7 +56,7 @@ cozy-clean-house/
         ├── custom-rug-forge.js         # 浏览器端实时传图 -> 3D 织物化地毯生成器
         ├── custom-rug-store.js         # 自定义地毯 IndexedDB 本地持久化
         ├── asmr-audio.js               # Web Audio 实时合成 ASMR 洗护与理绒音效
-        └── models/                     # 6 件洗护工具 GLB 模型（vacuum / foam / scrub / rinse / squeegee / dryer）
+        └── models/                     # 6 件洗护工具 GLB 模型（vacuum_body / foam_cannon / rotary_scrubber / pressure_gun / squeegee / air_dryer）
 ```
 
 ---
