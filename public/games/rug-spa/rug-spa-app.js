@@ -29,7 +29,7 @@ import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-sh
 import { createRugGeometryBuilders } from './rug-geometry.js?v=1';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
 import { createPlayerProgressStore } from './player-progress-store.js?v=3';
-import { createMilestoneUI } from './milestone-ui.js?v=4';
+import { createMilestoneUI } from './milestone-ui.js?v=5';
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
@@ -556,7 +556,7 @@ snapCanvas.height = 480;
 const snapCtx = snapCanvas.getContext('2d');
 const snapCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.08, 60);
 
-function captureRugSnapshot(rug) {
+function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   if (!rug || !renderer || !renderer.domElement) return null;
   const domW = renderer.domElement.width || 640;
   const domH = renderer.domElement.height || 480;
@@ -590,6 +590,7 @@ function captureRugSnapshot(rug) {
   const prevParticlesVis = washTools3D?.particles?.visible ?? false;
   const prevDropsVis = washTools3D?.waterDropletsMesh?.visible ?? false;
   const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
+  const prevFoamVis = activeFoamBlanket?.mesh?.visible ?? false;
   const prevGroomVis = spaToolVis?.root?.visible ?? false;
   const prevSpotVis = spotGuideGroup.visible;
   const prevRugScaleY = rugRoot.scale.y;
@@ -602,6 +603,7 @@ function captureRugSnapshot(rug) {
   if (washTools3D?.particles) washTools3D.particles.visible = false;
   if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = false;
   if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
+  if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = false;
   if (spaToolVis?.root) spaToolVis.root.visible = false;
   spotGuideGroup.visible = false;
   rugRoot.scale.set(1, 1, 1);
@@ -633,6 +635,7 @@ function captureRugSnapshot(rug) {
     if (washTools3D?.particles) washTools3D.particles.visible = prevParticlesVis;
     if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
     if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
+    if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = prevFoamVis;
     if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
     spotGuideGroup.visible = prevSpotVis;
     rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
@@ -763,7 +766,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
         if (!IS_STUDIO_MODE) {
           const debrisCleared = session ? session.initialDebris : (activeDebrisField?.state?.total || 0);
           const rec = playerProgressStore.recordCompletion(curRug.id, { debrisCleared });
-          const afterDataUrl = captureRugSnapshot(curRug);
+          const afterDataUrl = captureRugSnapshot(curRug, { hideFoam: true });
           const souvenir = {
             rugId: curRug.id,
             rugName: curRug.name,

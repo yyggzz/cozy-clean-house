@@ -1,10 +1,10 @@
 /**
- * Milestone B UI Controller — Refined Cotton-Linen Atelier Stationery Edition
- *   1. Clean, harmonious completion card:
- *      - Spatially intuitive Before/After split: LEFT = 清洗前 (BEFORE), RIGHT = 焕然一新 (AFTER)
- *      - Unhurried single reveal: 1.15s calm BEFORE hold -> 2.4s silky sweep -> settles peacefully at AFTER
- *      - Direct drag anywhere on the photo (plus ArrowLeft/ArrowRight & one-click Replay)
- *   2. Unified Refreshed Rug Souvenir Album Wall Modal
+ * Milestone B UI Controller — Concept B: Hardcover Linen Bookcloth & Woven Label Edition
+ *   1. Hardcover Bookcloth Completion Card:
+ *      - Unhurried single LEFT -> RIGHT reveal: 1.15s calm BEFORE view -> 2.4s silky wipe -> settles at AFTER
+ *      - Dual interactive scrubbing: drag directly on the recessed photo window OR the debossed brass slider rail
+ *      - One-click Replay button (↻ 重播) + ArrowLeft/ArrowRight fine scrubbing
+ *   2. Unified Hardcover Bookcloth Souvenir Album Wall Modal
  */
 
 import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js?v=3';
@@ -20,8 +20,9 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   const wipeWrap = document.getElementById('celebAfterClip');
   const wipeLine = document.getElementById('celebWipeLine');
   const dragKnob = document.getElementById('celebDragKnob');
-  const beforeTag = document.getElementById('celebBeforeTag');
-  const afterTag = document.getElementById('celebAfterTag');
+  const timelineTrack = document.getElementById('celebTimelineTrack');
+  const timelineFill = document.getElementById('celebTimelineFill');
+  const timelineDot = document.getElementById('celebTimelineDot');
   const replayBtn = document.getElementById('celebReplayBtn');
   const ledgerDate = document.getElementById('celebLedgerDate');
   const ledgerDebris = document.getElementById('celebStatDebris');
@@ -45,22 +46,22 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   let animHoldMs = 1150;
   let isModalOpen = false;
   let openedFromAlbum = false;
-  // dividerPos: 1 = divider at far right (100% BEFORE visible), 0 = divider at far left (100% AFTER visible)
-  let dividerPos = 0;
+  // currentProgress: 0 = 100% BEFORE, 1 = 100% AFTER (sweeps naturally LEFT -> RIGHT!)
+  let currentProgress = 1;
   let introPlaying = false;
 
   const HOLD_BEFORE_MS = 1150;
-  const REPLAY_HOLD_MS = 320;
+  const REPLAY_HOLD_MS = 340;
   const SWEEP_MS = 2400;
 
-  function applyDividerPosition(pos) {
-    const clamped = Math.max(0, Math.min(1, pos));
-    dividerPos = clamped;
+  function applyWipeProgress(p) {
+    const clamped = Math.max(0, Math.min(1, p));
+    currentProgress = clamped;
     const pct = clamped * 100;
 
     if (wipeWrap) {
-      // LEFT of divider = BEFORE (base img), RIGHT of divider = AFTER (clipped overlay)
-      wipeWrap.style.clipPath = `inset(0 0 0 ${pct}%)`;
+      // Reveal sparkling AFTER smoothly from LEFT -> RIGHT!
+      wipeWrap.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
     }
     if (wipeLine) {
       wipeLine.style.left = `${pct}%`;
@@ -72,12 +73,9 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
       const showKnob = clamped > 0.012 && clamped < 0.988;
       dragKnob.classList.toggle('settled', !showKnob);
     }
-    if (beforeTag) {
-      beforeTag.style.opacity = clamped > 0.14 ? '1' : '0';
-    }
-    if (afterTag) {
-      afterTag.style.opacity = clamped < 0.86 ? '1' : '0';
-    }
+    if (timelineFill) timelineFill.style.width = `${pct}%`;
+    if (timelineDot) timelineDot.style.left = `${pct}%`;
+    if (timelineTrack) timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
   }
 
   function stopIntroAnimation() {
@@ -92,15 +90,14 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     if (!isModalOpen || !introPlaying) return;
     const elapsed = now - animStart;
     if (elapsed < animHoldMs) {
-      // Hold full BEFORE (divider at far right = 1.0)
-      applyDividerPosition(1);
+      applyWipeProgress(0);
       animRaf = requestAnimationFrame(tickSingleSweep);
       return;
     }
     const t = Math.min(1, (elapsed - animHoldMs) / SWEEP_MS);
+    // Silky sine ease-in-out sweeping LEFT -> RIGHT
     const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    // Smoothly sweep divider from right (1.0 = BEFORE) -> left (0.0 = AFTER)
-    applyDividerPosition(1 - eased);
+    applyWipeProgress(eased);
     if (t < 1) {
       animRaf = requestAnimationFrame(tickSingleSweep);
     } else {
@@ -114,32 +111,34 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     introPlaying = true;
     animHoldMs = holdMs;
     animStart = performance.now();
-    applyDividerPosition(1);
+    applyWipeProgress(0);
     animRaf = requestAnimationFrame(tickSingleSweep);
   }
 
-  // Interactive direct drag on the photo (LEFT = BEFORE, RIGHT = AFTER)
-  if (photoStage) {
+  // Interactive manual scrubbing on BOTH recessed photo window AND debossed brass slider rail
+  function bindScrubSurface(el) {
+    if (!el) return;
     let dragging = false;
 
     const updateFromClientX = clientX => {
-      const rect = photoStage.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
       if (!rect || rect.width <= 1) return;
       const ratio = (clientX - rect.left) / rect.width;
-      applyDividerPosition(ratio);
+      applyWipeProgress(ratio);
     };
 
-    photoStage.addEventListener('pointerdown', e => {
+    el.addEventListener('pointerdown', e => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
       stopIntroAnimation();
       dragging = true;
-      photoStage.classList.add('scrubbing');
-      try { photoStage.setPointerCapture(e.pointerId); } catch (_) {}
+      el.classList.add('scrubbing');
+      if (photoStage) photoStage.classList.add('scrubbing');
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
       updateFromClientX(e.clientX);
     });
 
-    photoStage.addEventListener('pointermove', e => {
+    el.addEventListener('pointermove', e => {
       if (!dragging) return;
       e.preventDefault();
       updateFromClientX(e.clientX);
@@ -148,15 +147,19 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     const endDrag = e => {
       if (!dragging) return;
       dragging = false;
-      photoStage.classList.remove('scrubbing');
+      el.classList.remove('scrubbing');
+      if (photoStage) photoStage.classList.remove('scrubbing');
       try {
-        if (photoStage.hasPointerCapture?.(e.pointerId)) photoStage.releasePointerCapture(e.pointerId);
+        if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
       } catch (_) {}
     };
 
-    photoStage.addEventListener('pointerup', endDrag);
-    photoStage.addEventListener('pointercancel', endDrag);
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
   }
+
+  bindScrubSurface(photoStage);
+  bindScrubSurface(timelineTrack);
 
   function openCelebration(entry, { fromAlbum = false } = {}) {
     if (!modal || !entry) return;
@@ -187,6 +190,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 
+    // Calm 1.15s BEFORE hold -> smooth 2.4s LEFT -> RIGHT wipe -> settle cleanly at AFTER
     startSingleSweep(HOLD_BEFORE_MS);
   }
 
@@ -210,7 +214,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     }
     if (albumSub) {
       albumSub.textContent = albumEntries.length > 0
-        ? `工坊藏册 · 已收录 ${albumEntries.length} 张焕新地毯`
+        ? `精装藏册 · 已收录 ${albumEntries.length} 张焕新地毯`
         : '洗净并烘干任意地毯后，自动收录同机位前后对比纪念照';
     }
     if (!albumGrid) return;
@@ -220,7 +224,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
         <div class="album-empty">
           <div class="album-empty-icon">🧵</div>
           <div class="album-empty-title">焕新相册还是空的</div>
-          <div class="album-empty-desc">亲手洗净并烘干第一张地毯，就会自动拍下同机位对比纪念照收录在这里</div>
+          <div class="album-empty-desc">亲手洗净并烘干第一张地毯，就会自动拍下同机位对比纪念照装订在这里</div>
         </div>
       `;
       return;
@@ -340,7 +344,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     } else if (isModalOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       stopIntroAnimation();
       const step = e.shiftKey ? 0.12 : 0.05;
-      applyDividerPosition(dividerPos + (e.key === 'ArrowRight' ? step : -step));
+      applyWipeProgress(currentProgress + (e.key === 'ArrowRight' ? step : -step));
     }
   });
 
