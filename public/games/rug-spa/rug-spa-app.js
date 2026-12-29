@@ -1,12 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js';
-import { forgeCustomRug } from './custom-rug-forge.js';
-import {
-  encodeImageForStorage,
-  saveCustomRugRecord,
-  deleteCustomRugRecord,
-  loadAllCustomRugRecords
-} from './custom-rug-store.js';
 import {
   createNapSurface,
   BRUSH_TOOLS,
@@ -30,6 +23,9 @@ import { createRugGeometryBuilders } from './rug-geometry.js';
 import { createGroomTools3D } from './groom-tools-3d.js';
 import { createPlayerProgressStore } from './player-progress-store.js';
 import { createMilestoneUI } from './milestone-ui.js';
+import { CAM_PRESETS, createCameraInputController } from './camera-input-controller.js';
+import { createForgeController } from './forge-controller.js';
+import { createStudioAuthorController } from './studio-author-controller.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -780,7 +776,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
       setRecommendedRackTool(null);
       // Gently clear active drag & lift tool out of the way so the player savors the spotless rug unobstructed
       if (!IS_STUDIO_MODE) {
-        dragMode = null;
+        camInput.clearDragMode();
         brushRuntime.pressing = false;
         brushRuntime.hovering = false;
         brushRuntime.lastUv = null;
@@ -996,8 +992,6 @@ function clearRugRoot() {
   }
 }
 
-let studioDesignTab = 'material'; // 'material' (clean rug + texture/light) | 'dirt' (live dirty preview + publish)
-
 function getEffectivePileTopY(thickness = activeRugThickness, ratio = 0.92) {
   const liftMult = 0.86 + 0.14 * pileLengthMult;
   const extraPlush = (pileLengthMult - 1.0) * 0.020;
@@ -1103,7 +1097,7 @@ async function showRug(index, opts = {}) {
     workingStage = { ...stage };
     stageDirty = false;
     applyStageEnvironment(workingStage);
-    if (typeof syncStageAuthorUI === 'function') syncStageAuthorUI();
+    studioAuthor?.syncStageAuthorUI();
   }
 
   updateInfoUI(rug, index);
@@ -1259,7 +1253,7 @@ async function showRug(index, opts = {}) {
   activeNapSurface = napSurface;
   activeAlphaSampler = rug.isShaped ? getAlphaSampler(assets.alpha) : null;
   const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
-  const startClean = Boolean(inForge) || (IS_STUDIO_MODE && studioDesignTab === 'material');
+  const startClean = Boolean(inForge) || (IS_STUDIO_MODE && (studioAuthor ? studioAuthor.getStudioDesignTab() : 'material') === 'material');
   const washSurface = getOrCreateWashSurface(rug, topW, topD, activeAlphaSampler, startClean, stage);
   activeWashSurface = washSurface;
 
@@ -1422,58 +1416,17 @@ async function showRug(index, opts = {}) {
 }
 
 // =========================================================
-// 8. AUTO-FIT CAMERA + FULL ORBIT, PAN & MACRO ZOOM CONTROLS
-//    - Left drag: Orbit (or Pan when '🖐️ 拖移' is toggled on)
-//    - Right drag / Middle drag / Shift+Left / Space+Left: Pan
-//    - Wheel / Two-finger pinch: Zoom (up to 14.5 for tall rugs)
-// =========================================================
-const CAM_PRESETS = {
-  front: { theta: 0.0,  phi: 0.64, radius: 6.15, autoFit: true, look: [0, 0.05, 0] },
-  top:   { theta: 0.0,  phi: 0.03, radius: 6.55, autoFit: true, look: [0, 0.05, 0] },
-  macro: { theta: 0.0,  phi: 0.88, radius: 2.35, autoFit: false, look: [0, 0.05, 0] },
-  edge:  { theta: 0.56, phi: 1.08, radius: 1.08, autoFit: false, look: null }
-};
-
-function computeFitRadius(rug, phi) {
-  if (!rug) return 6.4;
-  const halfV = Math.tan((camera.fov * Math.PI) / 360);
-  const aspect = Math.max(0.65, camera.aspect || 1.5);
-  const padW = rug.width + (rug.hasFringe ? 0.62 : 0.36);
-  const padD = rug.depth + 0.36;
-  const apparentH = padD * Math.max(0.45, Math.cos(phi)) + rug.thickness * 1.5;
-  const rV = (apparentH * 0.63) / halfV;
-  const rH = (padW * 0.68) / (halfV * aspect);
-  return Math.max(5.8, Math.min(13.2, Math.max(rV, rH)));
-}
-
-const camState = {
-  theta: CAM_PRESETS.front.theta,
-  phi: CAM_PRESETS.front.phi,
-  radius: CAM_PRESETS.front.radius,
-  lookX: 0, lookY: 0.05, lookZ: 0,
-  targetTheta: CAM_PRESETS.front.theta,
-  targetPhi: CAM_PRESETS.front.phi,
-  targetRadius: CAM_PRESETS.front.radius,
-  targetLookX: 0, targetLookY: 0.05, targetLookZ: 0
-};
-
-// =========================================================
-// 8B. STEP 2: 3D TACTILE SPA TOOLS + NAP BRUSHING + ASMR AUDIO
+// 8. 3D TACTILE SPA TOOLS + CAMERA & POINTER INPUT CONTROLLER
 // =========================================================
 const asmrAudio = createAsmrAudioEngine();
-let activeTool = 'brush'; // 'view' | 'palm' | 'brush' | 'comb'
-let brushSizeKey = 'md';  // 'sm' | 'md' | 'lg'
-
-const raycaster = new THREE.Raycaster();
-const ndcPointer = new THREE.Vector2();
-
-const spaToolVis = createGroomTools3D(THREE, scene);
-const washTools3D = createWashTools3D(THREE, scene, sharedUniforms);
-
+let activeTool = IS_STUDIO_MODE ? 'view' : 'vacuum';
+let brushSizeKey = 'md';
 let studioMode = 'wash'; // 'wash' | 'groom'
 let lastWashTool = 'vacuum';
 let lastGroomTool = 'brush';
-activeTool = IS_STUDIO_MODE ? 'view' : 'vacuum';
+
+const spaToolVis = createGroomTools3D(THREE, scene);
+const washTools3D = createWashTools3D(THREE, scene, sharedUniforms);
 
 function isWashTool(k) { return Boolean(WASH_TOOLS[k]); }
 function isGroomTool(k) { return Boolean(BRUSH_TOOLS[k]); }
@@ -1535,446 +1488,34 @@ function syncSpaToolVisibility() {
 }
 syncSpaToolVisibility();
 
-const rugHorizonPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const planeHitPt = new THREE.Vector3();
-
-function projectPointerToRugPlane(clientX, clientY) {
-  if (!activeNapSurface) return null;
-  const rect = canvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
-  ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(ndcPointer, camera);
-
-  const pileTopY = getEffectivePileTopY(activeRugThickness, 0.92);
-  rugHorizonPlane.constant = -pileTopY;
-  if (!raycaster.ray.intersectPlane(rugHorizonPlane, planeHitPt)) return null;
-
-  const topW = activeNapSurface.state.widthWorld;
-  const topD = activeNapSurface.state.depthWorld;
-  const u = planeHitPt.x / topW + 0.5;
-  const v = -planeHitPt.z / topD + 0.5;
-  const brushR = getActiveBrushRadius();
-
-  // Generous outer apron so users can naturally start brushing/squeegeeing OUTSIDE any edge and sweep inward!
-  const apronMargin = brushR + 0.95;
-  const insideApron =
-    Math.abs(planeHitPt.x) <= topW * 0.5 + apronMargin &&
-    Math.abs(planeHitPt.z) <= topD * 0.5 + apronMargin;
-
-  const isSpillTool = activeTool === 'foam' || activeTool === 'scrub' || activeTool === 'rinse' || activeTool === 'squeegee';
-  const reachMult = isSpillTool ? 1.15 : 0.88;
-  let overlapsRug =
-    Math.abs(planeHitPt.x) <= topW * 0.5 + brushR * reachMult &&
-    Math.abs(planeHitPt.z) <= topD * 0.5 + brushR * reachMult;
-
-  if (overlapsRug && activeAlphaSampler) {
-    const probeSpan = isSpillTool ? 0.92 : 0.55;
-    const ru = (brushR * probeSpan) / Math.max(0.1, topW);
-    const rv = (brushR * probeSpan) / Math.max(0.1, topD);
-    const probe = (pu, pv) =>
-      pu >= 0 && pu <= 1 && pv >= 0 && pv <= 1 && activeAlphaSampler(pu, pv) >= 0.45;
-    overlapsRug =
-      probe(u, v) ||
-      probe(u - ru, v) || probe(u + ru, v) ||
-      probe(u, v - rv) || probe(u, v + rv);
-  }
-
-  return {
-    x: planeHitPt.x,
-    z: planeHitPt.z,
-    u,
-    v,
-    insideApron,
-    overlapsRug
-  };
-}
-
-const HUD_HOVER_SELECTORS = [
-  '.play-rack-card',
-  '#playUvBtn',
-  '#playResetWashBtn',
-  '.play-top-right',
-  '.play-brand-pill',
-  '#playStatusHud',
-  '.left-rail .rug-rail-box',
-  '.rail-reopen-btn',
-  '.studio-controls'
-];
-const HUD_HOVER_ELEMENTS = HUD_HOVER_SELECTORS
-  .map(sel => document.querySelector(sel))
-  .filter(Boolean);
-
-function isPointerNearHudChrome(clientX, clientY, marginPx = 22) {
-  if (milestoneUI.isAnyModalOpen()) {
-    return true;
-  }
-  for (let i = 0; i < HUD_HOVER_ELEMENTS.length; i++) {
-    const el = HUD_HOVER_ELEMENTS[i];
-    if (el.offsetParent === null) continue;
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
-    if (
-      clientX >= r.left - marginPx &&
-      clientX <= r.right + marginPx &&
-      clientY >= r.top - marginPx &&
-      clientY <= r.bottom + marginPx
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function releaseHoverForHud() {
-  if (dragMode !== 'brush') {
-    brushRuntime.hovering = false;
-    setActiveToolVisShown(false);
-    canvas.style.cursor = 'default';
-  }
-}
-
-HUD_HOVER_ELEMENTS.forEach(el => {
-  el.addEventListener('pointerenter', releaseHoverForHud);
+const camInput = createCameraInputController({
+  THREE,
+  canvas,
+  stageWrap,
+  camera,
+  RUGS,
+  BRUSH_SIZE_MULTS,
+  sharedUniforms,
+  brushRuntime,
+  washTools3D,
+  asmrAudio,
+  milestoneUI,
+  getActiveRugIndex: () => activeRugIndex,
+  getActiveRugThickness: () => activeRugThickness,
+  getReliefMult: () => reliefMult,
+  getEffectivePileTopY,
+  getActiveTool: () => activeTool,
+  getBrushSizeKey: () => brushSizeKey,
+  getActiveBrushRadius,
+  isWashTool,
+  getActiveNapSurface: () => activeNapSurface,
+  getActiveWashSurface: () => activeWashSurface,
+  getActiveAlphaSampler: () => activeAlphaSampler,
+  setActiveToolVisShown,
+  recomputeActiveWashStats,
+  syncWashProgressUI
 });
-
-function refreshCanvasCursor() {
-  if (panModeToggle || spaceHeld) {
-    canvas.style.cursor = dragMode === 'pan' ? 'grabbing' : 'move';
-  } else if (activeTool !== 'view' && (brushRuntime.hovering || dragMode === 'brush')) {
-    canvas.style.cursor = activeTool === 'palm' ? 'pointer' : 'none';
-  } else {
-    canvas.style.cursor = dragMode === 'orbit' ? 'grabbing' : 'default';
-  }
-}
-
-let panModeToggle = false;
-let spaceHeld = false;
-let dragMode = null; // 'brush' | 'orbit' | 'pan' | null
-let lastX = 0, lastY = 0;
-const activePointers = new Map();
-let lastPinchDist = 0;
-let lastPinchMid = null;
-
-function panCameraByPixels(dx, dy) {
-  const rug = RUGS[activeRugIndex] || { width: 4.5, depth: 3.0 };
-  const halfV = Math.tan((camera.fov * Math.PI) / 360);
-  const viewH = Math.max(260, stageWrap.clientHeight);
-  const worldPerPx = (2 * camState.radius * halfV) / viewH;
-
-  const cosT = Math.cos(camState.theta);
-  const sinT = Math.sin(camState.theta);
-  const rightX = cosT, rightZ = -sinT;
-  const fwdX = -sinT, fwdZ = -cosT;
-  const tiltBoost = 1 / Math.max(0.42, Math.cos(camState.phi));
-
-  camState.targetLookX += (-rightX * dx + fwdX * dy * Math.min(1.85, tiltBoost)) * worldPerPx;
-  camState.targetLookZ += (-rightZ * dx + fwdZ * dy * Math.min(1.85, tiltBoost)) * worldPerPx;
-
-  const maxX = rug.width * 0.68 + 0.5;
-  const maxZ = rug.depth * 0.68 + 0.5;
-  camState.targetLookX = Math.max(-maxX, Math.min(maxX, camState.targetLookX));
-  camState.targetLookZ = Math.max(-maxZ, Math.min(maxZ, camState.targetLookZ));
-}
-
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-window.addEventListener('keydown', e => {
-  if (e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
-    spaceHeld = true;
-    refreshCanvasCursor();
-  }
-});
-window.addEventListener('keyup', e => {
-  if (e.code === 'Space') {
-    spaceHeld = false;
-    refreshCanvasCursor();
-  }
-});
-
-canvas.addEventListener('pointerleave', () => {
-  if (dragMode !== 'brush') {
-    brushRuntime.hovering = false;
-    setActiveToolVisShown(false);
-    refreshCanvasCursor();
-  }
-});
-
-window.addEventListener('blur', () => {
-  activePointers.clear();
-  dragMode = null;
-  brushRuntime.hovering = false;
-  brushRuntime.pressing = false;
-  setActiveToolVisShown(false);
-  asmrAudio.stopStroke();
-  refreshCanvasCursor();
-});
-
-canvas.addEventListener('pointerdown', e => {
-  canvas.setPointerCapture(e.pointerId);
-  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-  if (activePointers.size === 1) {
-    const isInteractive = activeTool !== 'view';
-    const wantPan = panModeToggle || spaceHeld || e.shiftKey || e.button === 1 || (!isInteractive && e.button === 2);
-    const wantOrbitRight = isInteractive && e.button === 2 && !e.shiftKey;
-
-    lastX = e.clientX;
-    lastY = e.clientY;
-
-    if (wantPan) {
-      dragMode = 'pan';
-    } else if (wantOrbitRight) {
-      dragMode = 'orbit';
-    } else if (isInteractive && e.button === 0) {
-      const hit = projectPointerToRugPlane(e.clientX, e.clientY);
-      if (hit && hit.insideApron) {
-        dragMode = 'brush';
-        asmrAudio.ensureContext();
-        brushRuntime.hovering = true;
-        brushRuntime.pressing = hit.overlapsRug;
-        brushRuntime.worldX = hit.x;
-        brushRuntime.worldZ = hit.z;
-        brushRuntime.curUv = { u: hit.u, v: hit.v };
-        brushRuntime.lastUv = { u: hit.u, v: hit.v };
-        brushRuntime.lastWorld = { x: hit.x, z: hit.z };
-        brushRuntime.lastTime = performance.now();
-        sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
-        setActiveToolVisShown(true);
-
-        // Instant click spray/suction burst for vacuum / foam / scrub / rinse / dryer!
-        if (hit.overlapsRug && isWashTool(activeTool) && activeWashSurface && activeTool !== 'squeegee') {
-          const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
-          activeWashSurface.applyTool(hit.u, hit.v, hit.u, hit.v, activeTool, sizeMult, 0.025);
-          recomputeActiveWashStats();
-          syncWashProgressUI(true);
-        }
-      } else {
-        dragMode = 'orbit';
-      }
-    } else {
-      dragMode = 'orbit';
-    }
-    refreshCanvasCursor();
-  } else if (activePointers.size === 2) {
-    if (dragMode === 'brush') {
-      brushRuntime.pressing = false;
-      asmrAudio.stopStroke();
-    }
-    dragMode = null;
-    const pts = Array.from(activePointers.values());
-    lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-  }
-});
-
-canvas.addEventListener('pointermove', e => {
-  // Hover tracking: show 3D tool & hide OS cursor ONLY while actually over the rug and away from HUD toolbars!
-  if (activeTool !== 'view' && activePointers.size === 0 && !panModeToggle && !spaceHeld) {
-    const hit = projectPointerToRugPlane(e.clientX, e.clientY);
-    const nearHud = isPointerNearHudChrome(e.clientX, e.clientY);
-    if (hit && hit.overlapsRug && !nearHud) {
-      brushRuntime.hovering = true;
-      brushRuntime.worldX = hit.x;
-      brushRuntime.worldZ = hit.z;
-      brushRuntime.curUv = { u: hit.u, v: hit.v };
-      setActiveToolVisShown(true);
-    } else {
-      brushRuntime.hovering = false;
-      setActiveToolVisShown(false);
-    }
-    refreshCanvasCursor();
-    return;
-  }
-
-  if (!activePointers.has(e.pointerId)) return;
-  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-  if (activePointers.size === 1 && dragMode === 'brush') {
-    const hit = projectPointerToRugPlane(e.clientX, e.clientY);
-    if (hit && activeNapSurface) {
-      brushRuntime.hovering = true;
-      brushRuntime.pressing = hit.overlapsRug;
-      brushRuntime.worldX = hit.x;
-      brushRuntime.worldZ = hit.z;
-      brushRuntime.curUv = { u: hit.u, v: hit.v };
-      sharedUniforms.uBrushPos.value.set(hit.x, hit.z);
-      setActiveToolVisShown(true);
-
-      const now = performance.now();
-      const dtSec = Math.max(0.004, (now - (brushRuntime.lastTime || now)) / 1000);
-      const sizeMult = BRUSH_SIZE_MULTS[brushSizeKey] || 1.0;
-
-      if (brushRuntime.lastUv && brushRuntime.lastWorld) {
-        const vx = hit.x - brushRuntime.lastWorld.x;
-        const vz = hit.z - brushRuntime.lastWorld.z;
-        const movedW = Math.hypot(vx, vz);
-
-        if (movedW > 0.0025) {
-          const dirX = vx / movedW;
-          const dirZ = vz / movedW;
-          brushRuntime.lastDirX = dirX;
-          brushRuntime.lastDirZ = dirZ;
-          brushRuntime.targetYaw = Math.atan2(vx, vz);
-          const speed = movedW / dtSec;
-          brushRuntime.targetTilt = hit.overlapsRug ? Math.min(0.24, speed * 0.04) : 0.06;
-
-          if (hit.overlapsRug) {
-            const rug = RUGS[activeRugIndex];
-            const panX = rug ? hit.x / Math.max(0.8, rug.width * 0.5) : 0;
-
-            if (isWashTool(activeTool) && activeWashSurface) {
-              const res = activeWashSurface.applyTool(
-                brushRuntime.lastUv.u,
-                brushRuntime.lastUv.v,
-                hit.u,
-                hit.v,
-                activeTool,
-                sizeMult,
-                dtSec
-              );
-              // Squeegee, vacuum, and warm blow-dryer all visibly groom/fluff the carpet pile!
-              if (activeTool === 'squeegee' || activeTool === 'vacuum' || activeTool === 'dryer') {
-                activeNapSurface.stampStroke(
-                  brushRuntime.lastUv.u,
-                  brushRuntime.lastUv.v,
-                  hit.u,
-                  hit.v,
-                  'palm',
-                  sizeMult * (activeTool === 'vacuum' ? 1.04 : (activeTool === 'dryer' ? 0.96 : 0.88)),
-                  activeTool === 'dryer' ? 0.42 : (activeTool === 'vacuum' ? 0.92 : 0.75)
-                );
-              }
-              const pileY = 0.004 + activeRugThickness * reliefMult;
-              if (activeTool === 'squeegee') {
-                const surge = Math.min(1.0, res.pushedAmount * 4.5);
-                const dirtyRatio = res.pushedAmount > 0.001 ? Math.min(1.0, res.dirtyLoad / Math.max(0.02, res.pushedAmount)) : 0;
-                washTools3D.setSqueegeeWave(surge, dirtyRatio);
-                if (res.pushedAmount > 0.0015) {
-                  washTools3D.spawnParticles('squeegee', hit.x, pileY, hit.z, dirX, dirZ, surge > 0.25 ? 4 : 2);
-                }
-              } else if (activeTool === 'dryer') {
-                // Visible rising white evaporating steam clouds while drying damp carpet; golden air motes once dry!
-                if (res.pushedAmount > 0.0008) {
-                  washTools3D.spawnParticles('steam', hit.x, pileY, hit.z, dirX, dirZ, 3);
-                } else {
-                  washTools3D.spawnParticles('dryer', hit.x, pileY, hit.z, dirX, dirZ, 1);
-                }
-              } else if (res.needsFoam) {
-                // Dry rotary brushing naturally loosens dry dust & brittle mud without generating fake soap foam
-                if (res.pushedAmount > 0.0006) {
-                  washTools3D.spawnParticles('vacuum', hit.x, pileY, hit.z, dirX, dirZ, 1);
-                }
-              } else if (res.needsSoap) {
-                // Water-only wet scrubbing loosens mud & grime with subtle water droplets (no fake soap foam)
-                washTools3D.spawnParticles('rinse', hit.x, pileY, hit.z, dirX, dirZ, 1);
-              } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
-                // Wet/dry vacuum draws up surface foam & puddles with subtle intake mist
-                washTools3D.spawnParticles('foam', hit.x, pileY, hit.z, -dirX, -dirZ, 1);
-              } else {
-                washTools3D.spawnParticles(activeTool, hit.x, pileY, hit.z, dirX, dirZ, activeTool === 'rinse' ? 4 : 2);
-              }
-              asmrAudio.updateWashTool({
-                toolKey: activeTool,
-                speed,
-                intensity: Math.max(res.pushedAmount * 4.5, res.dirtyLoad),
-                wetLoad: Math.min(1.0, (res.wetFoamLoad || 0) * 4.2),
-                panX
-              });
-            } else {
-              activeNapSurface.stampStroke(
-                brushRuntime.lastUv.u,
-                brushRuntime.lastUv.v,
-                hit.u,
-                hit.v,
-                activeTool,
-                sizeMult,
-                1.0
-              );
-              asmrAudio.updateStroke({
-                speed,
-                matType: rug?.matType ?? 0,
-                toolKey: activeTool,
-                panX
-              });
-            }
-          } else {
-            asmrAudio.stopStroke();
-          }
-        }
-      }
-      brushRuntime.lastUv = { u: hit.u, v: hit.v };
-      brushRuntime.lastWorld = { x: hit.x, z: hit.z };
-      brushRuntime.lastTime = now;
-    }
-    return;
-  }
-
-  if (activePointers.size === 1 && dragMode) {
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (dragMode === 'pan') {
-      panCameraByPixels(dx, dy);
-    } else if (dragMode === 'orbit') {
-      camState.targetTheta -= dx * 0.0065;
-      camState.targetPhi = Math.max(0.03, Math.min(1.36, camState.targetPhi - dy * 0.0055));
-    }
-    clearCamPresetHighlight();
-  } else if (activePointers.size === 2) {
-    const pts = Array.from(activePointers.values());
-    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-    if (lastPinchDist > 0) {
-      camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius * (lastPinchDist / dist)));
-    }
-    if (lastPinchMid) {
-      panCameraByPixels(mid.x - lastPinchMid.x, mid.y - lastPinchMid.y);
-    }
-    lastPinchDist = dist;
-    lastPinchMid = mid;
-    clearCamPresetHighlight();
-  }
-});
-
-function endPointer(e) {
-  activePointers.delete(e.pointerId);
-  if (activePointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
-  if (activePointers.size === 0) {
-    if (dragMode === 'brush') {
-      brushRuntime.pressing = false;
-      brushRuntime.lastUv = null;
-      brushRuntime.lastWorld = null;
-      brushRuntime.targetTilt = 0;
-      asmrAudio.stopStroke();
-    }
-    dragMode = null;
-    if (typeof e?.clientX === 'number' && typeof e?.clientY === 'number') {
-      const hit = projectPointerToRugPlane(e.clientX, e.clientY);
-      const keepTool = Boolean(hit && hit.overlapsRug && !isPointerNearHudChrome(e.clientX, e.clientY));
-      brushRuntime.hovering = keepTool;
-      setActiveToolVisShown(keepTool);
-    } else {
-      brushRuntime.hovering = false;
-      setActiveToolVisShown(false);
-    }
-    refreshCanvasCursor();
-  }
-}
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
-canvas.addEventListener('lostpointercapture', endPointer);
-
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius + e.deltaY * 0.0032));
-  clearCamPresetHighlight();
-}, { passive: false });
-
-function clearCamPresetHighlight() {
-  document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
-}
+const { camState, computeFitRadius, refreshCanvasCursor } = camInput;
 
 // =========================================================
 // 9. UI BINDINGS
@@ -2040,8 +1581,8 @@ function buildRugDock() {
       thumbImg.alt = r.name || r.short || '地毯';
     }
     card.onclick = async () => {
-      if (IS_STUDIO_MODE && forgeDrawer.classList.contains('open') && idx !== forgeState.targetIndex) {
-        await cancelForgeDrawer({ restorePrev: false });
+      if (IS_STUDIO_MODE && forgeCtrl.isForgeOpen() && idx !== forgeCtrl.getTargetIndex()) {
+        await forgeCtrl.cancelForgeDrawer({ restorePrev: false });
       }
       if (idx < RUGS.length) showRug(idx);
       if (!IS_STUDIO_MODE && window.innerWidth <= 720) {
@@ -2063,7 +1604,7 @@ function buildRugDock() {
       editMini.textContent = '✏️';
       editMini.onclick = (e) => {
         e.stopPropagation();
-        openForgeDrawer(idx);
+        forgeCtrl.openForgeDrawer(idx);
       };
 
       const delMini = document.createElement('button');
@@ -2073,7 +1614,7 @@ function buildRugDock() {
       delMini.textContent = '🗑️';
       delMini.onclick = (e) => {
         e.stopPropagation();
-        deleteCustomRug(idx);
+        forgeCtrl.deleteCustomRug(idx);
       };
 
       acts.appendChild(editMini);
@@ -2095,339 +1636,8 @@ function buildRugDock() {
         <div class="rug-btn-tag">上传实时预览</div>
       </div>
     `;
-    addBtn.onclick = () => openForgeDrawer(null);
+    addBtn.onclick = () => forgeCtrl.openForgeDrawer(null);
     dock.appendChild(addBtn);
-  }
-}
-
-// =========================================================
-// 9B. LIVE 3D PREVIEW CUSTOM RUG FORGE CONTROLLER
-//     - Non-blocking left drawer: 3D canvas stays 100% live!
-//     - Instant debounced re-forge on every material/slider change
-//     - Full Create / Re-Edit / Delete / Cancel-Revert lifecycle
-// =========================================================
-const forgeDrawer = document.getElementById('customRugDrawer');
-const forgeDropzone = document.getElementById('forgeDropzone');
-const forgeFileInput = document.getElementById('forgeFileInput');
-const forgePreviewImg = document.getElementById('forgePreviewImg');
-const forgeFileMeta = document.getElementById('forgeFileMeta');
-const forgeNameInput = document.getElementById('forgeNameInput');
-const forgeThickSlider = document.getElementById('forgeThickSlider');
-const forgeBindSlider = document.getElementById('forgeBindSlider');
-const forgeReliefSlider = document.getElementById('forgeReliefSlider');
-const forgeTextileSlider = document.getElementById('forgeTextileSlider');
-const forgeGrainSlider = document.getElementById('forgeGrainSlider');
-const forgeBgTolSlider = document.getElementById('forgeBgTolSlider');
-const forgeBgTolWrap = document.getElementById('forgeBgTolWrap');
-const forgeGoldChk = document.getElementById('forgeGoldChk');
-const forgeFringeChk = document.getElementById('forgeFringeChk');
-const forgeFringeWrap = document.getElementById('forgeFringeWrap');
-const forgeOrganicChk = document.getElementById('forgeOrganicChk');
-const forgeStatus = document.getElementById('forgeStatus');
-const saveForgeBtn = document.getElementById('saveForgeBtn');
-const deleteForgeBtn = document.getElementById('deleteForgeBtn');
-
-let customRugSeq = 1;
-let livePreviewTimer = null;
-const forgeState = {
-  mode: 'create',        // 'create' | 'edit'
-  previousRugIndex: 0,   // restored on cancel in create mode
-  targetIndex: null,     // index in RUGS currently previewing live
-  originalSnapshot: null,// saved customParams snapshot for revert on cancel in edit mode
-  dirty: false,
-  img: null,
-  preset: 'tufted',
-  shape: 'rect'
-};
-
-function disposeBundleTextures(bundle) {
-  if (!bundle || !bundle.isCustomBundle) return;
-  ['albedo', 'normal', 'alpha', 'height', 'goldMask'].forEach(k => {
-    if (bundle[k]?.dispose) bundle[k].dispose();
-  });
-  if (bundle.alpha && bundle.contactShadow?.dispose) {
-    bundle.contactShadow.dispose();
-  }
-}
-
-function collectCurrentForgeParams() {
-  return {
-    img: forgeState.img,
-    name: forgeNameInput.value.trim() || `定制地毯 #${customRugSeq}`,
-    preset: forgeState.preset,
-    shape: forgeState.shape,
-    thicknessMult: Number(forgeThickSlider.value) / 100,
-    bindingMult: Number(forgeBindSlider.value) / 100,
-    reliefStrMult: Number(forgeReliefSlider.value) / 100,
-    textileAmt: Number(forgeTextileSlider.value) / 100,
-    grainScale: Number(forgeGrainSlider.value) / 100,
-    hasGoldMask: forgeGoldChk.checked,
-    hasFringe: forgeFringeChk.checked,
-    organicWave: forgeOrganicChk.checked,
-    bgTolerance: Number(forgeBgTolSlider.value)
-  };
-}
-
-function syncForgeUI() {
-  document.querySelectorAll('[data-forge-preset]').forEach(b => {
-    b.classList.toggle('active', b.dataset.forgePreset === forgeState.preset);
-  });
-  document.querySelectorAll('[data-forge-shape]').forEach(b => {
-    b.classList.toggle('active', b.dataset.forgeShape === forgeState.shape);
-  });
-  const isDiecut = forgeState.shape === 'diecut';
-  forgeBgTolWrap.style.display = isDiecut ? 'flex' : 'none';
-  forgeFringeWrap.style.opacity = isDiecut ? '0.45' : '1';
-  forgeFringeChk.disabled = isDiecut;
-  if (isDiecut) forgeFringeChk.checked = false;
-
-  document.getElementById('forgeTextileVal').textContent = `${forgeTextileSlider.value}%`;
-  document.getElementById('forgeGrainVal').textContent = `${forgeGrainSlider.value}%`;
-  document.getElementById('forgeThickVal').textContent = `${forgeThickSlider.value}%`;
-  document.getElementById('forgeBindVal').textContent = `${forgeBindSlider.value}%`;
-  document.getElementById('forgeReliefVal').textContent = `${forgeReliefSlider.value}%`;
-  document.getElementById('forgeBgTolVal').textContent = `${forgeBgTolSlider.value}`;
-
-  saveForgeBtn.disabled = !forgeState.img;
-  saveForgeBtn.textContent = forgeState.mode === 'edit' ? '✅ 保存修改' : '✅ 保存入库';
-  deleteForgeBtn.style.display = forgeState.mode === 'edit' ? 'inline-flex' : 'none';
-}
-
-async function applyLiveForge(params, { animatePop = false, markDraft = false } = {}) {
-  if (!params?.img) return;
-  const t0 = performance.now();
-
-  let rugId;
-  let idx = forgeState.targetIndex;
-  if (idx !== null && RUGS[idx]) {
-    rugId = RUGS[idx].id;
-  } else {
-    rugId = `custom_${customRugSeq++}`;
-  }
-
-  const { rugConfig, assetBundle, stats } = forgeCustomRug({
-    ...params,
-    id: rugId,
-    THREE,
-    maxAniso,
-    getRoundedContactTex,
-    makeShapedContactShadowTex
-  });
-  rugConfig.isDraft = Boolean(markDraft);
-
-  if (rugCache.has(rugId)) {
-    disposeBundleTextures(rugCache.get(rugId));
-  }
-  rugCache.set(rugId, assetBundle);
-
-  if (idx !== null && RUGS[idx]) {
-    RUGS[idx] = rugConfig;
-  } else {
-    RUGS.push(rugConfig);
-    idx = RUGS.length - 1;
-    forgeState.targetIndex = idx;
-  }
-
-  buildRugDock();
-  await showRug(idx, { animatePop, preserveEnv: true });
-
-  const ms = Math.round(performance.now() - t0);
-  const extras = [];
-  if (params.hasGoldMask) extras.push(`金线 ${stats.goldPct.toFixed(1)}%`);
-  if (params.shape === 'diecut') extras.push(`主体 ${stats.fgPct.toFixed(0)}%`);
-  forgeStatus.textContent = `✨ 实时 3D 预览已更新 (${ms}ms${extras.length ? ' · ' + extras.join(' · ') : ''})，可直接拖转右侧视角或点「锁边特写」`;
-}
-
-function scheduleLivePreview(delayMs = 110) {
-  if (!forgeState.img) return;
-  forgeState.dirty = true;
-  clearTimeout(livePreviewTimer);
-  forgeStatus.textContent = '⏳ 正在同步 3D 实时预览…';
-  livePreviewTimer = setTimeout(() => {
-    applyLiveForge(collectCurrentForgeParams(), {
-      animatePop: false,
-      markDraft: forgeState.mode === 'create'
-    }).catch(err => {
-      console.error(err);
-      forgeStatus.textContent = '预览更新失败，请尝试换图或微调抠图容差';
-    });
-  }, delayMs);
-}
-
-function setForgeImage(img, fileLabel = '', triggerLive = true) {
-  forgeState.img = img;
-  forgePreviewImg.src = img.src;
-  forgeDropzone.classList.add('has-image');
-  forgeFileMeta.style.display = 'block';
-  forgeFileMeta.textContent = `${img.naturalWidth || img.width} × ${img.naturalHeight || img.height} px · 点击可重新换图`;
-  if (!forgeNameInput.value.trim()) {
-    const clean = fileLabel.replace(/\.[^.]+$/, '').slice(0, 14);
-    forgeNameInput.value = clean || `定制地毯 #${customRugSeq}`;
-  }
-  syncForgeUI();
-  if (triggerLive) {
-    forgeState.dirty = true;
-    applyLiveForge(collectCurrentForgeParams(), {
-      animatePop: true,
-      markDraft: forgeState.mode === 'create'
-    }).catch(err => {
-      console.error(err);
-      forgeStatus.textContent = '预览生成失败，请换一张图片试试';
-    });
-  }
-}
-
-function loadForgeFile(file) {
-  if (!file || !file.type.startsWith('image/')) {
-    forgeStatus.textContent = '请上传有效的图片文件（JPG / PNG / WebP）';
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => setForgeImage(img, file.name || '', true);
-    img.onerror = () => { forgeStatus.textContent = '图片读取失败，请换一张试试'; };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-async function openForgeDrawer(editIndex = null) {
-  // If already open with an unsaved draft, cleanly discard previous session first
-  if (forgeDrawer.classList.contains('open')) {
-    await cancelForgeDrawer({ restorePrev: false });
-  }
-  clearTimeout(livePreviewTimer);
-  forgeState.previousRugIndex = activeRugIndex;
-  forgeState.dirty = false;
-
-  if (editIndex !== null && RUGS[editIndex]?.customParams) {
-    const p = RUGS[editIndex].customParams;
-    forgeState.mode = 'edit';
-    forgeState.targetIndex = editIndex;
-    forgeState.originalSnapshot = { ...p };
-    forgeState.preset = p.preset;
-    forgeState.shape = p.shape;
-    forgeNameInput.value = p.name;
-    forgeThickSlider.value = Math.round(p.thicknessMult * 100);
-    forgeBindSlider.value = Math.round(p.bindingMult * 100);
-    forgeReliefSlider.value = Math.round(p.reliefStrMult * 100);
-    forgeTextileSlider.value = Math.round((p.textileAmt ?? 1.0) * 100);
-    forgeGrainSlider.value = Math.round((p.grainScale ?? 1.0) * 100);
-    forgeBgTolSlider.value = p.bgTolerance;
-    forgeGoldChk.checked = p.hasGoldMask;
-    forgeFringeChk.checked = p.hasFringe;
-    forgeOrganicChk.checked = p.organicWave;
-    setForgeImage(p.img, p.name, false);
-    if (activeRugIndex !== editIndex) await showRug(editIndex);
-    forgeStatus.textContent = '已进入实时编辑模式：改动任意材质/滑块都会在右侧 3D 实时生效';
-  } else {
-    forgeState.mode = 'create';
-    forgeState.targetIndex = null;
-    forgeState.originalSnapshot = null;
-    forgeState.img = null;
-    forgeState.preset = 'tufted';
-    forgeState.shape = 'rect';
-    forgeDropzone.classList.remove('has-image');
-    forgePreviewImg.removeAttribute('src');
-    forgeFileMeta.style.display = 'none';
-    forgeNameInput.value = '';
-    forgeThickSlider.value = 100;
-    forgeBindSlider.value = 100;
-    forgeReliefSlider.value = 100;
-    forgeTextileSlider.value = 100;
-    forgeGrainSlider.value = 100;
-    forgeBgTolSlider.value = 36;
-    forgeGoldChk.checked = false;
-    forgeFringeChk.checked = false;
-    forgeOrganicChk.checked = true;
-    forgeFileInput.value = '';
-    forgeStatus.textContent = '上传或粘贴平面图，右侧 3D 舞台会立即实时预览效果';
-  }
-
-  syncForgeUI();
-  forgeDrawer.classList.add('open');
-  document.body.classList.add('forge-open');
-}
-
-function hideForgeDrawer() {
-  clearTimeout(livePreviewTimer);
-  forgeDrawer.classList.remove('open');
-  document.body.classList.remove('forge-open');
-}
-
-async function cancelForgeDrawer({ restorePrev = true } = {}) {
-  clearTimeout(livePreviewTimer);
-  const mode = forgeState.mode;
-  const tIdx = forgeState.targetIndex;
-  const prevIdx = forgeState.previousRugIndex;
-  const snap = forgeState.originalSnapshot;
-  const wasDirty = forgeState.dirty;
-
-  hideForgeDrawer();
-  forgeState.targetIndex = null;
-  forgeState.originalSnapshot = null;
-  forgeState.dirty = false;
-
-  if (mode === 'create' && tIdx !== null && RUGS[tIdx]?.isDraft) {
-    const draftId = RUGS[tIdx].id;
-    if (rugCache.has(draftId)) {
-      disposeBundleTextures(rugCache.get(draftId));
-      rugCache.delete(draftId);
-    }
-    RUGS.splice(tIdx, 1);
-    buildRugDock();
-    if (restorePrev) {
-      const safeIdx = Math.max(0, Math.min(prevIdx, RUGS.length - 1));
-      await showRug(safeIdx);
-    }
-  } else if (mode === 'edit' && wasDirty && snap && tIdx !== null && RUGS[tIdx]) {
-    // Revert edited custom rug cleanly back to its original snapshot!
-    forgeState.targetIndex = tIdx;
-    await applyLiveForge(snap, { animatePop: false, markDraft: false });
-    forgeState.targetIndex = null;
-  }
-  if (IS_STUDIO_MODE) syncStudioPreviewState();
-}
-
-async function saveForgeDrawer() {
-  if (!forgeState.img) return;
-  clearTimeout(livePreviewTimer);
-  const params = collectCurrentForgeParams();
-  await applyLiveForge(params, { animatePop: false, markDraft: false });
-  const savedIdx = forgeState.targetIndex;
-  if (savedIdx !== null && RUGS[savedIdx]) {
-    const rug = RUGS[savedIdx];
-    rug.isDraft = false;
-    // Persist cleanly into browser IndexedDB so custom rugs survive page reloads!
-    const imageDataUrl = encodeImageForStorage(params.img, params.shape);
-    await saveCustomRugRecord({
-      id: rug.id,
-      name: params.name,
-      preset: params.preset,
-      shape: params.shape,
-      thicknessMult: params.thicknessMult,
-      bindingMult: params.bindingMult,
-      reliefStrMult: params.reliefStrMult,
-      textileAmt: params.textileAmt,
-      grainScale: params.grainScale,
-      hasGoldMask: params.hasGoldMask,
-      hasFringe: params.hasFringe,
-      organicWave: params.organicWave,
-      bgTolerance: params.bgTolerance,
-      imageDataUrl,
-      createdAt: rug.createdAt || Date.now()
-    });
-  }
-  hideForgeDrawer();
-  forgeState.targetIndex = null;
-  forgeState.originalSnapshot = null;
-  forgeState.dirty = false;
-  buildRugDock();
-  if (savedIdx !== null && RUGS[savedIdx]) {
-    updateInfoUI(RUGS[savedIdx], savedIdx);
-    const dock = document.getElementById('rugDock');
-    dock.scrollTo({ top: dock.scrollHeight, behavior: 'smooth' });
   }
 }
 
@@ -2438,162 +1648,30 @@ document.getElementById('railReopenBtn').onclick = () => {
   document.body.classList.remove('rail-collapsed');
 };
 
-async function deleteCustomRug(idx) {
-  const rug = RUGS[idx];
-  if (!rug || !rug.isCustom) return;
-
-  // If deleting the rug currently open in the drawer, close drawer cleanly first
-  if (forgeDrawer.classList.contains('open') && forgeState.targetIndex === idx) {
-    hideForgeDrawer();
-    forgeState.targetIndex = null;
-    forgeState.originalSnapshot = null;
-    forgeState.dirty = false;
-  }
-
-  if (rugCache.has(rug.id)) {
-    disposeBundleTextures(rugCache.get(rug.id));
-    rugCache.delete(rug.id);
-  }
-  if (napCache.has(rug.id)) {
-    napCache.get(rug.id).dispose();
-    napCache.delete(rug.id);
-  }
-  if (washCache.has(rug.id)) {
-    washCache.get(rug.id).dispose();
-    washCache.delete(rug.id);
-  }
-  if (debrisCache.has(rug.id)) {
-    debrisCache.get(rug.id).field.dispose();
-    debrisCache.delete(rug.id);
-  }
-  deleteCustomRugRecord(rug.id).catch(() => {});
-  if (hasSavedStageOverride(rug.id)) {
-    stageStore.deleteOverride(rug.id);
-  }
-
-  const wasActive = (idx === activeRugIndex);
-  RUGS.splice(idx, 1);
-
-  if (forgeState.targetIndex !== null && forgeState.targetIndex > idx) {
-    forgeState.targetIndex--;
-  }
-
-  const nextActive = Math.max(0, Math.min(wasActive ? idx - 1 : (activeRugIndex > idx ? activeRugIndex - 1 : activeRugIndex), RUGS.length - 1));
-  activeRugIndex = nextActive;
-  buildRugDock();
-
-  if (wasActive) {
-    await showRug(nextActive);
-  } else {
-    updateInfoUI(RUGS[nextActive], nextActive);
-  }
-}
-
-document.getElementById('openForgeTopBtn').onclick = () => openForgeDrawer(null);
-document.getElementById('editCustomBtn').onclick = () => {
-  if (RUGS[activeRugIndex]?.isCustom) openForgeDrawer(activeRugIndex);
-};
-document.getElementById('deleteCustomBtn').onclick = () => {
-  if (RUGS[activeRugIndex]?.isCustom) deleteCustomRug(activeRugIndex);
-};
-deleteForgeBtn.onclick = () => {
-  if (forgeState.mode === 'edit' && forgeState.targetIndex !== null) {
-    deleteCustomRug(forgeState.targetIndex);
-  }
-};
-document.getElementById('closeForgeBtn').onclick = () => cancelForgeDrawer({ restorePrev: true });
-document.getElementById('cancelForgeBtn').onclick = () => cancelForgeDrawer({ restorePrev: true });
-saveForgeBtn.onclick = saveForgeDrawer;
-
-window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && forgeDrawer.classList.contains('open')) {
-    cancelForgeDrawer({ restorePrev: true });
-  }
-});
-
-// Clipboard paste support while drawer is open!
-window.addEventListener('paste', e => {
-  if (!forgeDrawer.classList.contains('open')) return;
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      const file = item.getAsFile();
-      if (file) loadForgeFile(file);
-      break;
-    }
-  }
-});
-
-forgeDropzone.addEventListener('click', () => forgeFileInput.click());
-forgeDropzone.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); forgeFileInput.click(); }
-});
-forgeFileInput.addEventListener('change', e => {
-  if (e.target.files?.[0]) loadForgeFile(e.target.files[0]);
-});
-forgeDropzone.addEventListener('dragover', e => {
-  e.preventDefault();
-  forgeDropzone.classList.add('dragover');
-});
-forgeDropzone.addEventListener('dragleave', () => forgeDropzone.classList.remove('dragover'));
-forgeDropzone.addEventListener('drop', e => {
-  e.preventDefault();
-  forgeDropzone.classList.remove('dragover');
-  if (e.dataTransfer?.files?.[0]) loadForgeFile(e.dataTransfer.files[0]);
-});
-
-document.querySelectorAll('[data-forge-preset]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    forgeState.preset = btn.dataset.forgePreset;
-    if (forgeState.preset === 'velvet') {
-      forgeGoldChk.checked = true;
-      forgeFringeChk.checked = false;
-    } else if (forgeState.preset === 'persian') {
-      forgeGoldChk.checked = false;
-      if (forgeState.shape === 'rect') forgeFringeChk.checked = true;
-    } else {
-      forgeGoldChk.checked = false;
-      forgeFringeChk.checked = false;
-    }
-    syncForgeUI();
-    scheduleLivePreview(20);
-  });
-});
-
-document.querySelectorAll('[data-forge-shape]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    forgeState.shape = btn.dataset.forgeShape;
-    syncForgeUI();
-    scheduleLivePreview(25);
-  });
-});
-
-[forgeTextileSlider, forgeGrainSlider, forgeThickSlider, forgeBindSlider, forgeReliefSlider, forgeBgTolSlider].forEach(sl => {
-  sl.addEventListener('input', () => {
-    syncForgeUI();
-    scheduleLivePreview(120);
-  });
-});
-
-[forgeGoldChk, forgeFringeChk, forgeOrganicChk].forEach(chk => {
-  chk.addEventListener('change', () => {
-    syncForgeUI();
-    scheduleLivePreview(25);
-  });
-});
-
-forgeNameInput.addEventListener('input', () => {
-  forgeState.dirty = true;
-  if (forgeState.targetIndex !== null && RUGS[forgeState.targetIndex]) {
-    const nextName = forgeNameInput.value.trim() || RUGS[forgeState.targetIndex].name;
-    RUGS[forgeState.targetIndex].name = nextName;
-    RUGS[forgeState.targetIndex].short = nextName.slice(0, 6);
-    if (RUGS[forgeState.targetIndex].customParams) {
-      RUGS[forgeState.targetIndex].customParams.name = nextName;
-    }
-    buildRugDock();
-  }
+// =========================================================
+// 9B. LIVE 3D PREVIEW CUSTOM RUG FORGE CONTROLLER
+// =========================================================
+const forgeCtrl = createForgeController({
+  THREE,
+  IS_STUDIO_MODE,
+  REQUESTED_RUG_ID,
+  RUGS,
+  rugCache,
+  napCache,
+  washCache,
+  debrisCache,
+  stageStore,
+  maxAniso,
+  getRoundedContactTex,
+  makeShapedContactShadowTex,
+  getActiveRugIndex: () => activeRugIndex,
+  setActiveRugIndex: idx => { activeRugIndex = idx; },
+  getEffectiveStage,
+  hasSavedStageOverride,
+  buildRugDock,
+  showRug,
+  updateInfoUI,
+  syncStudioPreviewState: () => studioAuthor.syncStudioPreviewState()
 });
 
 function applyCameraPresetByKey(camKey) {
@@ -2620,14 +1698,15 @@ const panModeBtn = document.getElementById('panModeBtn');
 const playPanBtn = document.getElementById('playPanBtn');
 
 function setPanMode(nextOn) {
-  panModeToggle = Boolean(nextOn);
-  if (panModeBtn) panModeBtn.classList.toggle('active', panModeToggle);
-  if (playPanBtn) playPanBtn.classList.toggle('active', panModeToggle);
+  const on = Boolean(nextOn);
+  camInput.setPanModeToggle(on);
+  if (panModeBtn) panModeBtn.classList.toggle('active', on);
+  if (playPanBtn) playPanBtn.classList.toggle('active', on);
   refreshCanvasCursor();
 }
 
-if (panModeBtn) panModeBtn.addEventListener('click', () => setPanMode(!panModeToggle));
-if (playPanBtn) playPanBtn.addEventListener('click', () => setPanMode(!panModeToggle));
+if (panModeBtn) panModeBtn.addEventListener('click', () => setPanMode(!camInput.isPanMode()));
+if (playPanBtn) playPanBtn.addEventListener('click', () => setPanMode(!camInput.isPanMode()));
 
 document.getElementById('playResetCamBtn')?.addEventListener('click', () => {
   setPanMode(false);
@@ -2648,7 +1727,7 @@ function setActiveTool(nextTool) {
   document.querySelectorAll('[data-tool]').forEach(b => {
     b.classList.toggle('active', b.dataset.tool === nextTool);
   });
-  if (activeTool !== 'view' && panModeToggle) {
+  if (activeTool !== 'view' && camInput.isPanMode()) {
     setPanMode(false);
   }
   setRecommendedRackTool(null);
@@ -2770,9 +1849,12 @@ document.getElementById('playSpotFinderBtn')?.addEventListener('click', () => {
 });
 
 const playSmoothBtn = document.getElementById('playSmoothBtn');
+const playSmoothText = document.getElementById('playSmoothText');
+const playSmoothIcon = document.getElementById('playSmoothIcon');
 let smoothSweepDirZ = -1; // -1 = sweep bottom->top (向上顺毛·亮泽), +1 = sweep top->bottom (向下逆毛·深邃)
 function syncSmoothAllLabel() {
-  if (playSmoothBtn) playSmoothBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 顺毛' : '⬇️ 逆毛';
+  if (playSmoothText) playSmoothText.textContent = smoothSweepDirZ < 0 ? '顺毛' : '逆毛';
+  if (playSmoothIcon) playSmoothIcon.classList.toggle('flipped', smoothSweepDirZ > 0);
 }
 syncSmoothAllLabel();
 function triggerSmoothAll() {
@@ -2820,262 +1902,37 @@ playSoundBtn?.addEventListener('click', toggleAsmrAudio);
 // =========================================================
 // 9C. DEVELOPER STUDIO STAGE, MATERIAL & DIRT AUTHORING CONTROLLER
 // =========================================================
-const studioPaneMaterial = document.getElementById('studioPaneMaterial');
-const studioPaneDirt = document.getElementById('studioPaneDirt');
-const studioPreviewLabel = document.getElementById('studioPreviewLabel');
-const stageSaveDot = document.getElementById('stageSaveDot');
-const dirtMudSlider = document.getElementById('dirtMudSlider');
-const dirtStainSlider = document.getElementById('dirtStainSlider');
-const dirtGrimeSlider = document.getElementById('dirtGrimeSlider');
-const dirtDustSlider = document.getElementById('dirtDustSlider');
-const dirtDebrisSlider = document.getElementById('dirtDebrisSlider');
-const stageSetCamBtn = document.getElementById('stageSetCamBtn');
-const stagePublishedChk = document.getElementById('stagePublishedChk');
-
-function syncStudioPreviewState() {
-  if (!IS_STUDIO_MODE || !activeWashSurface) return;
-  const rug = RUGS[activeRugIndex];
-  const inForge = document.getElementById('customRugDrawer')?.classList.contains('open');
-  if (studioDesignTab === 'material' || inForge || rug?.isDraft) {
-    activeWashSurface.resetClean();
-    if (activeDebrisField) activeDebrisField.clearAll();
-    recomputeActiveWashStats();
-    syncWashProgressUI(false);
-  } else {
-    applyStageDirtToRug(workingStage);
-  }
-}
-
-function setStudioDesignTab(nextTab) {
-  if (!IS_STUDIO_MODE) return;
-  studioDesignTab = nextTab === 'dirt' ? 'dirt' : 'material';
-  document.querySelectorAll('[data-studio-tab]').forEach(btn => {
-    const isActive = btn.dataset.studioTab === studioDesignTab;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-  });
-  if (studioPaneMaterial) studioPaneMaterial.classList.toggle('hidden', studioDesignTab !== 'material');
-  if (studioPaneDirt) studioPaneDirt.classList.toggle('hidden', studioDesignTab !== 'dirt');
-  if (studioPreviewLabel) {
-    studioPreviewLabel.textContent = studioDesignTab === 'material' ? '✨ 洁净原貌预览' : '🧪 实时脏污预览';
-  }
-  syncStudioPreviewState();
-}
-
-function syncStageAuthorUI() {
-  if (!IS_STUDIO_MODE) return;
-  const st = workingStage || DEFAULT_STAGE_CONFIG;
-  const mudPct = Math.round((st.mud ?? 1.0) * 100);
-  const stainPct = Math.round((st.stain ?? 1.0) * 100);
-  const grimePct = Math.round((st.grime ?? 1.0) * 100);
-  const dustPct = Math.round((st.dust ?? 1.0) * 100);
-  const debrisPct = Math.round((st.debrisDensity ?? 0.92) * 100);
-
-  if (dirtMudSlider) dirtMudSlider.value = String(mudPct);
-  if (dirtStainSlider) dirtStainSlider.value = String(stainPct);
-  if (dirtGrimeSlider) dirtGrimeSlider.value = String(grimePct);
-  if (dirtDustSlider) dirtDustSlider.value = String(dustPct);
-  if (dirtDebrisSlider) dirtDebrisSlider.value = String(debrisPct);
-
-  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  setTxt('dirtMudVal', `${mudPct}%`);
-  setTxt('dirtStainVal', `${stainPct}%`);
-  setTxt('dirtGrimeVal', `${grimePct}%`);
-  setTxt('dirtDustVal', `${dustPct}%`);
-  setTxt('dirtDebrisVal', `${debrisPct}%`);
-
-  if (stageSetCamBtn) {
-    stageSetCamBtn.textContent = st.defaultCam === 'top' ? '📐 默认: 俯视' : '📐 默认: 立体';
-  }
-  if (stagePublishedChk) {
-    stagePublishedChk.checked = st.published !== false;
-  }
-  if (stageSaveDot) {
-    if (stageDirty) {
-      stageSaveDot.textContent = '未保存';
-      stageSaveDot.classList.remove('saved');
-    } else {
-      const curRug = RUGS[activeRugIndex];
-      stageSaveDot.textContent = hasSavedStageOverride(curRug?.id) ? '已保存' : '预设';
-      stageSaveDot.classList.add('saved');
-    }
-  }
-}
-
-function markStageDirty() {
-  if (!IS_STUDIO_MODE) return;
-  stageDirty = true;
-  syncStageAuthorUI();
-}
-
-function saveCurrentStageConfig(silent = false) {
-  const rug = RUGS[activeRugIndex];
-  if (!rug || rug.isDraft) return;
-  stageStore.saveOverride(rug.id, workingStage);
-  stageDirty = false;
-  syncStageAuthorUI();
-  buildRugDock();
-  if (!silent) {
-    showStageToast(`💾 已保存「${rug.short}」的质感与脏污配置`);
-  }
-}
-
-if (IS_STUDIO_MODE) {
-  document.querySelectorAll('[data-studio-tab]').forEach(btn => {
-    btn.addEventListener('click', () => setStudioDesignTab(btn.dataset.studioTab));
-  });
-
-  let dirtLiveTimer = null;
-  const scheduleDirtApply = () => {
-    clearTimeout(dirtLiveTimer);
-    dirtLiveTimer = setTimeout(() => {
-      if (studioDesignTab === 'dirt') {
-        applyStageDirtToRug(workingStage);
-      }
-    }, 45);
-  };
-
-  const bindDirtSlider = (slider, field, valId) => {
-    if (!slider) return;
-    slider.addEventListener('input', () => {
-      const pct = Number(slider.value);
-      workingStage[field] = pct / 100;
-      const el = document.getElementById(valId);
-      if (el) el.textContent = `${pct}%`;
-      markStageDirty();
-      scheduleDirtApply();
-    });
-  };
-  bindDirtSlider(dirtMudSlider, 'mud', 'dirtMudVal');
-  bindDirtSlider(dirtStainSlider, 'stain', 'dirtStainVal');
-  bindDirtSlider(dirtGrimeSlider, 'grime', 'dirtGrimeVal');
-  bindDirtSlider(dirtDustSlider, 'dust', 'dirtDustVal');
-  bindDirtSlider(dirtDebrisSlider, 'debrisDensity', 'dirtDebrisVal');
-
-  document.getElementById('stageRollSeedBtn')?.addEventListener('click', () => {
-    workingStage.dirtSeed = Number((Math.random() * 500 + 1).toFixed(2));
-    markStageDirty();
-    if (studioDesignTab === 'dirt') applyStageDirtToRug(workingStage);
-  });
-
-  stageSetCamBtn?.addEventListener('click', () => {
-    const curCam = document.querySelector('[data-cam].active')?.dataset.cam;
-    workingStage.defaultCam = curCam === 'top' ? 'top' : (workingStage.defaultCam === 'top' ? 'front' : 'top');
-    const targetBtn = document.querySelector(`[data-cam="${workingStage.defaultCam}"]`);
-    if (targetBtn) targetBtn.click();
-    markStageDirty();
-  });
-
-  stagePublishedChk?.addEventListener('change', () => {
-    workingStage.published = stagePublishedChk.checked;
-    markStageDirty();
-  });
-
-  document.getElementById('stageSaveBtn')?.addEventListener('click', () => {
-    saveCurrentStageConfig(false);
-  });
-
-  document.getElementById('stageResetBtn')?.addEventListener('click', () => {
-    const rug = RUGS[activeRugIndex];
-    if (!rug) return;
-    stageStore.deleteOverride(rug.id);
-    workingStage = { ...getDefaultStageForRug(rug) };
-    stageDirty = false;
-    applyStageEnvironment(workingStage);
-    syncStudioPreviewState();
-    syncStageAuthorUI();
-    buildRugDock();
-    showStageToast(`↺ 已恢复「${rug.short}」为默认预设`);
-  });
-
-  document.getElementById('previewPlayerBtn')?.addEventListener('click', () => {
-    if (stageDirty) saveCurrentStageConfig(true);
-    const rug = RUGS[activeRugIndex];
-    const canTarget = rug && !rug.isDraft && workingStage.published !== false;
-    const url = canTarget ? `./index.html?rug=${encodeURIComponent(rug.id)}` : './index.html';
-    window.open(url, '_blank', 'noopener');
-    if (rug && workingStage.published === false) {
-      showStageToast('💡 本毯未勾选「上架到玩家页」，玩家页将显示已上架地毯');
-    }
-  });
-
-  document.getElementById('exportAllStageBtn')?.addEventListener('click', async () => {
-    if (stageDirty) saveCurrentStageConfig(true);
-    const out = {};
-    RUGS.forEach(r => {
-      if (r.isDraft) return;
-      out[r.id] = getEffectiveStage(r);
-    });
-    const text = JSON.stringify(out, null, 2);
-    try {
-      await navigator.clipboard.writeText(text);
-      showStageToast(`📋 已复制全部 ${Object.keys(out).length} 张地毯配置 JSON`);
-    } catch (_) {
-      window.prompt('复制以下配置 JSON（可直接用于更新 rug-catalog.js）：', text);
-    }
-  });
-}
-
-document.querySelectorAll('[data-light]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (!IS_STUDIO_MODE) return;
-    currentLightPreset = btn.dataset.light;
-    workingStage.light = currentLightPreset;
-    updateLighting();
-    document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('active', b === btn));
-    markStageDirty();
-  });
-});
-
-document.querySelectorAll('[data-floor]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (!IS_STUDIO_MODE) return;
-    workingStage.floor = btn.dataset.floor;
-    applyFloorPreset(btn.dataset.floor, false).catch(err => console.warn('[Floor] Switch failed:', err));
-    markStageDirty();
-  });
-});
-
-document.getElementById('sunAngleSlider').addEventListener('input', e => {
-  if (!IS_STUDIO_MODE) return;
-  sunAngleDeg = Number(e.target.value);
-  workingStage.sunAngle = sunAngleDeg;
-  document.getElementById('sunVal').textContent = `${sunAngleDeg}°`;
-  updateLighting();
-  syncContactShadowOffset();
-  markStageDirty();
-});
-
-document.getElementById('reliefSlider').addEventListener('input', e => {
-  if (!IS_STUDIO_MODE) return;
-  const pct = Number(e.target.value);
-  workingStage.relief = pct / 100;
-  applyReliefValue(workingStage.relief);
-  markStageDirty();
-});
-
-document.getElementById('pileLengthSlider')?.addEventListener('input', e => {
-  if (!IS_STUDIO_MODE) return;
-  const pct = Number(e.target.value);
-  workingStage.pileLength = pct / 100;
-  applyPileLengthValue(workingStage.pileLength);
-  markStageDirty();
-});
-
-document.getElementById('pileGrainSlider')?.addEventListener('input', e => {
-  if (!IS_STUDIO_MODE) return;
-  const pct = Number(e.target.value);
-  workingStage.pileGrain = pct / 100;
-  applyPileGrainValue(workingStage.pileGrain);
-  markStageDirty();
-});
-
-document.getElementById('sheenMultSlider')?.addEventListener('input', e => {
-  if (!IS_STUDIO_MODE) return;
-  const pct = Number(e.target.value);
-  workingStage.sheenMult = pct / 100;
-  applySheenMultValue(workingStage.sheenMult);
-  markStageDirty();
+const studioAuthor = createStudioAuthorController({
+  IS_STUDIO_MODE,
+  DEFAULT_STAGE_CONFIG,
+  RUGS,
+  stageStore,
+  getActiveRugIndex: () => activeRugIndex,
+  getWorkingStage: () => workingStage,
+  setWorkingStage: next => { workingStage = next; },
+  isStageDirty: () => stageDirty,
+  setStageDirty: val => { stageDirty = Boolean(val); },
+  getActiveWashSurface: () => activeWashSurface,
+  getActiveDebrisField: () => activeDebrisField,
+  getDefaultStageForRug,
+  getEffectiveStage,
+  hasSavedStageOverride,
+  applyStageEnvironment,
+  applyStageDirtToRug,
+  applyFloorPreset,
+  applyReliefValue,
+  applyPileLengthValue,
+  applyPileGrainValue,
+  applySheenMultValue,
+  setLightPreset: preset => { currentLightPreset = preset; },
+  setSunAngleDeg: deg => { sunAngleDeg = deg; },
+  updateLighting,
+  syncContactShadowOffset,
+  recomputeActiveWashStats,
+  syncWashProgressUI,
+  buildRugDock,
+  showStageToast,
+  isForgeOpen: () => forgeCtrl.isForgeOpen()
 });
 
 function applyTheme(theme) {
@@ -3190,7 +2047,7 @@ function animate() {
   }
 
   const pileTopY = getEffectivePileTopY(activeRugThickness, 0.94);
-  const isActivelyPressing = dragMode === 'brush' && brushRuntime.pressing;
+  const isActivelyPressing = camInput.getDragMode() === 'brush' && brushRuntime.pressing;
 
   // Continuous hold-to-suction / spray / scrub / rinse / dry even when holding still over tough dirt!
   if (
@@ -3254,7 +2111,7 @@ function animate() {
   if (activeWashSurface) {
     const fluidChanged = activeWashSurface.stepFluid(dt);
     brushRuntime.statsTimer += dt;
-    if (fluidChanged || debrisChanged || (dragMode === 'brush' && brushRuntime.statsTimer > 0.14)) {
+    if (fluidChanged || debrisChanged || (camInput.getDragMode() === 'brush' && brushRuntime.statsTimer > 0.14)) {
       brushRuntime.statsTimer = 0;
       recomputeActiveWashStats();
       syncWashProgressUI(true);
@@ -3475,56 +2332,9 @@ async function boot() {
   startGentleBackgroundPreload(initialIdx);
 
   // Restore user's locally saved custom rugs from IndexedDB seamlessly in the background!
-  restoreSavedCustomRugs().catch(err => console.warn('[CustomRugStore] Restore failed:', err));
+  forgeCtrl.restoreSavedCustomRugs().catch(err => console.warn('[CustomRugStore] Restore failed:', err));
 
   animate();
-}
-
-async function restoreSavedCustomRugs() {
-  const records = await loadAllCustomRugRecords();
-  if (!records.length) return;
-  for (const rec of records) {
-    const m = /^custom_(\d+)$/.exec(rec.id || '');
-    if (m) customRugSeq = Math.max(customRugSeq, Number(m[1]) + 1);
-    const img = await new Promise((resolve, reject) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.onerror = reject;
-      im.src = rec.imageDataUrl;
-    }).catch(() => null);
-    if (!img) continue;
-
-    const { rugConfig, assetBundle } = forgeCustomRug({
-      img,
-      id: rec.id,
-      name: rec.name,
-      preset: rec.preset || 'tufted',
-      shape: rec.shape || 'rect',
-      thicknessMult: rec.thicknessMult ?? 1.0,
-      bindingMult: rec.bindingMult ?? 1.0,
-      reliefStrMult: rec.reliefStrMult ?? 1.0,
-      textileAmt: rec.textileAmt ?? 1.0,
-      grainScale: rec.grainScale ?? 1.0,
-      hasGoldMask: Boolean(rec.hasGoldMask),
-      hasFringe: Boolean(rec.hasFringe),
-      organicWave: rec.organicWave !== false,
-      bgTolerance: rec.bgTolerance ?? 36,
-      THREE,
-      maxAniso,
-      getRoundedContactTex,
-      makeShapedContactShadowTex
-    });
-    rugConfig.createdAt = rec.createdAt || Date.now();
-    rugCache.set(rugConfig.id, assetBundle);
-    RUGS.push(rugConfig);
-  }
-  buildRugDock();
-  if (REQUESTED_RUG_ID && RUGS[activeRugIndex]?.id !== REQUESTED_RUG_ID) {
-    const customIdx = RUGS.findIndex(r => r.id === REQUESTED_RUG_ID);
-    if (customIdx >= 0 && (IS_STUDIO_MODE || getEffectiveStage(RUGS[customIdx]).published !== false)) {
-      await showRug(customIdx, { animatePop: false });
-    }
-  }
 }
 
 boot().catch(err => {

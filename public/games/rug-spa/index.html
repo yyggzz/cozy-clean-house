@@ -157,18 +157,8 @@
         </div>
 
         <div class="rack-tools-col hidden" id="playGroomRack">
-          <button class="rack-tool-btn" data-tool="palm" type="button" title="掌心抚摸：宽幅顺毛，打造细腻云雾丝光">
-            <div class="rack-tool-svg-wrap">
-              <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M29 22V12a2.5 2.5 0 0 0-5 0v8"/>
-                <path d="M24 18V9.5a2.5 2.5 0 0 0-5 0V20"/>
-                <path d="M19 20v-7.5a2.5 2.5 0 0 0-5 0V28"/>
-                <path d="M34 24v-7a2.5 2.5 0 0 0-5 0"/>
-                <path d="M14 26.5c-2.5 0-4 2-4 4.2 0 5.5 5 11.3 13 11.3 7.5 0 11-5.2 11-12v-6"/>
-                <path d="M8 14c2-2 4-2 6 0" opacity="0.55"/>
-                <path d="M35 12c2-2 4-2 6 0" opacity="0.55"/>
-              </svg>
-            </div>
+          <button class="rack-tool-btn" data-tool="palm" type="button" title="羊羔绒抚摸手套：宽幅顺毛，打造细腻云雾丝光">
+            <img class="rack-tool-img" src="../../assets/ui/tools/palm.webp" alt="抚摸" />
             <span class="rack-tool-name">抚摸</span>
           </button>
           <button class="rack-tool-btn" data-tool="brush" type="button" title="猪鬃软刷：轻柔拍松绒毛，梳出细腻顺毛光泽">
@@ -180,8 +170,14 @@
             <span class="rack-tool-name">梳毛</span>
           </button>
           <div class="rack-sep" aria-hidden="true"></div>
-          <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">⬆️ 顺毛</button>
-          <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
+          <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">
+            <svg id="playSmoothIcon" class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+            <span id="playSmoothText">顺毛</span>
+          </button>
+          <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">
+            <svg class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>揉乱</span>
+          </button>
         </div>
       </div>
 

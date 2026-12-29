@@ -250,6 +250,71 @@ def build_groom_comb():
     return objs
 
 
+def build_groom_palm():
+    """Build Scandinavian Lambswool & Sage-Linen Grooming Mitt ('抚摸') matching studio tool icons."""
+    wool = make_pbr_mat('LambswoolCream', (0.85, 0.76, 0.64), 0.84, 0.0)
+    sage_cuff = make_pbr_mat('SageLinenCuff', (0.18, 0.42, 0.38), 0.72, 0.0)
+    trim = make_pbr_mat('WarmLinenTrim', (0.68, 0.50, 0.32), 0.52, 0.04)
+    brass = make_pbr_mat('BrushedBrass', (0.83, 0.66, 0.34), 0.24, 0.88)
+    objs = []
+
+    # Main plush mitt body (soft rounded cushion oval)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=44, ring_count=24, radius=0.68, location=(0.0, 0.14, 0.22))
+    body = bpy.context.active_object
+    body.scale = (0.92, 1.24, 0.38)
+    body.data.materials.append(wool)
+    bpy.ops.object.shade_smooth()
+    objs.append(body)
+
+    # Soft finger-tip dome extension for natural glove silhouette
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=0.52, location=(0.0, 0.66, 0.22))
+    tip = bpy.context.active_object
+    tip.scale = (0.98, 0.78, 0.42)
+    tip.data.materials.append(wool)
+    bpy.ops.object.shade_smooth()
+    objs.append(tip)
+
+    # Sculpted ergonomic thumb lobe on the left side
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=18, radius=0.30, location=(-0.56, 0.04, 0.21))
+    thumb = bpy.context.active_object
+    thumb.scale = (0.85, 1.48, 0.68)
+    thumb.rotation_euler = Euler((0.0, 0.0, math.radians(34)), 'XYZ')
+    thumb.data.materials.append(wool)
+    bpy.ops.object.shade_smooth()
+    objs.append(thumb)
+
+    # Tactile quilted palm stitching band across the back of the mitt
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.56, depth=0.11, location=(0.0, -0.54, 0.22), rotation=(math.pi / 2, 0, 0))
+    band = bpy.context.active_object
+    band.scale = (1.02, 0.44, 1.0)
+    band.data.materials.append(trim)
+    bpy.ops.object.shade_smooth()
+    objs.append(band)
+
+    # Ribbed sage-teal woven linen wrist cuff
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.54, depth=0.40, location=(0.0, -0.78, 0.22), rotation=(math.pi / 2, 0, 0))
+    cuff = bpy.context.active_object
+    cuff.scale = (1.0, 0.43, 1.0)
+    cuff.data.materials.append(sage_cuff)
+    bpy.ops.object.shade_smooth()
+    objs.append(cuff)
+
+    # Brushed brass hanging eyelet button on cuff corner
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.075,
+        minor_radius=0.022,
+        major_segments=28,
+        minor_segments=14,
+        location=(0.38, -0.82, 0.40)
+    )
+    eyelet = bpy.context.active_object
+    eyelet.data.materials.append(brass)
+    bpy.ops.object.shade_smooth()
+    objs.append(eyelet)
+
+    return objs
+
+
 SPECS = [
     # (output_key, glb_file, rot_deg, elev_deg, fill_ratio)
     ('vacuum',   'vacuum_body.glb',     (6, 10, -42),  22, 0.84),
@@ -260,7 +325,21 @@ SPECS = [
     ('dryer',    'air_dryer.glb',       (6, 10, -48),  18, 0.84),
 ]
 
+only_keys = set()
+if '--' in sys.argv:
+    extra = sys.argv[sys.argv.index('--') + 1:]
+    for i, arg in enumerate(extra):
+        if arg == '--only' and i + 1 < len(extra):
+            only_keys.update(k.strip() for k in extra[i + 1].split(',') if k.strip())
+
+
+def should_render(key):
+    return not only_keys or key in only_keys
+
+
 for key, glb_name, rot_deg, elev_deg, fill_ratio in SPECS:
+    if not should_render(key):
+        continue
     reset_scene()
     glb_path = os.path.join(MODELS_DIR, glb_name)
     before = set(bpy.context.scene.objects)
@@ -270,13 +349,21 @@ for key, glb_name, rot_deg, elev_deg, fill_ratio in SPECS:
     fit_and_render(imported, out_png, rot_deg=rot_deg, elev_deg=elev_deg, fill_ratio=fill_ratio)
     print(f'[OK] Rendered {key} -> {out_png}')
 
-# Also render the 2 physical grooming tools in identical studio lighting
-reset_scene()
-brush_objs = build_groom_brush()
-fit_and_render(brush_objs, os.path.join(OUT_DIR, 'brush.png'), rot_deg=(10, 8, -32), elev_deg=26, fill_ratio=0.82)
-print('[OK] Rendered brush')
+# Also render the 3 physical grooming tools in identical studio lighting
+if should_render('palm'):
+    reset_scene()
+    palm_objs = build_groom_palm()
+    fit_and_render(palm_objs, os.path.join(OUT_DIR, 'palm.png'), rot_deg=(18, -10, -28), elev_deg=42, fill_ratio=0.82)
+    print('[OK] Rendered palm')
 
-reset_scene()
-comb_objs = build_groom_comb()
-fit_and_render(comb_objs, os.path.join(OUT_DIR, 'comb.png'), rot_deg=(8, 10, -34), elev_deg=24, fill_ratio=0.84)
-print('[OK] Rendered comb')
+if should_render('brush'):
+    reset_scene()
+    brush_objs = build_groom_brush()
+    fit_and_render(brush_objs, os.path.join(OUT_DIR, 'brush.png'), rot_deg=(10, 8, -32), elev_deg=26, fill_ratio=0.82)
+    print('[OK] Rendered brush')
+
+if should_render('comb'):
+    reset_scene()
+    comb_objs = build_groom_comb()
+    fit_and_render(comb_objs, os.path.join(OUT_DIR, 'comb.png'), rot_deg=(8, 10, -34), elev_deg=24, fill_ratio=0.84)
+    print('[OK] Rendered comb')

@@ -61,13 +61,15 @@ blender --background --python scripts/build_vacuum_glb.py
 
 ## 3. 从 3D 模型渲染透明底 UI 工具图标（`scripts/render_tool_icons.py`）
 
-玩家端右侧工具架使用的 8 张 256×256 棚拍透明底 WebP 图标（6 件洗护工具 + 软刷 + 宽齿梳）均直接从上述 3D GLB 模型离线 Cycles 渲染，保证图标与手中 3D 工具 100% 视觉一致：
+玩家端右侧工具架使用的 9 张 256×256 棚拍透明底 WebP 图标（6 件洗护工具 + 羊羔绒抚摸手套 + 软刷 + 宽齿梳）均直接从上述 3D 模型离线 Cycles 渲染，保证洗护与理绒双标签图标风格 100% 统一：
 
 ```bash
 blender --background --python scripts/render_tool_icons.py
+# 仅重渲单个工具图标示例：
+blender --background --python scripts/render_tool_icons.py -- --only palm
 ```
 
-输出位置：`public/assets/ui/tools/{vacuum,foam,scrub,rinse,squeegee,dryer,brush,comb}.webp`。
+输出位置：`public/assets/ui/tools/{vacuum,foam,scrub,rinse,squeegee,dryer,palm,brush,comb}.webp`。
 
 ---
 

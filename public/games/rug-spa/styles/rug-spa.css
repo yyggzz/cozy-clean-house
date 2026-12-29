@@ -1583,14 +1583,6 @@ html[data-app-mode="play"] .rug-btn-tag {
   filter: drop-shadow(0 7px 9px rgba(15, 118, 110, 0.32));
 }
 
-.rack-tool-svg-wrap {
-  width: 56px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-}
-
 .rack-tool-name {
   font-size: 10.5px;
   font-weight: 800;
@@ -1640,7 +1632,8 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .rack-groom-act {
   width: 100%;
-  padding: 6px 4px;
+  min-height: 32px;
+  padding: 6px 5px;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
@@ -1648,12 +1641,32 @@ html[data-app-mode="play"] .rug-btn-tag {
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
 
 .rack-groom-act:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.rack-act-icon {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  transition: transform 0.22s ease;
+}
+
+.rack-act-icon.flipped {
+  transform: rotate(180deg);
 }
 
 /* Standalone Boutique UV Inspection Lamp Button */

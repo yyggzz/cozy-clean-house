@@ -23,12 +23,15 @@ flowchart TD
     APP --> FOAM["foam-3d-engine.js (3D 体积泡沫毯)"]
     APP --> WATER["water-3d-engine.js (3D 流动清水与折射)"]
 
-    APP --> WTOOLS["wash-tools-3d.js (6 件洗护工具 GLB 与粒子)"]
+    APP --> CAM["camera-input-controller.js (镜头 / 轨道 / 平移 / 指针笔触)"]
+    APP --> STUDIO["studio-author-controller.js (设计后台调参 / 上架 / 导出)"]
+    APP --> FORGECTRL["forge-controller.js (自定义地毯实时预览抽屉)"]
+    FORGECTRL --> FORGE["custom-rug-forge.js + custom-rug-store.js"]
+    APP --> WTOOLS["wash-tools-3d.js (6 件洗护工具按需 GLB 与粒子)"]
     APP --> GTOOLS["groom-tools-3d.js (3 件理绒 3D 工具)"]
     APP --> AUDIO["asmr-audio.js (Web Audio ASMR 合成)"]
     APP --> PROGRESS["player-progress-store.js (焕新进度 / 相册存储 / 纪念图合成)"]
     APP --> MILESTONE["milestone-ui.js (精装对比结算卡与纪念相册 UI)"]
-    APP --> FORGE["custom-rug-forge.js + custom-rug-store.js"]
 ```
 
 ---
