@@ -26,7 +26,7 @@ import { createAsmrAudioEngine } from './asmr-audio.js?v=3';
 import { STAGE_STORAGE_KEY, FLOOR_KEY, THEME_KEY, hashStringSeed, createStageStore } from './stage-store.js?v=1';
 import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtyardDapplePlane, buildFloorDrain } from './stage-presets.js?v=1';
 import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=2';
-import { createRugGeometryBuilders } from './rug-geometry.js?v=1';
+import { createRugGeometryBuilders } from './rug-geometry.js?v=2';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
 import { createPlayerProgressStore } from './player-progress-store.js?v=3';
 import { createMilestoneUI } from './milestone-ui.js?v=5';
@@ -345,6 +345,7 @@ async function applyFloorPreset(key, persist = true) {
 // 5 & 6. MODULAR 3D CARPET SHADERS & GEOMETRY BUILDERS
 // =========================================================
 const {
+  backingMaterial,
   getRoundedContactTex,
   makeShapedContactShadowTex,
   createFringesGroup,
@@ -889,22 +890,30 @@ async function loadDetailMaps() {
   overlockCache = { albedo: ovAlbedo, height: ovHeight, normal: ovNormal };
 }
 
+const rugAssetInflight = new Map();
 async function ensureRugAssets(rug) {
   if (rugCache.has(rug.id)) return rugCache.get(rug.id);
-  const [albedo, normal, alpha, height, goldMask, contourUVs] = await Promise.all([
-    loadTex(rug.albedo, true),
-    loadTex(rug.normal, false),
-    rug.alpha ? loadTex(rug.alpha, false) : Promise.resolve(null),
-    rug.height ? loadTex(rug.height, false) : Promise.resolve(null),
-    rug.goldMask ? loadTex(rug.goldMask, false) : Promise.resolve(null),
-    rug.contourUrl ? fetch(rug.contourUrl).then(r => r.json()) : Promise.resolve(null)
-  ]);
-  const bundle = {
-    albedo, normal, alpha, height, goldMask, contourUVs,
-    contactShadow: alpha ? makeShapedContactShadowTex(alpha.image) : getRoundedContactTex(rug.cornerRadius)
-  };
-  rugCache.set(rug.id, bundle);
-  return bundle;
+  if (rugAssetInflight.has(rug.id)) return rugAssetInflight.get(rug.id);
+  const p = (async () => {
+    const [albedo, normal, alpha, height, goldMask, contourUVs] = await Promise.all([
+      loadTex(rug.albedo, true),
+      loadTex(rug.normal, false),
+      rug.alpha ? loadTex(rug.alpha, false) : Promise.resolve(null),
+      rug.height ? loadTex(rug.height, false) : Promise.resolve(null),
+      rug.goldMask ? loadTex(rug.goldMask, false) : Promise.resolve(null),
+      rug.contourUrl ? fetch(rug.contourUrl).then(r => r.json()) : Promise.resolve(null)
+    ]);
+    const bundle = {
+      albedo, normal, alpha, height, goldMask, contourUVs,
+      contactShadow: alpha ? makeShapedContactShadowTex(alpha.image) : getRoundedContactTex(rug.cornerRadius)
+    };
+    rugCache.set(rug.id, bundle);
+    return bundle;
+  })().finally(() => {
+    rugAssetInflight.delete(rug.id);
+  });
+  rugAssetInflight.set(rug.id, p);
+  return p;
 }
 
 function syncContactShadowOffset() {
@@ -1023,7 +1032,9 @@ function applyStageEnvironment(stageCfg) {
   }
 }
 
+let showRugSeq = 0;
 async function showRug(index, opts = {}) {
+  const reqSeq = ++showRugSeq;
   const animatePop = opts.animatePop !== false;
   const preserveEnv = Boolean(opts.preserveEnv);
   const rug = RUGS[index];
@@ -1042,7 +1053,9 @@ async function showRug(index, opts = {}) {
   updateInfoUI(rug, index);
 
   const assets = await ensureRugAssets(rug);
+  if (reqSeq !== showRugSeq) return;
   const detail = detailCache[rug.pipeline];
+  if (!detail) return;
 
   clearRugRoot();
 

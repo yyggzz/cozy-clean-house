@@ -504,11 +504,13 @@ export function createRugGeometryBuilders(THREE, { loadTex }) {
     mesh.position.y = 0.001;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.userData.sharedMaterial = true;
     return mesh;
   }
 
 
   return {
+    backingMaterial,
     makeRoundedContactShadowTex,
     getRoundedContactTex,
     makeShapedContactShadowTex,
