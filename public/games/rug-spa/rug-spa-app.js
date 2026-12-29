@@ -112,12 +112,20 @@ canvas.addEventListener('webglcontextlost', e => {
 
 canvas.addEventListener('webglcontextrestored', () => {
   webglContextLost = false;
-  if (activeWashSurface) {
-    if (activeWashSurface.washTex) activeWashSurface.washTex.needsUpdate = true;
-    if (activeWashSurface.dirtTex) activeWashSurface.dirtTex.needsUpdate = true;
-    if (activeWashSurface.waterTex) activeWashSurface.waterTex.needsUpdate = true;
-  }
-  if (activeNapSurface?.napTex) activeNapSurface.napTex.needsUpdate = true;
+  const markWashTextures = surf => {
+    if (!surf) return;
+    if (surf.texture) surf.texture.needsUpdate = true;
+    if (surf.dirtTexture) surf.dirtTexture.needsUpdate = true;
+    if (surf.grooveTexture) surf.grooveTexture.needsUpdate = true;
+    if (surf.waterTexture) surf.waterTexture.needsUpdate = true;
+    if (surf.waveTexture) surf.waveTexture.needsUpdate = true;
+  };
+  markWashTextures(activeWashSurface);
+  washCache.forEach(markWashTextures);
+  if (activeNapSurface?.texture) activeNapSurface.texture.needsUpdate = true;
+  napCache.forEach(surf => {
+    if (surf?.texture) surf.texture.needsUpdate = true;
+  });
   if (typeof showStageToast === 'function') {
     showStageToast('✨ 3D 画面已自动恢复');
   }
