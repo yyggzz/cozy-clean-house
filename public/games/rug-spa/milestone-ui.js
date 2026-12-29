@@ -1,10 +1,10 @@
 /**
- * Milestone B UI Controller — Raw Woven Linen Atelier Edition
- *   1. Linen-stitched Completion Showcase Card:
- *      - Single smooth 1.85s BEFORE -> AFTER intro sweep that settles calmly at AFTER (no endless loop!)
- *      - Direct interactive pointer scrubbing on BOTH the Before/After photo curtain (< > brass knob)
- *        AND the brushed-brass scrub rail underneath (plus ArrowLeft / ArrowRight fine adjustment)
- *   2. Refreshed Rug Souvenir Album Wall Modal (matching Linen Atelier craft cards)
+ * Milestone B UI Controller — Refined Cotton-Linen Atelier Stationery Edition
+ *   1. Clean, harmonious completion card:
+ *      - Spatially intuitive Before/After split: LEFT = 清洗前 (BEFORE), RIGHT = 焕然一新 (AFTER)
+ *      - Unhurried single reveal: 1.15s calm BEFORE hold -> 2.4s silky sweep -> settles peacefully at AFTER
+ *      - Direct drag anywhere on the photo (plus ArrowLeft/ArrowRight & one-click Replay)
+ *   2. Unified Refreshed Rug Souvenir Album Wall Modal
  */
 
 import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js?v=3';
@@ -20,14 +20,13 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   const wipeWrap = document.getElementById('celebAfterClip');
   const wipeLine = document.getElementById('celebWipeLine');
   const dragKnob = document.getElementById('celebDragKnob');
-  const timelineTrack = document.getElementById('celebTimelineTrack');
-  const timelineFill = document.getElementById('celebTimelineFill');
-  const timelineDot = document.getElementById('celebTimelineDot');
-  const stageBadge = document.getElementById('celebStageBadge');
+  const beforeTag = document.getElementById('celebBeforeTag');
+  const afterTag = document.getElementById('celebAfterTag');
   const replayBtn = document.getElementById('celebReplayBtn');
   const ledgerDate = document.getElementById('celebLedgerDate');
   const ledgerDebris = document.getElementById('celebStatDebris');
   const ledgerCount = document.getElementById('celebStatCount');
+  const actionsRow = document.getElementById('celebActionsRow');
   const downloadBtn = document.getElementById('celebDownloadBtn');
   const groomBtn = document.getElementById('celebGroomBtn');
   const nextBtn = document.getElementById('celebNextBtn');
@@ -43,43 +42,41 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   let albumEntries = [];
   let animRaf = 0;
   let animStart = 0;
-  let animHoldMs = 1250;
+  let animHoldMs = 1150;
   let isModalOpen = false;
   let openedFromAlbum = false;
-  let currentProgress = 1;
+  // dividerPos: 1 = divider at far right (100% BEFORE visible), 0 = divider at far left (100% AFTER visible)
+  let dividerPos = 0;
   let introPlaying = false;
 
-  // Unhurried, crystal-clear single reveal: 1.25s calm BEFORE view -> 2.5s silky wipe -> rest peacefully at AFTER
-  const HOLD_BEFORE_MS = 1250;
-  const REPLAY_HOLD_MS = 380;
-  const SWEEP_MS = 2500;
+  const HOLD_BEFORE_MS = 1150;
+  const REPLAY_HOLD_MS = 320;
+  const SWEEP_MS = 2400;
 
-  function applyWipeProgress(p) {
-    const clamped = Math.max(0, Math.min(1, p));
-    currentProgress = clamped;
+  function applyDividerPosition(pos) {
+    const clamped = Math.max(0, Math.min(1, pos));
+    dividerPos = clamped;
     const pct = clamped * 100;
 
     if (wipeWrap) {
-      // Reveal AFTER from left to right
-      wipeWrap.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      // LEFT of divider = BEFORE (base img), RIGHT of divider = AFTER (clipped overlay)
+      wipeWrap.style.clipPath = `inset(0 0 0 ${pct}%)`;
     }
     if (wipeLine) {
       wipeLine.style.left = `${pct}%`;
-      const lineVisible = clamped > 0.006 && clamped < 0.994;
+      const lineVisible = clamped > 0.008 && clamped < 0.992;
       wipeLine.style.opacity = lineVisible ? '1' : '0';
     }
     if (dragKnob) {
       dragKnob.style.left = `${pct}%`;
-      const showKnob = clamped > 0.01 && clamped < 0.99;
+      const showKnob = clamped > 0.012 && clamped < 0.988;
       dragKnob.classList.toggle('settled', !showKnob);
     }
-    if (timelineFill) timelineFill.style.width = `${pct}%`;
-    if (timelineDot) timelineDot.style.left = `${pct}%`;
-    if (timelineTrack) timelineTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
-    if (stageBadge) {
-      if (clamped < 0.08) stageBadge.textContent = 'BEFORE · 清洗前';
-      else if (clamped > 0.92) stageBadge.textContent = 'AFTER · 焕然一新';
-      else stageBadge.textContent = 'BEFORE → AFTER';
+    if (beforeTag) {
+      beforeTag.style.opacity = clamped > 0.14 ? '1' : '0';
+    }
+    if (afterTag) {
+      afterTag.style.opacity = clamped < 0.86 ? '1' : '0';
     }
   }
 
@@ -95,14 +92,15 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     if (!isModalOpen || !introPlaying) return;
     const elapsed = now - animStart;
     if (elapsed < animHoldMs) {
-      applyWipeProgress(0);
+      // Hold full BEFORE (divider at far right = 1.0)
+      applyDividerPosition(1);
       animRaf = requestAnimationFrame(tickSingleSweep);
       return;
     }
     const t = Math.min(1, (elapsed - animHoldMs) / SWEEP_MS);
-    // Smooth sine ease-in-out so start & finish glide effortlessly
     const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    applyWipeProgress(eased);
+    // Smoothly sweep divider from right (1.0 = BEFORE) -> left (0.0 = AFTER)
+    applyDividerPosition(1 - eased);
     if (t < 1) {
       animRaf = requestAnimationFrame(tickSingleSweep);
     } else {
@@ -116,34 +114,32 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     introPlaying = true;
     animHoldMs = holdMs;
     animStart = performance.now();
-    applyWipeProgress(0);
+    applyDividerPosition(1);
     animRaf = requestAnimationFrame(tickSingleSweep);
   }
 
-  // Interactive manual scrubbing on BOTH photo curtain and brass scrub rail
-  function bindScrubSurface(el) {
-    if (!el) return;
+  // Interactive direct drag on the photo (LEFT = BEFORE, RIGHT = AFTER)
+  if (photoStage) {
     let dragging = false;
 
     const updateFromClientX = clientX => {
-      const rect = el.getBoundingClientRect();
+      const rect = photoStage.getBoundingClientRect();
       if (!rect || rect.width <= 1) return;
       const ratio = (clientX - rect.left) / rect.width;
-      applyWipeProgress(ratio);
+      applyDividerPosition(ratio);
     };
 
-    el.addEventListener('pointerdown', e => {
+    photoStage.addEventListener('pointerdown', e => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
       stopIntroAnimation();
       dragging = true;
-      el.classList.add('scrubbing');
-      if (photoStage) photoStage.classList.add('scrubbing');
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      photoStage.classList.add('scrubbing');
+      try { photoStage.setPointerCapture(e.pointerId); } catch (_) {}
       updateFromClientX(e.clientX);
     });
 
-    el.addEventListener('pointermove', e => {
+    photoStage.addEventListener('pointermove', e => {
       if (!dragging) return;
       e.preventDefault();
       updateFromClientX(e.clientX);
@@ -152,19 +148,15 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     const endDrag = e => {
       if (!dragging) return;
       dragging = false;
-      el.classList.remove('scrubbing');
-      if (photoStage) photoStage.classList.remove('scrubbing');
+      photoStage.classList.remove('scrubbing');
       try {
-        if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        if (photoStage.hasPointerCapture?.(e.pointerId)) photoStage.releasePointerCapture(e.pointerId);
       } catch (_) {}
     };
 
-    el.addEventListener('pointerup', endDrag);
-    el.addEventListener('pointercancel', endDrag);
+    photoStage.addEventListener('pointerup', endDrag);
+    photoStage.addEventListener('pointercancel', endDrag);
   }
-
-  bindScrubSurface(photoStage);
-  bindScrubSurface(timelineTrack);
 
   function openCelebration(entry, { fromAlbum = false } = {}) {
     if (!modal || !entry) return;
@@ -175,7 +167,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     if (atelierNoEl) {
       const idx = Math.max(1, albumEntries.findIndex(e => e.rugId === entry.rugId) + 1);
       const serial = String(idx).padStart(2, '0');
-      atelierNoEl.textContent = `ATELIER SOUVENIR · NO.${serial}`;
+      atelierNoEl.textContent = `ATELIER NO.${serial}`;
     }
     if (beforeImg) beforeImg.src = entry.beforeDataUrl || entry.afterDataUrl || '';
     if (afterImg) afterImg.src = entry.afterDataUrl || entry.beforeDataUrl || '';
@@ -189,12 +181,12 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
 
     if (groomBtn) groomBtn.style.display = fromAlbum ? 'none' : '';
     if (nextBtn) nextBtn.style.display = fromAlbum ? 'none' : '';
+    if (actionsRow) actionsRow.classList.toggle('single-action', fromAlbum);
 
     isModalOpen = true;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 
-    // Play the calm 1.25s BEFORE -> 2.5s silky reveal ONCE, then rest peacefully at AFTER
     startSingleSweep(HOLD_BEFORE_MS);
   }
 
@@ -218,8 +210,8 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     }
     if (albumSub) {
       albumSub.textContent = albumEntries.length > 0
-        ? `工坊手工藏册 · 已收录 ${albumEntries.length} 张焕新地毯`
-        : '洗净并烘干任意地毯后，自动收录同机位 Before / After 纪念照';
+        ? `工坊藏册 · 已收录 ${albumEntries.length} 张焕新地毯`
+        : '洗净并烘干任意地毯后，自动收录同机位前后对比纪念照';
     }
     if (!albumGrid) return;
 
@@ -227,8 +219,8 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
       albumGrid.innerHTML = `
         <div class="album-empty">
           <div class="album-empty-icon">🧵</div>
-          <div class="album-empty-title">焕新藏册还是空的</div>
-          <div class="album-empty-desc">亲手洗净并烘干第一张地毯，就会自动拍下同机位 Before / After 纪念照装裱在这里</div>
+          <div class="album-empty-title">焕新相册还是空的</div>
+          <div class="album-empty-desc">亲手洗净并烘干第一张地毯，就会自动拍下同机位对比纪念照收录在这里</div>
         </div>
       `;
       return;
@@ -252,7 +244,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
           </div>
           <div class="album-card-sub">
             <span>${formatSouvenirDate(entry.cleanedAt)} · 清理 ${entry.debrisCleared || 0} 处</span>
-            <button class="album-dl-btn" type="button" title="保存 Before / After 纪念图" aria-label="保存纪念图">
+            <button class="album-dl-btn" type="button" title="保存纪念图" aria-label="保存纪念图">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="7 10 12 15 17 10"/>
@@ -348,7 +340,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     } else if (isModalOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       stopIntroAnimation();
       const step = e.shiftKey ? 0.12 : 0.05;
-      applyWipeProgress(currentProgress + (e.key === 'ArrowRight' ? step : -step));
+      applyDividerPosition(dividerPos + (e.key === 'ArrowRight' ? step : -step));
     }
   });
 
