@@ -2207,7 +2207,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .boutique-backdrop.open .bookcloth-master-card,
-.boutique-backdrop.open .bookcloth-board {
+.boutique-backdrop.open .bookcloth-album-shell {
   transform: translateY(0) scale(1);
 }
 
@@ -2749,112 +2749,90 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 /* =========================================================
-   UNIFIED CONCEPT B HARDCOVER BOOKCLOTH SOUVENIR ALBUM WALL
+   PHOTOREALISTIC CONCEPT B HARDCOVER BOOKCLOTH SOUVENIR ALBUM WALL
+   (Exact same 9-slice photographed bookcloth shell + 3D debossed perimeter saddle-stitching,
+    real photographed sewn cotton garment label & 45-deg mitered 2mm deep die-cut photo windows!)
    ========================================================= */
-.bookcloth-board {
+.bookcloth-album-shell {
   position: relative;
-  border-radius: 4px;
-  background-color: #dfd6c7;
-  background-image:
-    linear-gradient(135deg, rgba(255, 251, 242, 0.24) 0%, rgba(226, 217, 202, 0.04) 48%, rgba(102, 82, 58, 0.18) 100%),
-    url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 210px 210px;
-  background-repeat: no-repeat, repeat;
-  border: 1px solid rgba(136, 116, 90, 0.42);
-  box-shadow:
-    16px 26px 56px rgba(20, 13, 6, 0.44),
-    4px 8px 18px rgba(32, 22, 10, 0.24),
-    inset 1.5px 1.5px 0 rgba(255, 252, 245, 0.68),
-    inset -3px -4px 7px rgba(92, 72, 48, 0.26);
+  width: min(748px, 94vw);
+  max-height: min(90vh, 780px);
+  /* 30px real photographed bookcloth edge + 3D debossed perimeter saddle-stitching via 9-slice border-image! */
+  border-style: solid;
+  border-width: 32px;
+  border-image-source: url('../../../assets/ui/bookcloth_shell_9slice.webp');
+  border-image-slice: 46 fill;
+  border-image-repeat: round;
+  border-radius: 3px;
+  padding: 6px 8px 8px;
   color: #352b21;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow:
+    16px 28px 56px rgba(18, 12, 6, 0.48),
+    4px 8px 18px rgba(28, 18, 8, 0.24);
   transform: translateY(16px) scale(0.96);
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-theme="dark"] .bookcloth-board {
-  background-color: #342d26;
-  background-image:
-    linear-gradient(135deg, rgba(255, 244, 224, 0.07) 0%, rgba(26, 20, 15, 0.06) 50%, rgba(6, 4, 3, 0.38) 100%),
-    url('../../../assets/ui/linen_fabric_dark.webp');
-  border-color: rgba(214, 190, 158, 0.24);
-  box-shadow: 16px 28px 66px rgba(0, 0, 0, 0.68), inset 1.5px 1.5px 0 rgba(255, 246, 232, 0.12);
-  color: #f2e9db;
-}
-
-.bookcloth-deboss-frame {
+/* Gentle unified afternoon sunlight wash across the entire hardcover album page */
+.bookcloth-album-shell::before {
+  content: '';
   position: absolute;
-  inset: 11px;
-  border-radius: 2px;
-  border: 1.25px dashed rgba(138, 120, 96, 0.54);
-  box-shadow:
-    inset 1px 1px 2px rgba(72, 54, 32, 0.22),
-    0 1px 0 rgba(255, 252, 245, 0.56);
+  inset: -32px;
   pointer-events: none;
   z-index: 1;
+  background: linear-gradient(128deg, rgba(255, 251, 242, 0.14) 0%, rgba(255, 250, 238, 0.0) 44%, rgba(62, 46, 28, 0.10) 100%);
 }
 
-[data-theme="dark"] .bookcloth-deboss-frame {
-  border-color: rgba(214, 190, 158, 0.28);
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.42);
+[data-theme="dark"] .bookcloth-album-shell {
+  border-image-source: url('../../../assets/ui/bookcloth_shell_9slice_dark.webp');
+  color: #f2e9db;
+  box-shadow: 16px 30px 66px rgba(0, 0, 0, 0.72);
 }
 
-.album-card-shell {
-  width: min(676px, 94vw);
-  max-height: min(85vh, 750px);
-  padding: 28px 30px 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.album-close-btn {
+  top: -10px;
+  right: -10px;
 }
 
 .album-header {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding-right: 32px;
+  gap: 10px 16px;
+  padding: 0 34px 12px 0;
+  border-bottom: 1px solid rgba(98, 80, 58, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 252, 244, 0.52);
 }
 
-.bookcloth-garment-label {
+[data-theme="dark"] .album-header {
+  border-bottom-color: rgba(0, 0, 0, 0.38);
+  box-shadow: 0 1px 0 rgba(255, 244, 226, 0.08);
+}
+
+/* Real Photographed Sewn Cream Woven Cotton Garment Label (Exact match to single completion card!) */
+.album-garment-label {
   position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 9px 26px 8px;
-  border-radius: 2px;
-  background-color: #f4efe3;
-  background-image:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(235, 228, 214, 0.56) 100%),
-    url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 150px 150px;
-  border: 1px solid rgba(154, 134, 108, 0.34);
-  box-shadow: 2px 4px 10px rgba(42, 30, 16, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  gap: 2px;
+  min-width: 214px;
+  padding: 12px 34px 11px;
+  background-image: url('../../../assets/ui/bookcloth_garment_label.webp');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 
-[data-theme="dark"] .bookcloth-garment-label {
-  background-color: #423930;
-  background-image: url('../../../assets/ui/linen_fabric_dark.webp');
-  border-color: rgba(214, 190, 158, 0.24);
+[data-theme="dark"] .album-garment-label {
+  background-image: url('../../../assets/ui/bookcloth_garment_label_dark.webp');
 }
-
-.label-stitch-bar {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  width: 6px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='12' viewBox='0 0 6 12'%3E%3Crect x='2.2' y='2.4' width='1.9' height='6.8' rx='0.95' fill='%2356432e' fill-opacity='0.28'/%3E%3Crect x='1.9' y='2' width='1.9' height='6.8' rx='0.95' fill='%23d7cbb7'/%3E%3C/svg%3E");
-  background-size: 6px 12px;
-  background-repeat: repeat-y;
-  pointer-events: none;
-}
-
-.label-stitch-bar.left { left: 7px; }
-.label-stitch-bar.right { right: 7px; }
 
 .album-title {
   margin: 0;
@@ -2873,7 +2851,8 @@ html[data-app-mode="play"] .rug-btn-tag {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #665440;
+  letter-spacing: 0.03em;
+  color: #5b4d3e;
 }
 
 [data-theme="dark"] .album-sub {
@@ -2882,53 +2861,98 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .album-grid {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
+  gap: 20px 22px;
   overflow-y: auto;
-  padding: 2px 3px 6px;
+  overflow-x: hidden;
+  padding: 4px 6px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 102, 76, 0.36) transparent;
 }
 
+.album-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.album-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.album-grid::-webkit-scrollbar-thumb {
+  background: rgba(124, 102, 76, 0.34);
+  border-radius: 999px;
+}
+
+.album-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 102, 76, 0.54);
+}
+
+[data-theme="dark"] .album-grid {
+  scrollbar-color: rgba(214, 190, 158, 0.30) transparent;
+}
+
+[data-theme="dark"] .album-grid::-webkit-scrollbar-thumb {
+  background: rgba(214, 190, 158, 0.28);
+}
+
+/* Die-Cut Directly Into the Bookcloth Album Page (No flat white sticker boxes!) */
 .album-card {
-  border-radius: 3px;
-  padding: 8px 8px 10px;
-  background-color: #f4efe3;
-  background-image:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(236, 229, 214, 0.62) 100%),
-    url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 150px 150px;
-  border: 1px solid rgba(142, 122, 96, 0.34);
-  box-shadow: 2px 5px 14px rgba(38, 26, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-
-[data-theme="dark"] .album-card {
-  background-color: #413830;
-  background-image: url('../../../assets/ui/linen_fabric_dark.webp');
-  border-color: rgba(214, 190, 158, 0.22);
-  box-shadow: 2px 6px 16px rgba(0, 0, 0, 0.40);
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: transform 0.18s ease;
 }
 
 .album-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(54, 98, 92, 0.58);
-  box-shadow: 3px 9px 20px rgba(38, 26, 12, 0.20);
+}
+
+/* Real Photographed 45-deg Mitered 2mm Deep Die-Cut Recessed Photo Window (9-slice exact twin!) */
+.album-photo-window {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  border-style: solid;
+  border-width: 13px;
+  border-image-source: url('../../../assets/ui/bookcloth_window_9slice.webp');
+  border-image-slice: 26;
+  border-image-repeat: round;
+  transition: filter 0.18s ease;
+}
+
+[data-theme="dark"] .album-photo-window {
+  border-image-source: url('../../../assets/ui/bookcloth_window_9slice_dark.webp');
+}
+
+.album-card:hover .album-photo-window {
+  filter: brightness(1.02);
 }
 
 .album-card-photo {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: 2px;
   overflow: hidden;
-  background: #dfd6c7;
+  background: #d8d0c3;
   cursor: pointer;
-  box-shadow: inset 3px 4px 8px rgba(26, 17, 8, 0.28);
+}
+
+/* Authentic 2mm deep bookboard overhang shadow cast directly onto each album rug photo */
+.album-card-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow:
+    inset 5px 7px 12px rgba(24, 15, 6, 0.36),
+    inset 1.5px 1.5px 2px rgba(24, 15, 6, 0.24),
+    inset -1px -1px 2px rgba(255, 252, 245, 0.22);
 }
 
 .album-photo-after,
@@ -2958,21 +2982,22 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .album-ba-chip {
   position: absolute;
-  bottom: 7px;
-  left: 7px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
   padding: 2.5px 7px;
   border-radius: 2px;
-  background: rgba(251, 246, 236, 0.92);
-  border: 1px solid rgba(132, 110, 82, 0.26);
+  background: rgba(248, 243, 232, 0.90);
+  border: 1px solid rgba(132, 110, 82, 0.30);
   color: #3a2d20;
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  box-shadow: 1px 2px 6px rgba(24, 16, 8, 0.20);
 }
 
 .album-card-meta {
-  padding: 1px 3px 0;
+  padding: 0 4px 2px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -2982,13 +3007,14 @@ html[data-app-mode="play"] .rug-btn-tag {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .album-card-title {
   font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 800;
+  letter-spacing: 0.04em;
   color: #30261c;
   white-space: nowrap;
   overflow: hidden;
@@ -3000,70 +3026,92 @@ html[data-app-mode="play"] .rug-btn-tag {
   color: #f4eadc;
 }
 
+/* Ink-Stamped Sage Badge Multiplied Onto the Silky Bookcloth Page */
 .album-stamp {
   flex-shrink: 0;
-  padding: 1.5px 6px;
+  padding: 1.5px 7px;
   border-radius: 2px;
-  border: 1px dashed rgba(54, 98, 92, 0.55);
-  background: rgba(54, 98, 92, 0.08);
-  color: #36625c;
+  border: 1px dashed rgba(54, 102, 92, 0.65);
+  background: transparent;
+  color: #316459;
   font-size: 10px;
   font-weight: 800;
+  letter-spacing: 0.04em;
+  mix-blend-mode: multiply;
 }
 
 [data-theme="dark"] .album-stamp {
   color: #70cbb8;
-  border-color: rgba(112, 203, 184, 0.42);
-  background: rgba(54, 98, 92, 0.22);
+  border-color: rgba(112, 203, 184, 0.45);
+  mix-blend-mode: screen;
 }
 
 .album-card-sub {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: #77634d;
+  color: #5d4f40;
 }
 
 [data-theme="dark"] .album-card-sub {
   color: #bda88e;
 }
 
+/* Tactile 3D Raised Stitched Bookcloth Mini Download Button (matches completion card buttons!) */
 .album-dl-btn {
-  width: 27px;
-  height: 27px;
+  position: relative;
+  width: 29px;
+  height: 29px;
   border-radius: 3px;
-  border: 1px solid rgba(142, 120, 92, 0.34);
-  background: rgba(246, 240, 228, 0.90);
-  color: #5e4b38;
+  border: 1px solid rgba(142, 122, 98, 0.44);
+  background-color: #f4efe3;
+  background-image:
+    linear-gradient(168deg, rgba(255, 253, 248, 0.72) 0%, rgba(235, 228, 214, 0.52) 100%),
+    url('../../../assets/ui/linen_fabric_tile.webp');
+  background-size: 100% 100%, 120px 120px;
+  color: #4a3c2e;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  box-shadow:
+    1.5px 3px 6px rgba(38, 27, 14, 0.22),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px -1.5px 2px rgba(126, 106, 80, 0.20);
+  transition: transform 0.14s ease, color 0.14s ease, filter 0.14s ease;
+}
+
+.album-dl-btn::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 1px;
+  border: 1px dashed rgba(140, 122, 98, 0.45);
+  pointer-events: none;
 }
 
 .album-dl-btn:hover {
+  transform: translateY(-1px);
   color: #36625c;
-  border-color: #36625c;
-  background: rgba(54, 98, 92, 0.10);
+  filter: brightness(1.03);
 }
 
 [data-theme="dark"] .album-dl-btn {
-  background: rgba(68, 58, 48, 0.88);
-  border-color: rgba(214, 190, 158, 0.24);
+  background-color: #463d34;
+  background-image: url('../../../assets/ui/linen_fabric_dark.webp');
+  border-color: rgba(214, 190, 158, 0.26);
   color: #d6c5ae;
 }
 
 [data-theme="dark"] .album-dl-btn:hover {
   color: #70cbb8;
-  border-color: #70cbb8;
 }
 
 .album-empty {
   grid-column: 1 / -1;
-  padding: 42px 20px;
+  padding: 44px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -3091,7 +3139,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   max-width: 340px;
   font-size: 12.5px;
   line-height: 1.6;
-  color: #77634d;
+  color: #5d4f40;
 }
 
 [data-theme="dark"] .album-empty-desc {
@@ -3099,8 +3147,9 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 @media (max-width: 620px) {
-  .album-card-shell {
-    padding: 20px 18px 20px;
+  .bookcloth-album-shell {
+    border-width: 22px;
+    padding: 4px 4px 6px;
   }
   .album-grid {
     grid-template-columns: 1fr;

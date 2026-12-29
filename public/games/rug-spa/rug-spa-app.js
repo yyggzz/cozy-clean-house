@@ -29,7 +29,7 @@ import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-sh
 import { createRugGeometryBuilders } from './rug-geometry.js?v=2';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
 import { createPlayerProgressStore } from './player-progress-store.js?v=3';
-import { createMilestoneUI } from './milestone-ui.js?v=5';
+import { createMilestoneUI } from './milestone-ui.js?v=6';
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)

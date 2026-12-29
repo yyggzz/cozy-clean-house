@@ -236,10 +236,12 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
       const card = document.createElement('article');
       card.className = 'album-card';
       card.innerHTML = `
-        <div class="album-card-photo">
-          <img class="album-photo-after" src="${entry.afterDataUrl || ''}" alt="${entry.rugName || ''}" />
-          <img class="album-photo-before" src="${entry.beforeDataUrl || entry.afterDataUrl || ''}" alt="" />
-          <span class="album-ba-chip">NO.${serial} · 对比</span>
+        <div class="album-photo-window">
+          <div class="album-card-photo">
+            <img class="album-photo-after" src="${entry.afterDataUrl || ''}" alt="${entry.rugName || ''}" />
+            <img class="album-photo-before" src="${entry.beforeDataUrl || entry.afterDataUrl || ''}" alt="" />
+            <span class="album-ba-chip">NO.${serial} · 对比</span>
+          </div>
         </div>
         <div class="album-card-meta">
           <div class="album-card-row">
@@ -249,7 +251,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
           <div class="album-card-sub">
             <span>${formatSouvenirDate(entry.cleanedAt)} · 清理 ${entry.debrisCleared || 0} 处</span>
             <button class="album-dl-btn" type="button" title="保存纪念图" aria-label="保存纪念图">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="7 10 12 15 17 10"/>
                 <line x1="12" y1="15" x2="12" y2="3"/>
