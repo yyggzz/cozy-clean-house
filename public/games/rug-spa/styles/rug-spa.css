@@ -2150,7 +2150,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* Shared Backdrop for Concept B Hardcover Linen Bookcloth Card & Album */
+/* Shared Backdrop for Photorealistic Concept B Hardcover Linen Bookcloth Card & Album */
 .boutique-backdrop {
   position: absolute;
   inset: 0;
@@ -2158,8 +2158,8 @@ html[data-app-mode="play"] .rug-btn-tag {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: radial-gradient(circle at 50% 42%, rgba(36, 26, 16, 0.28), rgba(18, 13, 8, 0.54));
+  padding: 18px;
+  background: radial-gradient(circle at 50% 42%, rgba(36, 26, 16, 0.28), rgba(18, 13, 8, 0.56));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
@@ -2174,79 +2174,57 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 /* =========================================================
-   CONCEPT B: HARDCOVER LINEN BOOKCLOTH BOARD (TAUT, STRUCTURED, KINFOLK-GRADE)
+   PHOTOREALISTIC CONCEPT B MASTER PLATE:
+   Real photographed Kinfolk bookcloth weave, 3D debossed perimeter saddle-stitching,
+   raised bar-tack sewn cotton garment label & 45-deg mitered 2mm deep recessed window!
    ========================================================= */
-.bookcloth-board {
+.bookcloth-master-card {
   position: relative;
-  border-radius: 4px;
-  /* Taut heavyweight toasted-oatmeal bookbinding linen with warm top-left sunlight & real board thickness */
-  background-color: #e4dac8;
-  background-image:
-    linear-gradient(135deg, rgba(255, 251, 242, 0.30) 0%, rgba(232, 222, 204, 0.04) 48%, rgba(102, 80, 54, 0.20) 100%),
-    url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 210px 210px;
-  background-repeat: no-repeat, repeat;
-  border: 1px solid rgba(132, 110, 82, 0.44);
+  /* Exact 800x1010 master plate proportions so every slot aligns pixel-for-pixel at any screen size */
+  width: min(516px, 92vw, calc(89vh * 800 / 1010));
+  aspect-ratio: 800 / 1010;
+  border-radius: 3px;
+  background-color: #dfd6c7;
+  background-image: url('../../../assets/ui/bookcloth_master_plate.webp');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   box-shadow:
-    16px 26px 56px rgba(20, 13, 6, 0.44),
-    4px 8px 18px rgba(32, 22, 10, 0.24),
-    inset 2px 2px 0 rgba(255, 252, 245, 0.72),
-    inset -3px -4px 7px rgba(92, 70, 44, 0.28);
-  color: #34291e;
+    16px 28px 54px rgba(18, 12, 6, 0.48),
+    4px 8px 18px rgba(28, 18, 8, 0.24);
+  color: #352b21;
   transform: translateY(16px) scale(0.96);
   transition: transform 0.60s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: visible;
 }
 
-[data-theme="dark"] .bookcloth-board {
-  background-color: #342d26;
-  background-image:
-    linear-gradient(135deg, rgba(255, 244, 224, 0.07) 0%, rgba(26, 20, 15, 0.06) 50%, rgba(6, 4, 3, 0.38) 100%),
-    url('../../../assets/ui/linen_fabric_dark.webp');
-  border-color: rgba(214, 190, 158, 0.24);
+[data-theme="dark"] .bookcloth-master-card {
+  background-color: #362f28;
+  background-image: url('../../../assets/ui/bookcloth_master_plate_dark.webp');
   box-shadow:
-    16px 28px 66px rgba(0, 0, 0, 0.68),
-    inset 1.5px 1.5px 0 rgba(255, 246, 232, 0.14),
-    inset -3px -4px 8px rgba(0, 0, 0, 0.48);
+    16px 30px 66px rgba(0, 0, 0, 0.72),
+    4px 8px 18px rgba(0, 0, 0, 0.45);
   color: #f2e9db;
 }
 
+.boutique-backdrop.open .bookcloth-master-card,
 .boutique-backdrop.open .bookcloth-board {
   transform: translateY(0) scale(1);
 }
 
-/* Blind-Debossed Perimeter Saddle-Stitch Channel (Single-tone fine ecru-taupe bookbinding stitch) */
-.bookcloth-deboss-frame {
-  position: absolute;
-  inset: 11px;
-  border-radius: 2px;
-  border: 1.5px dashed rgba(138, 118, 90, 0.56);
-  box-shadow:
-    inset 1px 1px 2px rgba(72, 54, 32, 0.22),
-    inset -1px -1px 1px rgba(255, 252, 245, 0.58),
-    0 1px 0 rgba(255, 252, 245, 0.50);
-  pointer-events: none;
-  z-index: 1;
-}
-
-[data-theme="dark"] .bookcloth-deboss-frame {
-  border-color: rgba(214, 190, 158, 0.30);
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 244, 226, 0.06);
-}
-
-/* Minimalist Engraved Top-Right Close Cross (Zero clunky round chrome!) */
+/* Minimalist Top-Right Close Cross (Cleanly inside the debossed top-right stitch corner) */
 .bookcloth-close-btn {
   position: absolute;
-  top: 19px;
-  right: 20px;
-  z-index: 5;
+  top: 3.1%;
+  right: 4.1%;
+  z-index: 8;
   width: 28px;
   height: 28px;
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #6d5b47;
+  color: #6f5f4d;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -2256,8 +2234,8 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .bookcloth-close-btn:hover {
-  background: rgba(112, 88, 60, 0.12);
-  color: #2b2016;
+  background: rgba(102, 82, 56, 0.12);
+  color: #2b2117;
   transform: scale(1.08);
 }
 
@@ -2270,83 +2248,31 @@ html[data-app-mode="play"] .rug-btn-tag {
   color: #f7efe2;
 }
 
-/* Completion Card Layout */
-.celeb-card {
-  width: min(512px, 94vw);
-  padding: 28px 30px 26px;
+/* Dynamic Rug Title Seated Dead-Center Inside the Real Photographed Sewn Cotton Garment Label */
+.bookcloth-label-slot {
+  position: absolute;
+  left: 10.6%;
+  width: 36.8%;
+  top: 6.9%;
+  height: 9.8%;
+  z-index: 4;
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.celeb-head {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-right: 26px;
-  min-height: 66px;
-}
-
-/* =========================================================
-   SEWN-ON CREAM WOVEN COTTON GARMENT LABEL (BAR-TACK STITCHED LEFT & RIGHT!)
-   ========================================================= */
-.bookcloth-garment-label {
-  position: relative;
-  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 11px 28px 10px;
-  border-radius: 2px;
-  background-color: #f4eee1;
-  background-image:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(235, 226, 210, 0.56) 100%),
-    url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 160px 160px;
-  border: 1px solid rgba(154, 134, 108, 0.34);
-  box-shadow:
-    2px 4px 10px rgba(42, 30, 16, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 -1px 1px rgba(132, 110, 82, 0.16);
-  max-width: calc(100% - 82px);
-}
-
-[data-theme="dark"] .bookcloth-garment-label {
-  background-color: #423930;
-  background-image:
-    linear-gradient(180deg, rgba(78, 67, 56, 0.45) 0%, rgba(44, 38, 32, 0.55) 100%),
-    url('../../../assets/ui/linen_fabric_dark.webp');
-  border-color: rgba(214, 190, 158, 0.24);
-  box-shadow: 2px 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 246, 232, 0.12);
-}
-
-/* Vertical Hand-Sewn Bar-Tack Stitch Bars pinning left & right edges of garment label */
-.label-stitch-bar {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  width: 6px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='12' viewBox='0 0 6 12'%3E%3Ccircle cx='3' cy='2.2' r='0.9' fill='%236c5840' fill-opacity='0.45'/%3E%3Ccircle cx='3' cy='9.2' r='0.9' fill='%236c5840' fill-opacity='0.45'/%3E%3Crect x='2.2' y='2.4' width='1.9' height='6.8' rx='0.95' fill='%2356432e' fill-opacity='0.28'/%3E%3Crect x='1.9' y='2' width='1.9' height='6.8' rx='0.95' fill='%23d7cbb7'/%3E%3C/svg%3E");
-  background-size: 6px 12px;
-  background-repeat: repeat-y;
+  gap: 2px;
+  padding: 0 4px;
   pointer-events: none;
 }
-
-.label-stitch-bar.left { left: 7px; }
-.label-stitch-bar.right { right: 7px; }
 
 .celeb-title {
   margin: 0;
   font-family: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
-  font-size: 21px;
+  font-size: clamp(14px, 3.85vw, 20.5px);
   font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.24;
-  color: #2f2419;
+  letter-spacing: 0.05em;
+  line-height: 1.22;
+  color: #30261c;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -2360,82 +2286,75 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .celeb-kicker {
   margin: 0;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
+  font-size: clamp(7.5px, 1.7vw, 9.2px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #7c6954;
+  color: #6f5f4e;
 }
 
 [data-theme="dark"] .celeb-kicker {
-  color: #bda88e;
+  color: #c2b09a;
 }
 
-/* Pressed Sage-Green Circular Atelier Ink Stamp (multiplies directly onto taut linen bookcloth!) */
+/* Pressed Botanical-Sage Circular Atelier Ink Stamp (Multiplied directly into real silky linen fibers!) */
 .celeb-ink-stamp {
-  flex-shrink: 0;
-  width: 68px;
-  height: 68px;
-  color: #2c6e5c;
+  position: absolute;
+  top: 5.4%;
+  right: 11.4%;
+  width: 15.8%;
+  aspect-ratio: 1;
+  z-index: 4;
+  color: #3b6f5d;
   transform: rotate(-7deg);
   mix-blend-mode: multiply;
-  opacity: 0.80;
+  opacity: 0.78;
   pointer-events: none;
   user-select: none;
 }
 
 [data-theme="dark"] .celeb-ink-stamp {
-  color: #6bcbb8;
+  color: #70cbb8;
   mix-blend-mode: screen;
-  opacity: 0.72;
+  opacity: 0.70;
 }
 
 /* =========================================================
-   2MM DEEP DIE-CUT RECESSED PHOTO WINDOW IN HARDCOVER BOOKCLOTH
+   LIVE PHOTO SEATED 1:1 INSIDE REAL 45-DEG MITERED 2MM RECESSED WINDOW
    ========================================================= */
-.bookcloth-photo-recess {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  padding: 7px;
-  border-radius: 3px;
-  /* Crisp beveled die-cut linen frame lip catching warm light on bottom-right & shadow on top-left */
-  background: linear-gradient(135deg, rgba(108, 88, 64, 0.20) 0%, rgba(228, 218, 200, 0.25) 50%, rgba(255, 252, 245, 0.42) 100%);
-  box-shadow:
-    inset 2.5px 3.5px 7px rgba(42, 28, 14, 0.34),
-    inset -2px -2px 4px rgba(255, 252, 245, 0.70),
-    0 1px 0 rgba(255, 252, 245, 0.65);
-}
-
-[data-theme="dark"] .bookcloth-photo-recess {
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.36) 0%, rgba(44, 38, 32, 0.28) 50%, rgba(255, 244, 226, 0.08) 100%);
-  box-shadow:
-    inset 3px 4px 9px rgba(0, 0, 0, 0.62),
-    inset -1.5px -1.5px 3px rgba(255, 244, 226, 0.12);
+.bookcloth-window-slot {
+  position: absolute;
+  left: 9.75%;
+  top: 23.17%;
+  width: 80.63%;
+  height: 48.91%;
+  z-index: 4;
+  overflow: hidden;
+  background: #d8d0c3;
 }
 
 .celeb-compare-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 2px;
+  height: 100%;
   overflow: hidden;
-  background: #d8cfc1;
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
 }
 
-/* Real 2mm recessed overhang shadow cast by thick bookboard onto the photo itself! */
+/* Authentic 2mm deep bookboard overhang shadow + subtle afternoon window-light continuity across the recessed photo */
 .celeb-compare-stage::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
+  background: linear-gradient(128deg, rgba(255, 250, 238, 0.06) 0%, transparent 44%, rgba(28, 18, 8, 0.05) 100%);
   box-shadow:
-    inset 3px 4px 10px rgba(26, 17, 8, 0.34),
-    inset -1px -1px 2px rgba(255, 252, 245, 0.28);
+    inset 7px 9px 14px rgba(24, 15, 6, 0.34),
+    inset 2px 2px 3px rgba(24, 15, 6, 0.24),
+    inset -1px -1px 2px rgba(255, 252, 245, 0.24);
 }
 
 .celeb-photo-img {
@@ -2457,6 +2376,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   pointer-events: none;
 }
 
+/* Fine Brushed-Brass Vertical Curtain Thread */
 .celeb-wipe-line {
   position: absolute;
   top: 0;
@@ -2464,14 +2384,14 @@ html[data-app-mode="play"] .rug-btn-tag {
   left: 0%;
   z-index: 5;
   width: 2px;
-  background: linear-gradient(180deg, #f3e4c2 0%, #c8a25e 50%, #f3e4c2 100%);
-  box-shadow: 0 0 8px rgba(32, 20, 8, 0.32);
+  background: linear-gradient(180deg, #e5d2a4 0%, #b59254 50%, #e5d2a4 100%);
+  box-shadow: 1px 0 5px rgba(28, 18, 8, 0.34);
   transform: translateX(-1px);
   pointer-events: none;
   transition: opacity 0.22s ease;
 }
 
-/* Concept B Signature Sleek Matte-Ivory & Brushed-Brass Ring Handle */
+/* Concept B Signature Matte-Ivory & Machined Anisotropic-Brass Ring Handle */
 .celeb-drag-knob {
   position: absolute;
   top: 50%;
@@ -2480,15 +2400,23 @@ html[data-app-mode="play"] .rug-btn-tag {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: linear-gradient(145deg, #ebd39f 0%, #b9904c 58%, #8f6b31 100%);
-  padding: 3px;
+  background: conic-gradient(
+    from 28deg,
+    #f3e4bd 0deg,
+    #9f7b40 72deg,
+    #f0dfa9 148deg,
+    #87642e 232deg,
+    #f3e4bd 320deg,
+    #f3e4bd 360deg
+  );
+  padding: 3.5px;
   display: flex;
   align-items: center;
   justify-content: center;
   transform: translate(-50%, -50%) scale(1);
   box-shadow:
-    0 5px 14px rgba(26, 17, 7, 0.42),
-    inset 0 1px 1px rgba(255, 252, 240, 0.78);
+    2px 5px 12px rgba(24, 15, 6, 0.44),
+    inset 0 1px 1px rgba(255, 252, 240, 0.72);
   pointer-events: none;
   transition: opacity 0.24s ease, transform 0.16s ease;
 }
@@ -2497,8 +2425,8 @@ html[data-app-mode="play"] .rug-btn-tag {
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f5efe2 72%, #e6dcc8 100%);
-  box-shadow: inset 0 1px 2px rgba(72, 54, 30, 0.18);
+  background: radial-gradient(circle at 36% 30%, #ffffff 0%, #f5efe3 70%, #e4dac7 100%);
+  box-shadow: inset 0 1px 2px rgba(72, 54, 30, 0.22);
 }
 
 .celeb-drag-knob.settled {
@@ -2512,22 +2440,52 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 /* =========================================================
-   INLINE DEBOSSED BRASS GROOVE SLIDER BAR + REPLAY LINK (EXACT CONCEPT B)
+   LOWER BOOKCLOTH SLOT: ANISOTROPIC BRASS SLIDER, LEDGER & 3D STITCHED PATCH BUTTONS
    ========================================================= */
+.bookcloth-lower-slot {
+  position: absolute;
+  left: 7.4%;
+  right: 7.4%;
+  top: 74.8%;
+  bottom: 4.5%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+
 .bookcloth-slider-row {
   position: relative;
-  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 2px 0;
+  padding: 0 2px;
+}
+
+/* Subtle horizontal blind-debossed bookcloth crease right below the slider row (like Concept B!) */
+.bookcloth-slider-row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background: rgba(98, 80, 58, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 252, 244, 0.52);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .bookcloth-slider-row::after {
+  background: rgba(0, 0, 0, 0.36);
+  box-shadow: 0 1px 0 rgba(255, 244, 226, 0.08);
 }
 
 .slider-end-label {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.10em;
-  color: #5e4d3b;
+  font-size: clamp(8.5px, 1.8vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #5b4d3e;
   flex-shrink: 0;
   user-select: none;
 }
@@ -2547,22 +2505,22 @@ html[data-app-mode="play"] .rug-btn-tag {
   outline: none;
 }
 
-/* Debossed groove pressed directly into the hardcover linen board */
+/* Deeply Debossed Recessed Groove Channel Pressed into the Silky Bookcloth */
 .celeb-timeline-rail {
   position: relative;
   width: 100%;
-  height: 6px;
+  height: 5.5px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(112, 92, 68, 0.34) 0%, rgba(168, 148, 120, 0.24) 100%);
+  background: linear-gradient(180deg, rgba(102, 86, 66, 0.36) 0%, rgba(164, 148, 126, 0.24) 100%);
   box-shadow:
-    inset 0 1.5px 3px rgba(46, 32, 16, 0.40),
+    inset 0 1.5px 2.5px rgba(42, 30, 16, 0.44),
     0 1px 0 rgba(255, 252, 245, 0.72);
   overflow: hidden;
 }
 
 [data-theme="dark"] .celeb-timeline-rail {
-  background: rgba(16, 12, 9, 0.55);
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.70), 0 1px 0 rgba(255, 244, 226, 0.10);
+  background: rgba(14, 10, 7, 0.56);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 244, 226, 0.10);
 }
 
 .celeb-timeline-fill {
@@ -2572,11 +2530,11 @@ html[data-app-mode="play"] .rug-btn-tag {
   bottom: 0;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(180deg, #dfbf82 0%, #ba9352 55%, #9a7439 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 226, 0.55);
+  background: linear-gradient(180deg, #e7cd92 0%, #c19b58 55%, #9b773b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.65);
 }
 
-/* Turned Brushed-Brass Cylindrical Thumb Knob */
+/* Machined Conical-Anisotropic Brushed-Brass Circular Thumb Knob (Exact Concept B Metallic Specular!) */
 .celeb-timeline-dot {
   position: absolute;
   top: 50%;
@@ -2584,12 +2542,21 @@ html[data-app-mode="play"] .rug-btn-tag {
   width: 19px;
   height: 19px;
   border-radius: 999px;
-  background: radial-gradient(circle at 34% 28%, #fff6dc 0%, #dfc080 48%, #987133 100%);
-  border: 1px solid rgba(112, 82, 36, 0.55);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 56%, rgba(74, 50, 18, 0.34) 100%),
+    conic-gradient(
+      from 32deg,
+      #f8ecc6 0deg,
+      #a88142 64deg,
+      #f4e4b4 146deg,
+      #845f28 228deg,
+      #f8ecc6 318deg,
+      #f8ecc6 360deg
+    );
+  border: 0.75px solid rgba(118, 86, 38, 0.55);
   box-shadow:
-    0 3px 8px rgba(34, 22, 8, 0.38),
-    inset 0 1.5px 2px rgba(255, 252, 240, 0.85),
-    inset 0 -2px 3px rgba(96, 66, 22, 0.42);
+    2px 4px 7px rgba(30, 20, 8, 0.46),
+    inset 0 1px 1.5px rgba(255, 252, 240, 0.78);
   transform: translate(-50%, -50%);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
   pointer-events: none;
@@ -2599,17 +2566,17 @@ html[data-app-mode="play"] .rug-btn-tag {
 .celeb-timeline-track.scrubbing .celeb-timeline-dot,
 .celeb-timeline-track:focus-visible .celeb-timeline-dot {
   transform: translate(-50%, -50%) scale(1.16);
-  box-shadow: 0 4px 10px rgba(34, 22, 8, 0.45), 0 0 0 3px rgba(196, 158, 92, 0.30);
+  box-shadow: 2px 5px 10px rgba(30, 20, 8, 0.52), 0 0 0 3px rgba(196, 158, 92, 0.28);
 }
 
 .celeb-replay-btn {
   flex-shrink: 0;
-  padding: 3px 6px;
+  padding: 2px 5px;
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #5c4a38;
-  font-size: 11px;
+  color: #5b4d3e;
+  font-size: clamp(9.5px, 2vw, 11px);
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -2618,8 +2585,8 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .celeb-replay-btn:hover {
-  background: rgba(112, 88, 60, 0.12);
-  color: #1f5f54;
+  background: rgba(102, 82, 56, 0.12);
+  color: #36625d;
 }
 
 [data-theme="dark"] .celeb-replay-btn {
@@ -2628,22 +2595,21 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 [data-theme="dark"] .celeb-replay-btn:hover {
   background: rgba(255, 244, 226, 0.10);
-  color: #6bcbb8;
+  color: #70cbb8;
 }
 
 /* Quiet Centered Editorial Ledger */
 .celeb-ledger {
-  position: relative;
-  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
+  gap: 7px;
+  padding-top: 4px;
+  font-size: clamp(10px, 2.2vw, 12px);
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #544332;
+  color: #4f4133;
 }
 
 [data-theme="dark"] .celeb-ledger {
@@ -2655,11 +2621,9 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 /* =========================================================
-   THREE BOUND STITCHED BOOKCLOTH PATCH BUTTONS (EXACT CONCEPT B)
+   3D CLOTH-WRAPPED RAISED BOOKCLOTH PATCH BUTTONS (MONOCHROME SVG + REAL 3D STITCH INSET!)
    ========================================================= */
 .celeb-actions-row {
-  position: relative;
-  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2669,17 +2633,17 @@ html[data-app-mode="play"] .rug-btn-tag {
 .celeb-btn {
   position: relative;
   flex: 1 1 0;
-  padding: 11px 12px;
-  border-radius: 4px;
-  border: 1px solid rgba(142, 120, 92, 0.44);
-  background-color: #f3ede0;
+  padding: 10px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(146, 128, 104, 0.42);
+  background-color: #f4efe3;
   background-image:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.65) 0%, rgba(232, 222, 204, 0.48) 100%),
+    linear-gradient(168deg, rgba(255, 253, 248, 0.72) 0%, rgba(235, 228, 214, 0.52) 100%),
     url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 160px 160px;
-  color: #362a1e;
-  font-size: 12.5px;
-  font-weight: 800;
+  background-size: 100% 100%, 150px 150px;
+  color: #382d22;
+  font-size: clamp(10.5px, 2.3vw, 12.5px);
+  font-weight: 700;
   letter-spacing: 0.04em;
   display: inline-flex;
   align-items: center;
@@ -2687,92 +2651,153 @@ html[data-app-mode="play"] .rug-btn-tag {
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
+  /* Physical ~2.5mm cloth-wrapped board lift with tight directional bottom-right contact shadow */
   box-shadow:
-    2px 4px 9px rgba(42, 28, 14, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1.5px 2px rgba(112, 88, 60, 0.16);
+    2.5px 4.5px 9px rgba(38, 27, 14, 0.24),
+    1px 1.5px 2px rgba(38, 27, 14, 0.18),
+    inset 1px 1.5px 0 rgba(255, 255, 255, 0.88),
+    inset -1.5px -2px 2px rgba(126, 106, 80, 0.22);
   transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Crisp single-tone inset saddle-stitch hem on every cloth patch button */
+/* Embossed 3D Stitch Seam Channel (top highlight + shadow trough, not flat vector dash!) */
 .celeb-btn::after {
   content: '';
   position: absolute;
   inset: 3.5px;
-  border-radius: 2px;
-  border: 1px dashed rgba(132, 110, 82, 0.46);
+  border-radius: 1.5px;
+  border: 1.25px dashed rgba(140, 122, 98, 0.54);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0.75px 0 rgba(255, 255, 255, 0.60);
   pointer-events: none;
 }
 
 .celeb-actions-row.single-action .celeb-btn {
-  flex: 0 1 220px;
+  flex: 0 1 215px;
 }
 
 .celeb-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.03);
-  box-shadow: 3px 6px 13px rgba(42, 28, 14, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  box-shadow:
+    3px 6px 13px rgba(38, 27, 14, 0.30),
+    1px 2px 3px rgba(38, 27, 14, 0.20),
+    inset 1px 1.5px 0 rgba(255, 255, 255, 0.94);
+}
+
+.celeb-btn:active {
+  transform: translateY(0.5px);
+  box-shadow: 1px 2px 5px rgba(38, 27, 14, 0.24);
 }
 
 .celeb-btn.warm {
-  background-color: #dfd2bc;
+  background-color: #dfd5c2;
   background-image:
-    linear-gradient(180deg, rgba(242, 231, 210, 0.42) 0%, rgba(202, 184, 154, 0.44) 100%),
+    linear-gradient(168deg, rgba(242, 234, 218, 0.44) 0%, rgba(206, 192, 168, 0.44) 100%),
     url('../../../assets/ui/linen_fabric_tile.webp');
-  border-color: rgba(134, 110, 80, 0.48);
+  border-color: rgba(138, 118, 92, 0.48);
 }
 
-/* Deep Botanical-Teal Woven Bookcloth Primary Patch Button */
+/* Refined Muted Nordic Slate-Teal Woven Bookcloth Primary Patch Button (Exact Concept B #37635d!) */
 .celeb-btn.primary {
-  background-color: #216056;
+  background-color: #36625c;
   background-image:
-    linear-gradient(180deg, rgba(46, 128, 114, 0.24) 0%, rgba(15, 58, 50, 0.30) 100%),
+    linear-gradient(168deg, rgba(84, 138, 130, 0.24) 0%, rgba(26, 56, 52, 0.32) 100%),
     url('../../../assets/ui/linen_bookcloth_teal.webp');
-  background-size: 100% 100%, 160px 160px;
-  border-color: #164840;
-  color: #f9f5eb;
-  text-shadow: 0 1px 1px rgba(10, 34, 28, 0.40);
+  background-size: 100% 100%, 150px 150px;
+  border-color: #244843;
+  color: #f6f2e8;
+  text-shadow: 0 1px 1px rgba(14, 34, 30, 0.38);
   box-shadow:
-    2px 5px 14px rgba(18, 68, 58, 0.34),
-    inset 0 1px 0 rgba(178, 232, 220, 0.26),
-    inset 0 -2px 3px rgba(10, 36, 30, 0.36);
+    2.5px 5px 12px rgba(24, 52, 46, 0.38),
+    1px 1.5px 2px rgba(20, 40, 36, 0.26),
+    inset 1px 1.5px 0 rgba(178, 222, 214, 0.28),
+    inset -1.5px -2px 2.5px rgba(14, 36, 32, 0.40);
 }
 
 .celeb-btn.primary::after {
-  border-color: rgba(242, 232, 208, 0.45);
+  border-color: rgba(235, 226, 206, 0.50);
+  box-shadow: inset 0 1px 0 rgba(20, 46, 42, 0.35), 0 0.75px 0 rgba(170, 214, 206, 0.22);
 }
 
 .celeb-btn.primary:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.06);
   color: #ffffff;
 }
 
 [data-theme="dark"] .celeb-btn {
   background-color: #463d34;
   background-image:
-    linear-gradient(180deg, rgba(84, 72, 60, 0.30) 0%, rgba(36, 30, 24, 0.40) 100%),
+    linear-gradient(168deg, rgba(84, 72, 60, 0.30) 0%, rgba(36, 30, 24, 0.40) 100%),
     url('../../../assets/ui/linen_fabric_dark.webp');
   border-color: rgba(214, 190, 158, 0.28);
   color: #f3eadc;
-  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 245, 228, 0.10);
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 245, 228, 0.12);
 }
 
 [data-theme="dark"] .celeb-btn::after {
   border-color: rgba(214, 190, 158, 0.28);
+  box-shadow: none;
 }
 
 [data-theme="dark"] .celeb-btn.primary {
-  background-color: #22665b;
+  background-color: #2f5b55;
   background-image:
-    linear-gradient(180deg, rgba(50, 136, 120, 0.28) 0%, rgba(16, 62, 54, 0.36) 100%),
+    linear-gradient(168deg, rgba(72, 126, 118, 0.26) 0%, rgba(20, 48, 44, 0.36) 100%),
     url('../../../assets/ui/linen_bookcloth_teal.webp');
-  border-color: #2f8a7a;
+  border-color: #3f7870;
   color: #ffffff;
 }
 
 /* =========================================================
-   REFRESHED RUG SOUVENIR ALBUM WALL (UNIFIED CONCEPT B BOOKCLOTH)
+   UNIFIED CONCEPT B HARDCOVER BOOKCLOTH SOUVENIR ALBUM WALL
    ========================================================= */
+.bookcloth-board {
+  position: relative;
+  border-radius: 4px;
+  background-color: #dfd6c7;
+  background-image:
+    linear-gradient(135deg, rgba(255, 251, 242, 0.24) 0%, rgba(226, 217, 202, 0.04) 48%, rgba(102, 82, 58, 0.18) 100%),
+    url('../../../assets/ui/linen_fabric_tile.webp');
+  background-size: 100% 100%, 210px 210px;
+  background-repeat: no-repeat, repeat;
+  border: 1px solid rgba(136, 116, 90, 0.42);
+  box-shadow:
+    16px 26px 56px rgba(20, 13, 6, 0.44),
+    4px 8px 18px rgba(32, 22, 10, 0.24),
+    inset 1.5px 1.5px 0 rgba(255, 252, 245, 0.68),
+    inset -3px -4px 7px rgba(92, 72, 48, 0.26);
+  color: #352b21;
+  transform: translateY(16px) scale(0.96);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .bookcloth-board {
+  background-color: #342d26;
+  background-image:
+    linear-gradient(135deg, rgba(255, 244, 224, 0.07) 0%, rgba(26, 20, 15, 0.06) 50%, rgba(6, 4, 3, 0.38) 100%),
+    url('../../../assets/ui/linen_fabric_dark.webp');
+  border-color: rgba(214, 190, 158, 0.24);
+  box-shadow: 16px 28px 66px rgba(0, 0, 0, 0.68), inset 1.5px 1.5px 0 rgba(255, 246, 232, 0.12);
+  color: #f2e9db;
+}
+
+.bookcloth-deboss-frame {
+  position: absolute;
+  inset: 11px;
+  border-radius: 2px;
+  border: 1.25px dashed rgba(138, 120, 96, 0.54);
+  box-shadow:
+    inset 1px 1px 2px rgba(72, 54, 32, 0.22),
+    0 1px 0 rgba(255, 252, 245, 0.56);
+  pointer-events: none;
+  z-index: 1;
+}
+
+[data-theme="dark"] .bookcloth-deboss-frame {
+  border-color: rgba(214, 190, 158, 0.28);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.42);
+}
+
 .album-card-shell {
   width: min(676px, 94vw);
   max-height: min(85vh, 750px);
@@ -2790,13 +2815,46 @@ html[data-app-mode="play"] .rug-btn-tag {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 14px;
-  padding-right: 28px;
+  padding-right: 32px;
 }
 
-.album-label {
-  padding: 8px 24px 8px;
-  max-width: 100%;
+.bookcloth-garment-label {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 9px 26px 8px;
+  border-radius: 2px;
+  background-color: #f4efe3;
+  background-image:
+    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(235, 228, 214, 0.56) 100%),
+    url('../../../assets/ui/linen_fabric_tile.webp');
+  background-size: 100% 100%, 150px 150px;
+  border: 1px solid rgba(154, 134, 108, 0.34);
+  box-shadow: 2px 4px 10px rgba(42, 30, 16, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.90);
 }
+
+[data-theme="dark"] .bookcloth-garment-label {
+  background-color: #423930;
+  background-image: url('../../../assets/ui/linen_fabric_dark.webp');
+  border-color: rgba(214, 190, 158, 0.24);
+}
+
+.label-stitch-bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='12' viewBox='0 0 6 12'%3E%3Crect x='2.2' y='2.4' width='1.9' height='6.8' rx='0.95' fill='%2356432e' fill-opacity='0.28'/%3E%3Crect x='1.9' y='2' width='1.9' height='6.8' rx='0.95' fill='%23d7cbb7'/%3E%3C/svg%3E");
+  background-size: 6px 12px;
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+
+.label-stitch-bar.left { left: 7px; }
+.label-stitch-bar.right { right: 7px; }
 
 .album-title {
   margin: 0;
@@ -2804,7 +2862,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #2f2419;
+  color: #30261c;
 }
 
 [data-theme="dark"] .album-title {
@@ -2833,14 +2891,14 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .album-card {
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 8px 8px 10px;
-  background-color: #f3ede0;
+  background-color: #f4efe3;
   background-image:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(236, 228, 212, 0.62) 100%),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(236, 229, 214, 0.62) 100%),
     url('../../../assets/ui/linen_fabric_tile.webp');
-  background-size: 100% 100%, 160px 160px;
-  border: 1px solid rgba(142, 120, 92, 0.34);
+  background-size: 100% 100%, 150px 150px;
+  border: 1px solid rgba(142, 122, 96, 0.34);
   box-shadow: 2px 5px 14px rgba(38, 26, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   overflow: hidden;
   display: flex;
@@ -2851,16 +2909,14 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 [data-theme="dark"] .album-card {
   background-color: #413830;
-  background-image:
-    linear-gradient(180deg, rgba(72, 62, 52, 0.45) 0%, rgba(42, 36, 30, 0.55) 100%),
-    url('../../../assets/ui/linen_fabric_dark.webp');
+  background-image: url('../../../assets/ui/linen_fabric_dark.webp');
   border-color: rgba(214, 190, 158, 0.22);
   box-shadow: 2px 6px 16px rgba(0, 0, 0, 0.40);
 }
 
 .album-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(33, 96, 86, 0.58);
+  border-color: rgba(54, 98, 92, 0.58);
   box-shadow: 3px 9px 20px rgba(38, 26, 12, 0.20);
 }
 
@@ -2872,7 +2928,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   overflow: hidden;
   background: #dfd6c7;
   cursor: pointer;
-  box-shadow: inset 2px 3px 6px rgba(26, 17, 8, 0.28);
+  box-shadow: inset 3px 4px 8px rgba(26, 17, 8, 0.28);
 }
 
 .album-photo-after,
@@ -2905,7 +2961,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   bottom: 7px;
   left: 7px;
   padding: 2.5px 7px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: rgba(251, 246, 236, 0.92);
   border: 1px solid rgba(132, 110, 82, 0.26);
   color: #3a2d20;
@@ -2933,7 +2989,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
   font-size: 13.5px;
   font-weight: 800;
-  color: #2f2419;
+  color: #30261c;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2947,18 +3003,18 @@ html[data-app-mode="play"] .rug-btn-tag {
 .album-stamp {
   flex-shrink: 0;
   padding: 1.5px 6px;
-  border-radius: 3px;
-  border: 1px dashed rgba(33, 96, 86, 0.55);
-  background: rgba(33, 96, 86, 0.08);
-  color: #216056;
+  border-radius: 2px;
+  border: 1px dashed rgba(54, 98, 92, 0.55);
+  background: rgba(54, 98, 92, 0.08);
+  color: #36625c;
   font-size: 10px;
   font-weight: 800;
 }
 
 [data-theme="dark"] .album-stamp {
-  color: #6bcbb8;
-  border-color: rgba(107, 203, 184, 0.42);
-  background: rgba(33, 96, 86, 0.22);
+  color: #70cbb8;
+  border-color: rgba(112, 203, 184, 0.42);
+  background: rgba(54, 98, 92, 0.22);
 }
 
 .album-card-sub {
@@ -2977,7 +3033,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 .album-dl-btn {
   width: 27px;
   height: 27px;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 1px solid rgba(142, 120, 92, 0.34);
   background: rgba(246, 240, 228, 0.90);
   color: #5e4b38;
@@ -2989,9 +3045,9 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .album-dl-btn:hover {
-  color: #216056;
-  border-color: #216056;
-  background: rgba(33, 96, 86, 0.10);
+  color: #36625c;
+  border-color: #36625c;
+  background: rgba(54, 98, 92, 0.10);
 }
 
 [data-theme="dark"] .album-dl-btn {
@@ -3001,8 +3057,8 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 [data-theme="dark"] .album-dl-btn:hover {
-  color: #6bcbb8;
-  border-color: #6bcbb8;
+  color: #70cbb8;
+  border-color: #70cbb8;
 }
 
 .album-empty {
@@ -3024,7 +3080,7 @@ html[data-app-mode="play"] .rug-btn-tag {
   font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
   font-size: 16px;
   font-weight: 800;
-  color: #2f2419;
+  color: #30261c;
 }
 
 [data-theme="dark"] .album-empty-title {
@@ -3043,29 +3099,16 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 @media (max-width: 620px) {
-  .celeb-card,
   .album-card-shell {
-    padding: 22px 20px 22px;
-  }
-  .bookcloth-garment-label {
-    padding: 9px 20px 8px;
-  }
-  .celeb-title {
-    font-size: 18px;
-  }
-  .celeb-ink-stamp {
-    width: 56px;
-    height: 56px;
+    padding: 20px 18px 20px;
   }
   .album-grid {
     grid-template-columns: 1fr;
   }
   .celeb-actions-row {
-    flex-direction: column;
+    gap: 6px;
   }
-  .celeb-btn,
-  .celeb-actions-row.single-action .celeb-btn {
-    width: 100%;
-    flex: none;
+  .celeb-btn {
+    padding: 8px 6px;
   }
 }

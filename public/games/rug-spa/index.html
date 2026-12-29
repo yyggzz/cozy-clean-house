@@ -16,7 +16,7 @@
     })();
   </script>
   <link rel="stylesheet" href="../../assets/theme.css" />
-  <link rel="stylesheet" href="./styles/rug-spa.css?v=6" />
+  <link rel="stylesheet" href="./styles/rug-spa.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -582,46 +582,40 @@
       </div>
     </aside>
 
-    <!-- Milestone B: Concept B Hardcover Linen Bookcloth & Woven Garment Label Card (Player Mode Only) -->
+    <!-- Milestone B: Photorealistic Concept B Hardcover Linen Bookcloth Master Plate Card (Player Mode Only) -->
     <div class="boutique-backdrop play-only" id="celebrationModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="celebRugTitle">
-      <div class="celeb-card bookcloth-board">
-        <!-- Blind-Debossed Perimeter Saddle-Stitch Frame -->
-        <div class="bookcloth-deboss-frame" aria-hidden="true"></div>
+      <div class="celeb-card bookcloth-master-card">
         <button id="celebCloseBtn" class="bookcloth-close-btn" type="button" title="关闭" aria-label="关闭">✕</button>
 
-        <div class="celeb-head">
-          <!-- Sewn-On Cream Woven Cotton Garment Label (stitched left & right bar-tacks!) -->
-          <div class="bookcloth-garment-label">
-            <span class="label-stitch-bar left" aria-hidden="true"></span>
-            <span class="label-stitch-bar right" aria-hidden="true"></span>
-            <h2 id="celebRugTitle" class="celeb-title">治愈橘猫簇绒毯</h2>
-            <p id="celebAtelierNo" class="celeb-kicker">ATELIER NO.01</p>
-          </div>
-
-          <!-- Pressed Botanical-Sage Circular Atelier Ink Stamp -->
-          <div class="celeb-ink-stamp" aria-hidden="true">
-            <svg viewBox="0 0 104 104" width="68" height="68">
-              <defs>
-                <path id="stampTopArc" d="M 16,52 A 36,36 0 1,1 88,52" />
-                <path id="stampBotArc" d="M 13,52 A 39,39 0 0,0 91,52" />
-              </defs>
-              <circle cx="52" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="1.9" stroke-dasharray="19 2 12 1.5 28 2 14 2" opacity="0.88" />
-              <circle cx="52" cy="52" r="42" fill="none" stroke="currentColor" stroke-width="0.95" stroke-dasharray="4 3" opacity="0.68" />
-              <circle cx="52" cy="52" r="28" fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.76" />
-              <text font-size="8" font-weight="800" letter-spacing="2.2" fill="currentColor" opacity="0.86">
-                <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">COZY ATELIER</textPath>
-              </text>
-              <text font-size="7.5" font-weight="800" letter-spacing="1.6" fill="currentColor" opacity="0.84" dy="-1.5">
-                <textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">★ 100% ★</textPath>
-              </text>
-              <text x="52" y="50" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="1.5" fill="currentColor" font-family='"Songti SC","Noto Serif SC","STSong",Georgia,serif'>焕新</text>
-              <text x="52" y="64" text-anchor="middle" font-size="8.8" font-weight="700" letter-spacing="1.1" fill="currentColor" opacity="0.88">洁净完成</text>
-            </svg>
-          </div>
+        <!-- Dynamic Rug Title Seated Inside the Real Photographed Sewn Cotton Garment Label -->
+        <div class="bookcloth-label-slot">
+          <h2 id="celebRugTitle" class="celeb-title">治愈橘猫簇绒毯</h2>
+          <p id="celebAtelierNo" class="celeb-kicker">ATELIER NO.01</p>
         </div>
 
-        <!-- 2mm Deep Die-Cut Recessed Photo Window in the Bookcloth Board (LEFT -> RIGHT clean wipe) -->
-        <div class="bookcloth-photo-recess">
+        <!-- Pressed Botanical-Sage Circular Atelier Ink Stamp (Multiplied directly onto the real bookcloth fibers!) -->
+        <div class="celeb-ink-stamp" aria-hidden="true">
+          <svg viewBox="0 0 104 104" width="100%" height="100%">
+            <defs>
+              <path id="stampTopArc" d="M 16,52 A 36,36 0 1,1 88,52" />
+              <path id="stampBotArc" d="M 13,52 A 39,39 0 0,0 91,52" />
+            </defs>
+            <circle cx="52" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="1.9" stroke-dasharray="19 2 12 1.5 28 2 14 2" opacity="0.88" />
+            <circle cx="52" cy="52" r="42" fill="none" stroke="currentColor" stroke-width="0.95" stroke-dasharray="4 3" opacity="0.68" />
+            <circle cx="52" cy="52" r="28" fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.76" />
+            <text font-size="8" font-weight="800" letter-spacing="2.2" fill="currentColor" opacity="0.86">
+              <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">COZY ATELIER</textPath>
+            </text>
+            <text font-size="7.5" font-weight="800" letter-spacing="1.6" fill="currentColor" opacity="0.84" dy="-1.5">
+              <textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">★ 100% ★</textPath>
+            </text>
+            <text x="52" y="50" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="1.5" fill="currentColor" font-family='"Songti SC","Noto Serif SC","STSong",Georgia,serif'>焕新</text>
+            <text x="52" y="64" text-anchor="middle" font-size="8.8" font-weight="700" letter-spacing="1.1" fill="currentColor" opacity="0.88">洁净完成</text>
+          </svg>
+        </div>
+
+        <!-- Live Interactive Before/After Photo Seated 1:1 Inside the Real Photographed 45-deg Mitered 2mm Recessed Cutout -->
+        <div class="bookcloth-window-slot">
           <div id="celebCompareStage" class="celeb-compare-stage" title="左右拖动对比清洗前后">
             <img id="celebBeforeImg" class="celeb-photo-img" alt="清洗前" draggable="false" />
             <div id="celebAfterClip" class="celeb-after-clip">
@@ -634,36 +628,42 @@
           </div>
         </div>
 
-        <!-- Inline Debossed Brass Groove Slider Bar + Replay Link (Exact Concept B) -->
-        <div class="bookcloth-slider-row">
-          <span class="slider-end-label">BEFORE</span>
-          <div id="celebTimelineTrack" class="celeb-timeline-track" role="slider" tabindex="0" aria-label="清洗前后对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <div class="celeb-timeline-rail">
-              <div id="celebTimelineFill" class="celeb-timeline-fill"></div>
+        <!-- Lower Bookcloth Interactive Controls: Anisotropic Brass Slider, Ledger & 3D Cloth-Wrapped Patch Buttons -->
+        <div class="bookcloth-lower-slot">
+          <div class="bookcloth-slider-row">
+            <span class="slider-end-label">BEFORE</span>
+            <div id="celebTimelineTrack" class="celeb-timeline-track" role="slider" tabindex="0" aria-label="清洗前后对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div class="celeb-timeline-rail">
+                <div id="celebTimelineFill" class="celeb-timeline-fill"></div>
+              </div>
+              <div id="celebTimelineDot" class="celeb-timeline-dot"></div>
             </div>
-            <div id="celebTimelineDot" class="celeb-timeline-dot"></div>
+            <span class="slider-end-label">AFTER</span>
+            <button id="celebReplayBtn" class="celeb-replay-btn" type="button" title="重播前后对比过程">↻ 重播</button>
           </div>
-          <span class="slider-end-label">AFTER</span>
-          <button id="celebReplayBtn" class="celeb-replay-btn" type="button" title="重播前后对比过程">↻ 重播</button>
-        </div>
 
-        <!-- Quiet Centered Editorial Ledger -->
-        <div class="celeb-ledger">
-          <span id="celebLedgerDate">2026.12.28</span>
-          <span class="celeb-ledger-dot" aria-hidden="true">·</span>
-          <span id="celebStatDebris">清理 200 处杂物</span>
-          <span class="celeb-ledger-dot" aria-hidden="true">·</span>
-          <span id="celebStatCount">第 1 次焕新</span>
-        </div>
+          <div class="celeb-ledger">
+            <span id="celebLedgerDate">2026.12.28</span>
+            <span class="celeb-ledger-dot" aria-hidden="true">·</span>
+            <span id="celebStatDebris">清理 200 处杂物</span>
+            <span class="celeb-ledger-dot" aria-hidden="true">·</span>
+            <span id="celebStatCount">第 1 次焕新</span>
+          </div>
 
-        <!-- Three Bound Stitched Bookcloth Patch Buttons -->
-        <div id="celebActionsRow" class="celeb-actions-row">
-          <button id="celebDownloadBtn" class="celeb-btn" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>保存纪念图</span>
-          </button>
-          <button id="celebGroomBtn" class="celeb-btn primary" type="button">🧶 去理绒</button>
-          <button id="celebNextBtn" class="celeb-btn warm" type="button">下一张 →</button>
+          <div id="celebActionsRow" class="celeb-actions-row">
+            <button id="celebDownloadBtn" class="celeb-btn" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>保存纪念图</span>
+            </button>
+            <button id="celebGroomBtn" class="celeb-btn primary" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              <span>去理绒</span>
+            </button>
+            <button id="celebNextBtn" class="celeb-btn warm" type="button">
+              <span>下一张</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </div>
