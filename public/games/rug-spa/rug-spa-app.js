@@ -741,9 +741,15 @@ function syncWashProgressUI(triggerCelebrate = false) {
       setRecommendedRackTool(null);
       // Gently clear active drag & lift tool out of the way so the player savors the spotless rug unobstructed
       if (!IS_STUDIO_MODE) {
-        dragMode = 'none';
+        dragMode = null;
+        brushRuntime.pressing = false;
+        brushRuntime.hovering = false;
+        brushRuntime.lastUv = null;
+        brushRuntime.lastWorld = null;
+        brushRuntime.targetTilt = 0;
         setActiveToolVisShown(false);
-        asmrAudio.stopActiveTool();
+        asmrAudio.stopStroke();
+        refreshCanvasCursor();
       }
       triggerMilestoneSweep(3, null);
       if (curRug) {
@@ -1847,7 +1853,7 @@ canvas.addEventListener('pointermove', e => {
     lastY = e.clientY;
     if (dragMode === 'pan') {
       panCameraByPixels(dx, dy);
-    } else {
+    } else if (dragMode === 'orbit') {
       camState.targetTheta -= dx * 0.0065;
       camState.targetPhi = Math.max(0.03, Math.min(1.36, camState.targetPhi - dy * 0.0055));
     }
