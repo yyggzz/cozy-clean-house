@@ -16,7 +16,7 @@
     })();
   </script>
   <link rel="stylesheet" href="../../assets/theme.css" />
-  <link rel="stylesheet" href="./styles/rug-spa.css?v=3" />
+  <link rel="stylesheet" href="./styles/rug-spa.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -582,21 +582,9 @@
       </div>
     </aside>
 
-    <!-- Milestone B: Concept 1 Raw Woven Linen Atelier Completion Card (Player Mode Only) -->
+    <!-- Milestone B: Authentic Handmade Quilted Linen Craft Completion Card (Player Mode Only) -->
     <div class="boutique-backdrop play-only" id="celebrationModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="celebRugTitle">
-      <div class="celeb-card linen-atelier-card">
-        <!-- Tactile 3D Sewn Running-Stitch Border (terracotta + sage yarn with needle holes & cast shadows) -->
-        <div class="linen-stitch-frame" aria-hidden="true">
-          <span class="stitch-edge stitch-top"></span>
-          <span class="stitch-edge stitch-bottom"></span>
-          <span class="stitch-edge stitch-left"></span>
-          <span class="stitch-edge stitch-right"></span>
-          <span class="stitch-knot knot-tl"></span>
-          <span class="stitch-knot knot-tr"></span>
-          <span class="stitch-knot knot-bl"></span>
-          <span class="stitch-knot knot-br"></span>
-        </div>
-
+      <div class="celeb-card handmade-cloth-card">
         <button id="celebCloseBtn" class="boutique-close-btn" type="button" title="关闭" aria-label="关闭">✕</button>
 
         <div class="celeb-head">
@@ -605,12 +593,12 @@
             <h2 id="celebRugTitle" class="celeb-title">治愈橘猫簇绒毯</h2>
           </div>
 
-          <!-- Hand-Stamped Distressed Circular Teal Ink Atelier Seal (multiplies onto woven linen!) -->
+          <!-- Hand-Stamped Distressed Circular Teal Ink Atelier Seal (multiplies right onto real linen fibers!) -->
           <div class="celeb-ink-stamp" aria-hidden="true">
             <svg viewBox="0 0 104 104" width="76" height="76">
               <defs>
                 <path id="stampTopArc" d="M 16,52 A 36,36 0 1,1 88,52" />
-                <path id="stampBotArc" d="M 86,56 A 34,34 0 0,1 18,56" />
+                <path id="stampBotArc" d="M 13,52 A 39,39 0 0,0 91,52" />
               </defs>
               <circle cx="52" cy="52" r="47" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="18 2 11 1.5 26 2.5 14 2" opacity="0.9" />
               <circle cx="52" cy="52" r="42" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3" opacity="0.72" />
@@ -618,7 +606,7 @@
               <text font-size="8.2" font-weight="800" letter-spacing="2.2" fill="currentColor" opacity="0.88">
                 <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">COZY ATELIER</textPath>
               </text>
-              <text font-size="7.6" font-weight="800" letter-spacing="1.8" fill="currentColor" opacity="0.82">
+              <text font-size="7.6" font-weight="800" letter-spacing="1.6" fill="currentColor" opacity="0.86" dy="-1.5">
                 <textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">★ 100% ★</textPath>
               </text>
               <text x="52" y="50" text-anchor="middle" font-size="14" font-weight="900" letter-spacing="1.5" fill="currentColor" font-family='"Songti SC","Noto Serif SC","STSong",Georgia,serif'>焕新</text>
@@ -627,7 +615,12 @@
           </div>
         </div>
 
+        <!-- Cotton Photo Print Mounted under 4 Hand-Sewn Cloth Photo Corners -->
         <div class="celeb-photo-frame">
+          <span class="photo-corner corner-tl" aria-hidden="true"></span>
+          <span class="photo-corner corner-tr" aria-hidden="true"></span>
+          <span class="photo-corner corner-bl" aria-hidden="true"></span>
+          <span class="photo-corner corner-br" aria-hidden="true"></span>
           <div id="celebCompareStage" class="celeb-compare-stage" title="左右拖动对比清洗前后">
             <img id="celebBeforeImg" class="celeb-photo-img" alt="清洗前" draggable="false" />
             <div id="celebAfterClip" class="celeb-after-clip">
@@ -640,12 +633,12 @@
                 <polyline points="15 7 20 12 15 17" />
               </svg>
             </div>
-            <span id="celebStageBadge" class="celeb-stage-badge">AFTER · 焕然一新</span>
+            <span id="celebStageBadge" class="celeb-stage-badge">BEFORE · 清洗前</span>
           </div>
         </div>
 
         <div class="celeb-timeline-wrap">
-          <div id="celebTimelineTrack" class="celeb-timeline-track" role="slider" tabindex="0" aria-label="清洗前后对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="celebTimelineTrack" class="celeb-timeline-track" role="slider" tabindex="0" aria-label="清洗前后对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="celeb-timeline-rail">
               <div id="celebTimelineFill" class="celeb-timeline-fill"></div>
             </div>
@@ -653,7 +646,10 @@
           </div>
           <div class="celeb-timeline-labels">
             <span>BEFORE</span>
-            <span class="celeb-timeline-hint">↔ 拖动自由对比</span>
+            <span class="celeb-timeline-center">
+              <span class="celeb-timeline-hint">↔ 拖动对比</span>
+              <button id="celebReplayBtn" class="celeb-replay-btn" type="button" title="重播前后对比过程">↻ 重播</button>
+            </span>
             <span>AFTER</span>
           </div>
         </div>
@@ -677,22 +673,12 @@
       </div>
     </div>
 
-    <!-- Milestone B: Raw Woven Linen Atelier Souvenir Album Wall (Player Mode Only) -->
+    <!-- Milestone B: Handmade Quilted Linen Souvenir Album Wall (Player Mode Only) -->
     <div class="boutique-backdrop play-only" id="albumModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="albumHeading">
-      <div class="album-card-shell linen-atelier-card">
-        <div class="linen-stitch-frame" aria-hidden="true">
-          <span class="stitch-edge stitch-top"></span>
-          <span class="stitch-edge stitch-bottom"></span>
-          <span class="stitch-edge stitch-left"></span>
-          <span class="stitch-edge stitch-right"></span>
-          <span class="stitch-knot knot-tl"></span>
-          <span class="stitch-knot knot-tr"></span>
-          <span class="stitch-knot knot-bl"></span>
-          <span class="stitch-knot knot-br"></span>
-        </div>
+      <div class="album-card-shell handmade-cloth-album">
         <div class="album-header">
           <div>
-            <p class="celeb-kicker">ATELIER ARCHIVE · 织物藏册</p>
+            <p class="celeb-kicker">ATELIER ARCHIVE · 手作织物藏册</p>
             <h2 id="albumHeading" class="album-title">焕新纪念相册</h2>
             <p id="albumSub" class="album-sub">工坊手工藏册 · 已收录 0 张焕新地毯</p>
           </div>
@@ -703,6 +689,6 @@
     </div>
   </div>
 
-  <script type="module" src="./rug-spa-app.js?v=3"></script>
+  <script type="module" src="./rug-spa-app.js?v=4"></script>
 </body>
 </html>

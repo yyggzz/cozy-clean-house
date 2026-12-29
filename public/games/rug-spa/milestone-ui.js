@@ -7,7 +7,7 @@
  *   2. Refreshed Rug Souvenir Album Wall Modal (matching Linen Atelier craft cards)
  */
 
-import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js?v=2';
+import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js?v=3';
 
 export function createMilestoneUI({ onGoGroom, onNextRug }) {
   const modal = document.getElementById('celebrationModal');
@@ -24,6 +24,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   const timelineFill = document.getElementById('celebTimelineFill');
   const timelineDot = document.getElementById('celebTimelineDot');
   const stageBadge = document.getElementById('celebStageBadge');
+  const replayBtn = document.getElementById('celebReplayBtn');
   const ledgerDate = document.getElementById('celebLedgerDate');
   const ledgerDebris = document.getElementById('celebStatDebris');
   const ledgerCount = document.getElementById('celebStatCount');
@@ -42,14 +43,16 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   let albumEntries = [];
   let animRaf = 0;
   let animStart = 0;
+  let animHoldMs = 1250;
   let isModalOpen = false;
   let openedFromAlbum = false;
   let currentProgress = 1;
   let introPlaying = false;
 
-  // Single smooth intro sweep: brief 0.26s BEFORE reveal -> 1.85s silky wipe -> stop calmly at AFTER (100%)
-  const HOLD_BEFORE_MS = 260;
-  const SWEEP_MS = 1850;
+  // Unhurried, crystal-clear single reveal: 1.25s calm BEFORE view -> 2.5s silky wipe -> rest peacefully at AFTER
+  const HOLD_BEFORE_MS = 1250;
+  const REPLAY_HOLD_MS = 380;
+  const SWEEP_MS = 2500;
 
   function applyWipeProgress(p) {
     const clamped = Math.max(0, Math.min(1, p));
@@ -62,13 +65,12 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     }
     if (wipeLine) {
       wipeLine.style.left = `${pct}%`;
-      const lineVisible = clamped > 0.008 && clamped < 0.992;
+      const lineVisible = clamped > 0.006 && clamped < 0.994;
       wipeLine.style.opacity = lineVisible ? '1' : '0';
     }
     if (dragKnob) {
-      // Keep the brass handle gently reachable inside the frame edges when scrubbing
       dragKnob.style.left = `${pct}%`;
-      const showKnob = clamped > 0.012 && clamped < 0.988;
+      const showKnob = clamped > 0.01 && clamped < 0.99;
       dragKnob.classList.toggle('settled', !showKnob);
     }
     if (timelineFill) timelineFill.style.width = `${pct}%`;
@@ -77,7 +79,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     if (stageBadge) {
       if (clamped < 0.08) stageBadge.textContent = 'BEFORE · 清洗前';
       else if (clamped > 0.92) stageBadge.textContent = 'AFTER · 焕然一新';
-      else stageBadge.textContent = 'BEFORE · AFTER';
+      else stageBadge.textContent = 'BEFORE → AFTER';
     }
   }
 
@@ -92,13 +94,13 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   function tickSingleSweep(now) {
     if (!isModalOpen || !introPlaying) return;
     const elapsed = now - animStart;
-    if (elapsed < HOLD_BEFORE_MS) {
+    if (elapsed < animHoldMs) {
       applyWipeProgress(0);
       animRaf = requestAnimationFrame(tickSingleSweep);
       return;
     }
-    const t = Math.min(1, (elapsed - HOLD_BEFORE_MS) / SWEEP_MS);
-    // Smooth sine ease-in-out
+    const t = Math.min(1, (elapsed - animHoldMs) / SWEEP_MS);
+    // Smooth sine ease-in-out so start & finish glide effortlessly
     const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
     applyWipeProgress(eased);
     if (t < 1) {
@@ -107,6 +109,15 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
       introPlaying = false;
       animRaf = 0;
     }
+  }
+
+  function startSingleSweep(holdMs = HOLD_BEFORE_MS) {
+    stopIntroAnimation();
+    introPlaying = true;
+    animHoldMs = holdMs;
+    animStart = performance.now();
+    applyWipeProgress(0);
+    animRaf = requestAnimationFrame(tickSingleSweep);
   }
 
   // Interactive manual scrubbing on BOTH photo curtain and brass scrub rail
@@ -183,13 +194,13 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 
-    // Play the 2s BEFORE -> AFTER curtain reveal ONCE, then rest peacefully at AFTER
-    stopIntroAnimation();
-    introPlaying = true;
-    animStart = performance.now();
-    applyWipeProgress(0);
-    animRaf = requestAnimationFrame(tickSingleSweep);
+    // Play the calm 1.25s BEFORE -> 2.5s silky reveal ONCE, then rest peacefully at AFTER
+    startSingleSweep(HOLD_BEFORE_MS);
   }
+
+  replayBtn?.addEventListener('click', () => {
+    if (isModalOpen) startSingleSweep(REPLAY_HOLD_MS);
+  });
 
   function closeCelebration() {
     if (!modal) return;

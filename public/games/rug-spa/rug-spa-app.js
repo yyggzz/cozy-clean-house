@@ -18,7 +18,7 @@ import {
   WASH_TOOLS,
   WASH_TEX_SIZE
 } from './wash-sim-engine.js?v=15';
-import { createWashTools3D } from './wash-tools-3d.js?v=15';
+import { createWashTools3D } from './wash-tools-3d.js?v=16';
 import { createDebrisField } from './debris-3d-engine.js?v=3';
 import { createFoamBlanket } from './foam-3d-engine.js?v=6';
 import { createWaterSheet } from './water-3d-engine.js?v=4';
@@ -28,8 +28,8 @@ import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtya
 import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=2';
 import { createRugGeometryBuilders } from './rug-geometry.js?v=1';
 import { createGroomTools3D } from './groom-tools-3d.js?v=1';
-import { createPlayerProgressStore } from './player-progress-store.js?v=2';
-import { createMilestoneUI } from './milestone-ui.js?v=2';
+import { createPlayerProgressStore } from './player-progress-store.js?v=3';
+import { createMilestoneUI } from './milestone-ui.js?v=3';
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
@@ -493,12 +493,12 @@ function showMilestoneBanner(text) {
 }
 
 // Warm golden diagonal shimmer wave across 3D carpet tufts on each cleared wash milestone!
-const sweepAnim = { active: false, elapsed: 0, dur: 0.85 };
+const sweepAnim = { active: false, elapsed: 0, dur: 1.75 };
 function triggerMilestoneSweep(stageIdx, bannerText) {
   if (IS_STUDIO_MODE) return;
   sweepAnim.active = true;
   sweepAnim.elapsed = 0;
-  sweepAnim.dur = stageIdx >= 3 ? 1.05 : 0.78;
+  sweepAnim.dur = stageIdx >= 3 ? 1.75 : 0.85;
   asmrAudio.playMilestoneChime(stageIdx);
   if (bannerText) showMilestoneBanner(bannerText);
 }
@@ -585,8 +585,11 @@ function captureRugSnapshot(rug) {
   snapCam.lookAt(0, 0.04, 0);
   snapCam.updateMatrixWorld();
 
-  // Temporarily hide tools, pulse ring, UV mode & shimmer sweep for a pristine photo
+  // Temporarily hide tools, transient steam/sparkle particles, droplets, runoff, pulse ring, UV mode & shimmer sweep
   const prevWashVis = washTools3D?.root?.visible ?? false;
+  const prevParticlesVis = washTools3D?.particles?.visible ?? false;
+  const prevDropsVis = washTools3D?.waterDropletsMesh?.visible ?? false;
+  const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
   const prevGroomVis = spaToolVis?.root?.visible ?? false;
   const prevSpotVis = spotGuideGroup.visible;
   const prevRugScaleY = rugRoot.scale.y;
@@ -596,6 +599,9 @@ function captureRugSnapshot(rug) {
   const prevSweep = sharedUniforms.uSweepStrength.value;
 
   if (washTools3D?.root) washTools3D.root.visible = false;
+  if (washTools3D?.particles) washTools3D.particles.visible = false;
+  if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = false;
+  if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
   if (spaToolVis?.root) spaToolVis.root.visible = false;
   spotGuideGroup.visible = false;
   rugRoot.scale.set(1, 1, 1);
@@ -624,6 +630,9 @@ function captureRugSnapshot(rug) {
     console.warn('[Snapshot] Capture failed:', err);
   } finally {
     if (washTools3D?.root) washTools3D.root.visible = prevWashVis;
+    if (washTools3D?.particles) washTools3D.particles.visible = prevParticlesVis;
+    if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
+    if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
     if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
     spotGuideGroup.visible = prevSpotVis;
     rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
@@ -730,9 +739,21 @@ function syncWashProgressUI(triggerCelebrate = false) {
         session.mComplete = true;
       }
       setRecommendedRackTool(null);
+      // Gently clear active drag & lift tool out of the way so the player savors the spotless rug unobstructed
+      if (!IS_STUDIO_MODE) {
+        dragMode = 'none';
+        setActiveToolVisShown(false);
+        asmrAudio.stopActiveTool();
+      }
       triggerMilestoneSweep(3, null);
       if (curRug) {
-        washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, 0.012 + getEffectivePileTopY(curRug.thickness, 1.0));
+        const sparkY = 0.012 + getEffectivePileTopY(curRug.thickness, 1.0);
+        washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, sparkY, 48);
+        setTimeout(() => {
+          if (RUGS[activeRugIndex]?.id === curRug.id) {
+            washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, sparkY + 0.02, 34);
+          }
+        }, 820);
         if (!IS_STUDIO_MODE) {
           const debrisCleared = session ? session.initialDebris : (activeDebrisField?.state?.total || 0);
           const rec = playerProgressStore.recordCompletion(curRug.id, { debrisCleared });
@@ -750,11 +771,12 @@ function syncWashProgressUI(triggerCelebrate = false) {
           playerProgressStore.saveSouvenir(souvenir);
           milestoneUI.upsertAlbumEntry(souvenir);
           clearTimeout(celebrateOpenTimer);
+          // Give the player 2.45 full seconds to admire the sunlit shimmer & sparkles before gently unfolding the craft card
           celebrateOpenTimer = setTimeout(() => {
             if (RUGS[activeRugIndex]?.id === curRug.id) {
               milestoneUI.openCelebration(souvenir, { fromAlbum: false });
             }
-          }, 680);
+          }, 2450);
         }
       }
     }

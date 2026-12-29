@@ -2691,7 +2691,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
       }
       pLife[i] = 0;
       pMaxLife[i] =
-        toolKey === 'sparkle' ? (0.85 + Math.random() * 0.75) :
+        toolKey === 'sparkle' ? (1.35 + Math.random() * 1.10) :
         toolKey === 'steam'   ? (0.48 + Math.random() * 0.34) :
         toolKey === 'vacuum'  ? (0.12 + Math.random() * 0.12) :
                                 (0.22 + Math.random() * 0.24);
@@ -2807,8 +2807,8 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     cycloneSwirlSpeed = 0;
   }
 
-  function triggerCleanSparkles(widthW, depthW, pileY) {
-    spawnParticles('sparkle', 0, pileY, 0, widthW * 0.88, depthW * 0.88, 36);
+  function triggerCleanSparkles(widthW, depthW, pileY, count = 44) {
+    spawnParticles('sparkle', 0, pileY, 0, widthW * 0.90, depthW * 0.90, count);
   }
 
   function updateToolAnim(toolKey, pressing, dt) {
@@ -3014,6 +3014,8 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
   return {
     root,
+    particles,
+    runoffMesh,
     waterDropletsMesh,
     setActiveWashTool,
     setSqueegeeWave,
