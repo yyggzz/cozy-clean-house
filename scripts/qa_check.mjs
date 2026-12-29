@@ -115,8 +115,25 @@ const scanFiles = [
   ...jsFiles
 ];
 const assetRe = /(?:['"`]|url\(\s*['"`]?)((?:\.\/|\.\.\/)+[^'"`\s?#$)]+?\.(?:js|css|webp|png|jpg|jpeg|glb|json|html))(?:\?[^'"`\s)]*)?(?:['"`]|\s*\))/g;
+const vendorImportRe = /\bfrom\s*['"`]((?:\.\/|\.\.\/)+[^'"`\s?#$]+?\.js)['"`]/g;
 const checkedRefs = new Set();
 let missingCount = 0;
+
+for (const vendorFile of [path.join(ROOT, 'public/vendor/GLTFLoader.js')]) {
+  const text = fs.readFileSync(vendorFile, 'utf8');
+  const dir = path.dirname(vendorFile);
+  for (const match of text.matchAll(vendorImportRe)) {
+    const rel = match[1];
+    const resolved = path.resolve(dir, rel);
+    const key = `${path.relative(ROOT, vendorFile)} -> ${rel}`;
+    if (checkedRefs.has(key)) continue;
+    checkedRefs.add(key);
+    if (!fs.existsSync(resolved)) {
+      missingCount++;
+      fail(`Broken vendor import: ${key} (missing ${path.relative(ROOT, resolved)})`);
+    }
+  }
+}
 
 for (const file of scanFiles) {
   const text = fs.readFileSync(file, 'utf8');

@@ -151,13 +151,11 @@ function buildDebrisShadowTexture(THREE) {
   return tex;
 }
 
-/**
- * Create a self-contained photorealistic 3D solid debris field for a rug.
- */
-export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.08, alphaSampler = null) {
-  const group = new THREE.Group();
-  const texLoader = new THREE.TextureLoader();
+let sharedDebrisTextures = null;
 
+function getSharedDebrisTextures(THREE) {
+  if (sharedDebrisTextures) return sharedDebrisTextures;
+  const texLoader = new THREE.TextureLoader();
   const loadTex = (path, isColor = true, repeat = false) => {
     const t = texLoader.load(path);
     t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -168,14 +166,32 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     }
     return t;
   };
+  sharedDebrisTextures = {
+    leavesAlb: loadTex('../../assets/textures/debris/leaves_atlas_albedo.webp?v=1', true, false),
+    leavesNrm: loadTex('../../assets/textures/debris/leaves_atlas_normal.webp?v=1', false, false),
+    extrasAlb: loadTex('../../assets/textures/debris/extras_atlas_albedo.webp?v=1', true, false),
+    extrasNrm: loadTex('../../assets/textures/debris/extras_atlas_normal.webp?v=1', false, false),
+    soilAlb:   loadTex('../../assets/textures/debris/soil_albedo.webp?v=1', true, true),
+    soilNrm:   loadTex('../../assets/textures/debris/soil_normal.webp?v=1', false, true),
+    shadowTex: buildDebrisShadowTexture(THREE)
+  };
+  return sharedDebrisTextures;
+}
 
-  const leavesAlb = loadTex('../../assets/textures/debris/leaves_atlas_albedo.webp?v=1', true, false);
-  const leavesNrm = loadTex('../../assets/textures/debris/leaves_atlas_normal.webp?v=1', false, false);
-  const extrasAlb = loadTex('../../assets/textures/debris/extras_atlas_albedo.webp?v=1', true, false);
-  const extrasNrm = loadTex('../../assets/textures/debris/extras_atlas_normal.webp?v=1', false, false);
-  const soilAlb   = loadTex('../../assets/textures/debris/soil_albedo.webp?v=1', true, true);
-  const soilNrm   = loadTex('../../assets/textures/debris/soil_normal.webp?v=1', false, true);
-  const shadowTex = buildDebrisShadowTexture(THREE);
+/**
+ * Create a self-contained photorealistic 3D solid debris field for a rug.
+ */
+export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.08, alphaSampler = null) {
+  const group = new THREE.Group();
+  const {
+    leavesAlb,
+    leavesNrm,
+    extrasAlb,
+    extrasNrm,
+    soilAlb,
+    soilNrm,
+    shadowTex
+  } = getSharedDebrisTextures(THREE);
 
   // Geometries: 4 distinct real curled autumn leaves + 2 fractured soil clods + gritty earth + twig + pine + fur + biscuit!
   const geos = {
@@ -728,13 +744,6 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
   function dispose() {
     for (const t of TYPES) geos[t].dispose();
     shadowGeo.dispose();
-    leavesAlb.dispose();
-    leavesNrm.dispose();
-    extrasAlb.dispose();
-    extrasNrm.dispose();
-    soilAlb.dispose();
-    soilNrm.dispose();
-    shadowTex.dispose();
     leafMat.dispose();
     soilMat.dispose();
     extrasCutoutMat.dispose();

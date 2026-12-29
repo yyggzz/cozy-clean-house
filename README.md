@@ -46,7 +46,7 @@ cozy-clean-house/
         ├── player-progress-store.js    # 玩家焕新进度、纪念相册持久化（IndexedDB）与高清纪念图导出
         ├── milestone-ui.js             # 精装亚麻 Before/After 对比结算卡与焕新纪念相册交互控制器
         ├── rug-geometry.js             # 接触阴影、有机 3D 轮廓、立体拷边、底衬与波斯流苏几何构建器
-        ├── wash-sim-engine.js          # 1024×1024 双通道脏污/泡沫/水流/干湿物理仿真引擎
+        ├── wash-sim-engine.js          # 256×256 多通道脏污/泡沫/水流/干湿 + 128×128 浅水波高物理仿真引擎
         ├── foam-3d-engine.js           # 3D 连续体积泡沫毯渲染引擎
         ├── water-3d-engine.js          # 3D 流动清水层、波纹折射与地面溢水渲染引擎
         ├── debris-3d-engine.js         # 3D 固体杂物（枯叶/泥块/毛絮）吸附物理引擎

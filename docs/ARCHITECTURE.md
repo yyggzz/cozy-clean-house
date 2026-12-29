@@ -87,7 +87,7 @@ flowchart TD
 | `localStorage` | `cozy_clean_floor` | 地板默认偏好 |
 | `localStorage` | `cozy_clean_theme` | 明/暗 UI 主题 |
 | `IndexedDB` | `CozyCleanRugAlbumDB` | 焕新纪念相册的 Before/After WebP 快照记录 |
-| `IndexedDB` | `CozyCleanCustomRugsDB` | 用户上传生成的自定义 3D 地毯图片与参数记录 |
+| `IndexedDB` | `cozy_clean_house_rugs_v1` | 用户上传生成的自定义 3D 地毯图片与参数记录 |
 
 ---
 

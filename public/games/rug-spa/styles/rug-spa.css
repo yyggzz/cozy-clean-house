@@ -776,226 +776,11 @@ body.rail-collapsed .rail-reopen-btn {
   pointer-events: none;
 }
 
-/* Bottom-Center Interactive Brushing & ASMR Tool Dock */
-.tool-dock-wrap {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  pointer-events: none;
-  max-width: calc(100% - 28px);
-}
-
-.brush-hint-pill {
-  pointer-events: none;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  white-space: nowrap;
-}
-
-.brush-hint-pill.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.tool-dock {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 7px;
-  border-radius: 16px;
-  background: var(--glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tool-dock::-webkit-scrollbar { display: none; }
-
-.tool-btn {
-  padding: 6px 10px;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
-}
-
-.tool-btn:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.tool-btn.active {
-  background: var(--accent);
-  color: var(--accent-fg);
-  box-shadow: 0 3px 10px rgba(235, 114, 70, 0.28);
-}
-
-.tool-btn.subtle-action {
-  padding: 6px 9px;
-  font-size: 11.5px;
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-
-.tool-btn.subtle-action:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.tool-btn.uv-active {
-  background: linear-gradient(135deg, #6d28d9, #4f46e5);
-  border-color: #a78bfa;
-  color: #ffffff;
-  box-shadow: 0 0 14px rgba(139, 92, 246, 0.52);
-}
-
-.tool-btn.uv-active:hover {
-  color: #ffffff;
-  border-color: #c4b5fd;
-}
-
-.tool-divider {
-  width: 1px;
-  height: 20px;
-  background: var(--border);
-  margin: 0 3px;
-  flex-shrink: 0;
-}
-
-.sound-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 14px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: border-color 0.14s ease, opacity 0.14s ease;
-}
-
-.sound-btn.muted {
-  opacity: 0.52;
-}
-
-.mode-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 11px;
-  background: var(--surface-2);
-  flex-shrink: 0;
-}
-
-.mode-tab {
-  padding: 5px 9px;
-  border-radius: 9px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.mode-tab.active {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
-}
-
-.tool-subgroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.tool-subgroup.hidden {
-  display: none;
-}
-
-.hint-status-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.wash-progress-pill {
-  pointer-events: none;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--text);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
-}
-
-.wash-progress-pill.sparkle {
-  border-color: #34a853;
-  color: #1e7e34;
-  background: rgba(232, 248, 236, 0.92);
-}
-
-[data-theme="dark"] .wash-progress-pill.sparkle {
-  color: #7ee787;
-  background: rgba(24, 58, 34, 0.90);
-}
-
 @media (max-width: 720px) {
   .hide-xs { display: none; }
   .left-rail { width: 205px; top: 10px; left: 10px; bottom: 72px; }
   .rug-info-desc { display: none; }
   .studio-controls { top: 10px; right: 10px; }
-  .tool-dock-wrap { bottom: 10px; max-width: calc(100% - 16px); }
-  .tool-btn { padding: 5px 8px; font-size: 11.5px; }
   .forge-drawer {
     top: auto;
     left: 10px;
@@ -1029,11 +814,7 @@ html[data-app-mode="play"] .rug-info-float { padding: 8px 11px; }
   vertical-align: middle;
 }
 
-/* Studio Mode: Pure Rug & Stage Design (zero washing toolbar!) */
-html[data-app-mode="studio"] .tool-dock-wrap {
-  display: none !important;
-}
-
+/* Studio Mode: Pure Rug & Stage Design */
 html[data-app-mode="studio"] .studio-controls {
   max-height: calc(100% - 28px);
 }
@@ -1322,8 +1103,7 @@ html[data-app-mode="studio"] .studio-controls {
    ========================================================= */
 html[data-app-mode="play"] .topbar,
 html[data-app-mode="play"] .rug-info-float,
-html[data-app-mode="play"] .studio-controls,
-html[data-app-mode="play"] .tool-dock-wrap {
+html[data-app-mode="play"] .studio-controls {
   display: none !important;
 }
 
@@ -1692,7 +1472,6 @@ html[data-app-mode="play"] .rug-btn-tag {
 .play-icon-pill,
 .play-brand-pill,
 .play-status-hud,
-.tool-dock,
 .rug-rail-box,
 .studio-controls {
   cursor: default;
@@ -2008,12 +1787,51 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 @media (max-width: 720px) {
-  .play-status-hud { max-width: calc(100vw - 24px); top: 54px; }
-  .play-tool-rack { right: 8px; top: 96px; }
+  .play-brand-pill { top: 10px; left: 8px; }
+  .play-top-right { top: 10px; right: 8px; gap: 5px; }
+  .play-icon-pill { padding: 3px; gap: 0; }
+  .play-icon-btn { width: 40px; height: 40px; }
+  .play-back-btn { width: 40px; height: 40px; }
+  .play-status-hud {
+    top: 62px;
+    max-width: calc(100vw - 16px);
+    min-height: 40px;
+    padding: 5px 12px 5px 8px;
+  }
+  .milestone-banner { top: 110px; }
+  .play-tool-rack { right: 8px; top: 112px; bottom: 10px; }
   .play-rack-card, .play-uv-card, .play-rewash-pill { width: 76px; }
   .play-rack-card { padding: 6px 4px; }
   .rack-tool-img { width: 46px; height: 42px; }
-  html[data-app-mode="play"] .left-rail { width: 116px; left: 8px; top: 96px; }
+  .play-rewash-pill { min-height: 40px; padding: 8px 6px; }
+  .play-uv-card { min-height: 48px; }
+  html[data-app-mode="play"] .left-rail {
+    width: 144px;
+    left: 8px;
+    top: 112px;
+    bottom: 12px;
+    z-index: 22;
+  }
+  html[data-app-mode="play"] .rail-reopen-btn {
+    top: 112px;
+    left: 8px;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .play-brand-pill {
+    padding: 3px;
+    gap: 0;
+  }
+  .play-brand-title {
+    display: none;
+  }
+  .play-pill-sep {
+    margin: 0 1px;
+  }
 }
 
 /* =========================================================
@@ -2027,7 +1845,18 @@ html[data-app-mode="play"] .rug-btn-tag {
   border-radius: 999px;
   cursor: pointer;
   color: inherit;
-  transition: transform 0.14s ease, background 0.16s ease;
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.2s ease;
+}
+
+.play-ring-btn.spot-hint {
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.36);
+  animation: spotRingPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes spotRingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.32); }
+  55% { box-shadow: 0 0 0 6px rgba(15, 118, 110, 0.0); }
 }
 
 .play-ring-btn:hover {

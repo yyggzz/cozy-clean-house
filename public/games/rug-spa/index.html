@@ -16,7 +16,7 @@
     })();
   </script>
   <link rel="stylesheet" href="../../assets/theme.css" />
-  <link rel="stylesheet" href="./styles/rug-spa.css?v=8" />
+  <link rel="stylesheet" href="./styles/rug-spa.css" />
 </head>
 <body>
   <header class="topbar">
@@ -389,52 +389,6 @@
 
     <div class="studio-orbit-tip studio-only" aria-hidden="true">🖱️ 左键拖拽旋转视角 · 滚轮缩放细节 · 右键平移画面</div>
 
-    <!-- Step 2 & Step 3: Deep Wash Spa + Interactive Nap Grooming & ASMR Tool Dock -->
-    <div class="tool-dock-wrap" id="toolDockWrap">
-      <div class="hint-status-row">
-        <div class="wash-progress-pill" id="washProgressPill">🍂 碎屑 180 · 🫧 洁净度 28% · 💧 干爽 100%</div>
-        <div class="brush-hint-pill visible" id="brushHintPill">
-          🧹 先干吸！吸飞 3D 枯叶/泥块/毛絮，并一口气吸净发灰干尘露出本色 · 右键旋转视角
-        </div>
-      </div>
-      <div class="tool-dock" role="toolbar" aria-label="深层洗护与顺毛理绒工具栏">
-        <div class="mode-switch" role="tablist" aria-label="工坊模式">
-          <button class="mode-tab active" data-mode="wash" type="button" title="深度洗护：先吸尘除杂 → 喷泡沫 → 圆刷起泡 → 刮水排污 → 水枪冲净 → 暖风烘干">🫧 洗护</button>
-          <button class="mode-tab" data-mode="groom" type="button" title="顺毛理绒：抚摸 / 软刷 / 梳毛打造顺逆毛丝光">🧶 理绒</button>
-        </div>
-
-        <div class="tool-divider" aria-hidden="true"></div>
-
-        <!-- Step 3A: Layered Dry-to-Wet Deep Wash Spa Tools -->
-        <div class="tool-subgroup" id="washToolGroup">
-          <button class="tool-btn active" data-tool="vacuum" type="button" title="强力 LED 吸尘器：吸飞 3D 落叶/干泥块/毛絮，瞬间吸净发灰干尘">🧹 吸尘</button>
-          <button class="tool-btn" data-tool="foam" type="button" title="喷淋泡沫：软化干裂泥壳并乳化咖啡渍与油垢">🫧 泡沫</button>
-          <button class="tool-btn" data-tool="scrub" type="button" title="电动圆刷：喷泡沫后高速旋转揉搓，瓦解干裂泥壳、咖啡渍与油垢">🌀 圆刷</button>
-          <button class="tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲走满毯脏泡与泥水，露出清澈绒面">🚿 冲水</button>
-          <button class="tool-btn" data-tool="squeegee" type="button" title="金属刮水板：一刀挤净积水与残泡推向地漏，刮完即洁净半干（无需再冲水）">🪒 刮水</button>
-          <button class="tool-btn" data-tool="dryer" type="button" title="暖风烘干：从深色湿润水光吹干为蓬松干爽绒面">💨 烘干</button>
-          <div class="tool-divider" aria-hidden="true"></div>
-          <button id="uvInspectBtn" class="tool-btn subtle-action" type="button" title="紫外线验污灯（快捷键 Tab）：高亮未洗净的污渍、残留泡沫与未干水汽">🔦 验污灯</button>
-          <button id="makeDirtyBtn" class="tool-btn subtle-action" type="button" title="重新开始清洗这张地毯">💩 重新清洗</button>
-          <button id="quickCleanBtn" class="tool-btn subtle-action studio-only" type="button" title="瞬间洗净烘干，直接欣赏干净地毯">✨ 一键洗净</button>
-        </div>
-
-        <!-- Step 2: Nap Direction Grooming Tools -->
-        <div class="tool-subgroup hidden" id="groomToolGroup">
-          <button class="tool-btn" data-tool="palm" type="button" title="丝滑宽幅掌心顺毛，无痕云雾丝光">🖐️ 抚摸</button>
-          <button class="tool-btn" data-tool="brush" type="button" title="猪鬃软刷，细腻毛流柔顺拍松">🪥 软刷</button>
-          <button class="tool-btn" data-tool="comb" type="button" title="精细梳毛齿，梳理出清晰立体宽齿条纹">🪮 梳毛</button>
-          <div class="tool-divider" aria-hidden="true"></div>
-          <button id="smoothAllBtn" class="tool-btn subtle-action" type="button" title="整毯交替向上顺毛 / 向下逆毛">⬆️ 向上顺毛</button>
-          <button id="scruffleBtn" class="tool-btn subtle-action" type="button" title="把毛流揉乱，再享受梳整齐的解压感">🌀 揉乱</button>
-        </div>
-
-        <div class="tool-divider" aria-hidden="true"></div>
-
-        <button id="asmrSoundBtn" class="sound-btn" type="button" title="开关 ASMR 洗护音效">🔊</button>
-      </div>
-    </div>
-
     <!-- Non-blocking Floating Custom 3D Rug Studio Drawer (Live 3D Preview right on the stage!) -->
     <aside class="forge-drawer studio-only" id="customRugDrawer" aria-label="自定义 3D 地毯实时预览工坊">
       <div class="forge-header">
@@ -680,6 +634,6 @@
     </div>
   </div>
 
-  <script type="module" src="./rug-spa-app.js?v=9"></script>
+  <script type="module" src="./rug-spa-app.js"></script>
 </body>
 </html>

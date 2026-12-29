@@ -466,6 +466,16 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   const root = new THREE.Group();
   root.visible = false;
   const gltfLoader = new GLTFLoader();
+  const toolGlbLoaders = new Map();
+  const toolGlbPromises = new Map();
+  function ensureToolModelLoaded(toolKey) {
+    if (!toolKey || toolGlbPromises.has(toolKey)) return toolGlbPromises.get(toolKey) || Promise.resolve();
+    const loaderFn = toolGlbLoaders.get(toolKey);
+    if (!loaderFn) return Promise.resolve();
+    const p = loaderFn().catch(() => {});
+    toolGlbPromises.set(toolKey, p);
+    return p;
+  }
   const pbrMaps = buildIndustrialPbrMaps(THREE);
   const fallbackSceneTex = new THREE.DataTexture(new Uint8Array([215, 210, 200, 255]), 1, 1, THREE.RGBAFormat);
   fallbackSceneTex.needsUpdate = true;
@@ -974,35 +984,39 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   let foamTriggerPull = 0;
   let foamPlungerPrime = 0;
 
-  gltfLoader.load(
-    './models/foam_cannon.glb?v=2',
-    gltf => {
-      const model = gltf.scene;
-      model.name = 'foamCannonGlbModel';
-      model.traverse(obj => {
-        if (obj.name === 'FoamTrigger') foamTriggerNode = obj;
-        if (obj.name === 'FoamPlunger') {
-          foamPlungerNode = obj;
-          foamPlungerBaseZ = obj.position.z;
-        }
-        if (obj.isMesh) {
-          const mName = obj.material ? obj.material.name : '';
-          const upgraded = upgradedVacMats[mName];
-          if (upgraded) obj.material = upgraded;
-          const isTrans = Boolean(obj.material && obj.material.transparent);
-          obj.castShadow = !isTrans;
-          obj.receiveShadow = !isTrans;
-          if (isTrans) obj.renderOrder = 4;
-        }
-      });
-      foamHeroRig.add(model);
-      foamFallback.visible = false;
-    },
-    undefined,
-    err => {
-      console.warn('foam_cannon.glb load failed, using fallback:', err);
-    }
-  );
+  toolGlbLoaders.set('foam', () => new Promise(resolve => {
+    gltfLoader.load(
+      './models/foam_cannon.glb?v=2',
+      gltf => {
+        const model = gltf.scene;
+        model.name = 'foamCannonGlbModel';
+        model.traverse(obj => {
+          if (obj.name === 'FoamTrigger') foamTriggerNode = obj;
+          if (obj.name === 'FoamPlunger') {
+            foamPlungerNode = obj;
+            foamPlungerBaseZ = obj.position.z;
+          }
+          if (obj.isMesh) {
+            const mName = obj.material ? obj.material.name : '';
+            const upgraded = upgradedVacMats[mName];
+            if (upgraded) obj.material = upgraded;
+            const isTrans = Boolean(obj.material && obj.material.transparent);
+            obj.castShadow = !isTrans;
+            obj.receiveShadow = !isTrans;
+            if (isTrans) obj.renderOrder = 4;
+          }
+        });
+        foamHeroRig.add(model);
+        foamFallback.visible = false;
+        resolve();
+      },
+      undefined,
+      err => {
+        console.warn('foam_cannon.glb load failed, using fallback:', err);
+        resolve();
+      }
+    );
+  }));
 
   // Organic Billowing Aerated Foam Atomization Mist (ZERO straight lines or flat X-cards!)
   const foamJetCvs = document.createElement('canvas');
@@ -1228,29 +1242,33 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
 
   let scrubberSpinNode = null;
 
-  gltfLoader.load(
-    './models/rotary_scrubber.glb?v=2',
-    gltf => {
-      const model = gltf.scene;
-      model.name = 'rotaryScrubberGlbModel';
-      model.traverse(obj => {
-        if (obj.name === 'ScrubberSpinHead') scrubberSpinNode = obj;
-        if (obj.isMesh) {
-          const mName = obj.material ? obj.material.name : '';
-          const upgraded = upgradedVacMats[mName];
-          if (upgraded) obj.material = upgraded;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
-      scrubHeroRig.add(model);
-      spinDisc.visible = false;
-    },
-    undefined,
-    err => {
-      console.warn('rotary_scrubber.glb load failed, using fallback:', err);
-    }
-  );
+  toolGlbLoaders.set('scrub', () => new Promise(resolve => {
+    gltfLoader.load(
+      './models/rotary_scrubber.glb?v=2',
+      gltf => {
+        const model = gltf.scene;
+        model.name = 'rotaryScrubberGlbModel';
+        model.traverse(obj => {
+          if (obj.name === 'ScrubberSpinHead') scrubberSpinNode = obj;
+          if (obj.isMesh) {
+            const mName = obj.material ? obj.material.name : '';
+            const upgraded = upgradedVacMats[mName];
+            if (upgraded) obj.material = upgraded;
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        scrubHeroRig.add(model);
+        spinDisc.visible = false;
+        resolve();
+      },
+      undefined,
+      err => {
+        console.warn('rotary_scrubber.glb load failed, using fallback:', err);
+        resolve();
+      }
+    );
+  }));
   root.add(scrubGroup);
 
   // 3. 🪒 Flagship Blender 4.0.2 Heavy Aluminum & Blonde Oak Carpet Squeegee (squeegee.glb) + Live 3D Water Bow-Wave!
@@ -1285,32 +1303,36 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   let squeegeeHandleBaseX = -0.54;
   let squeegeePressSmooth = 0;
 
-  gltfLoader.load(
-    './models/squeegee.glb?v=1',
-    gltf => {
-      const model = gltf.scene;
-      model.name = 'squeegeeGlbModel';
-      model.traverse(obj => {
-        if (obj.name === 'SqueegeeHandlePivot') {
-          squeegeeHandleNode = obj;
-          squeegeeHandleBaseX = obj.rotation.x;
-        }
-        if (obj.isMesh) {
-          const mName = obj.material ? obj.material.name : '';
-          const upgraded = upgradedVacMats[mName];
-          if (upgraded) obj.material = upgraded;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
-      squeegeeRig.add(model);
-      sqFallback.visible = false;
-    },
-    undefined,
-    err => {
-      console.warn('squeegee.glb load failed, using fallback:', err);
-    }
-  );
+  toolGlbLoaders.set('squeegee', () => new Promise(resolve => {
+    gltfLoader.load(
+      './models/squeegee.glb?v=1',
+      gltf => {
+        const model = gltf.scene;
+        model.name = 'squeegeeGlbModel';
+        model.traverse(obj => {
+          if (obj.name === 'SqueegeeHandlePivot') {
+            squeegeeHandleNode = obj;
+            squeegeeHandleBaseX = obj.rotation.x;
+          }
+          if (obj.isMesh) {
+            const mName = obj.material ? obj.material.name : '';
+            const upgraded = upgradedVacMats[mName];
+            if (upgraded) obj.material = upgraded;
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        squeegeeRig.add(model);
+        sqFallback.visible = false;
+        resolve();
+      },
+      undefined,
+      err => {
+        console.warn('squeegee.glb load failed, using fallback:', err);
+        resolve();
+      }
+    );
+  }));
 
   // Live 3D Optical Translucent Water Bow-Wave riding right in front (+Z) of the rubber blade when squeezing water or foam!
   const sqWaveGroup = new THREE.Group();
@@ -1572,29 +1594,33 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   let pressureTriggerNode = null;
   let pressureTriggerPull = 0;
 
-  gltfLoader.load(
-    './models/pressure_gun.glb?v=2',
-    gltf => {
-      const model = gltf.scene;
-      model.name = 'pressureGunGlbModel';
-      model.traverse(obj => {
-        if (obj.name === 'PressureTrigger') pressureTriggerNode = obj;
-        if (obj.isMesh) {
-          const mName = obj.material ? obj.material.name : '';
-          const upgraded = upgradedVacMats[mName];
-          if (upgraded) obj.material = upgraded;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
-      gunRig.add(model);
-      gunFallback.visible = false;
-    },
-    undefined,
-    err => {
-      console.warn('pressure_gun.glb load failed, using fallback:', err);
-    }
-  );
+  toolGlbLoaders.set('rinse', () => new Promise(resolve => {
+    gltfLoader.load(
+      './models/pressure_gun.glb?v=2',
+      gltf => {
+        const model = gltf.scene;
+        model.name = 'pressureGunGlbModel';
+        model.traverse(obj => {
+          if (obj.name === 'PressureTrigger') pressureTriggerNode = obj;
+          if (obj.isMesh) {
+            const mName = obj.material ? obj.material.name : '';
+            const upgraded = upgradedVacMats[mName];
+            if (upgraded) obj.material = upgraded;
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        gunRig.add(model);
+        gunFallback.visible = false;
+        resolve();
+      },
+      undefined,
+      err => {
+        console.warn('pressure_gun.glb load failed, using fallback:', err);
+        resolve();
+      }
+    );
+  }));
 
   // Animated Aerodynamic Refracting High-Pressure Water Fan Sheet:
   // Coherent smooth glassy water film near the brass orifice -> aerodynamic shear atomization into
@@ -2411,32 +2437,36 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   let dryerSwitchBaseZ = -0.456;
   let dryerSwitchSlide = 0;
 
-  gltfLoader.load(
-    './models/air_dryer.glb?v=1',
-    gltf => {
-      const model = gltf.scene;
-      model.name = 'airDryerGlbModel';
-      model.traverse(obj => {
-        if (obj.name === 'DryerPowerSwitch') {
-          dryerSwitchNode = obj;
-          dryerSwitchBaseZ = obj.position.z;
-        }
-        if (obj.isMesh) {
-          const mName = obj.material ? obj.material.name : '';
-          const upgraded = upgradedVacMats[mName];
-          if (upgraded) obj.material = upgraded;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
-      dRig.add(model);
-      dryerFallback.visible = false;
-    },
-    undefined,
-    err => {
-      console.warn('air_dryer.glb load failed, using fallback:', err);
-    }
-  );
+  toolGlbLoaders.set('dryer', () => new Promise(resolve => {
+    gltfLoader.load(
+      './models/air_dryer.glb?v=1',
+      gltf => {
+        const model = gltf.scene;
+        model.name = 'airDryerGlbModel';
+        model.traverse(obj => {
+          if (obj.name === 'DryerPowerSwitch') {
+            dryerSwitchNode = obj;
+            dryerSwitchBaseZ = obj.position.z;
+          }
+          if (obj.isMesh) {
+            const mName = obj.material ? obj.material.name : '';
+            const upgraded = upgradedVacMats[mName];
+            if (upgraded) obj.material = upgraded;
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        dRig.add(model);
+        dryerFallback.visible = false;
+        resolve();
+      },
+      undefined,
+      err => {
+        console.warn('air_dryer.glb load failed, using fallback:', err);
+        resolve();
+      }
+    );
+  }));
 
   // Procedural scrolling shimmering warm-air stream ribbons flowing straight out of the copper-brass Venturi nozzle!
   const airCanvas = document.createElement('canvas');
@@ -2772,6 +2802,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   }
 
   function setActiveWashTool(toolKey, radiusWorld) {
+    ensureToolModelLoaded(toolKey);
     const wasFoam = foamGroup.visible;
     vacuumGroup.visible = toolKey === 'vacuum';
     foamGroup.visible = toolKey === 'foam';
@@ -3026,6 +3057,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     updateToolAnim,
     spawnParticles,
     updateParticles,
-    updateRunoff
+    updateRunoff,
+    preloadToolModel: ensureToolModelLoaded
   };
 }

@@ -7,7 +7,16 @@
  *   2. Unified Hardcover Bookcloth Souvenir Album Wall Modal
  */
 
-import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js?v=3';
+import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function createMilestoneUI({ onGoGroom, onNextRug }) {
   const modal = document.getElementById('celebrationModal');
@@ -233,23 +242,26 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     albumGrid.innerHTML = '';
     albumEntries.forEach((entry, idx) => {
       const serial = String(idx + 1).padStart(2, '0');
+      const safeTitle = escapeHtml(entry.rugName || entry.rugShort || '地毯');
+      const safeCount = Number(entry.cleanCount) > 1 ? ` ×${Number(entry.cleanCount)}` : '';
+      const safeDebris = Math.max(0, Number(entry.debrisCleared) || 0);
       const card = document.createElement('article');
       card.className = 'album-card';
       card.innerHTML = `
         <div class="album-photo-window">
           <div class="album-card-photo">
-            <img class="album-photo-after" src="${entry.afterDataUrl || ''}" alt="${entry.rugName || ''}" />
-            <img class="album-photo-before" src="${entry.beforeDataUrl || entry.afterDataUrl || ''}" alt="" />
+            <img class="album-photo-after" alt="" />
+            <img class="album-photo-before" alt="" />
             <span class="album-ba-chip">NO.${serial} · 对比</span>
           </div>
         </div>
         <div class="album-card-meta">
           <div class="album-card-row">
-            <span class="album-card-title">${entry.rugName || entry.rugShort || '地毯'}</span>
-            <span class="album-stamp">已焕新${entry.cleanCount > 1 ? ` ×${entry.cleanCount}` : ''}</span>
+            <span class="album-card-title">${safeTitle}</span>
+            <span class="album-stamp">已焕新${safeCount}</span>
           </div>
           <div class="album-card-sub">
-            <span>${formatSouvenirDate(entry.cleanedAt)} · 清理 ${entry.debrisCleared || 0} 处</span>
+            <span>${escapeHtml(formatSouvenirDate(entry.cleanedAt))} · 清理 ${safeDebris} 处</span>
             <button class="album-dl-btn" type="button" title="保存纪念图" aria-label="保存纪念图">
               <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -260,6 +272,15 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
           </div>
         </div>
       `;
+      const afterEl = card.querySelector('.album-photo-after');
+      const beforeEl = card.querySelector('.album-photo-before');
+      if (afterEl) {
+        afterEl.src = entry.afterDataUrl || '';
+        afterEl.alt = entry.rugName || entry.rugShort || '地毯';
+      }
+      if (beforeEl) {
+        beforeEl.src = entry.beforeDataUrl || entry.afterDataUrl || '';
+      }
 
       const photoBox = card.querySelector('.album-card-photo');
       photoBox?.addEventListener('click', () => {
@@ -356,6 +377,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
     openAlbum,
     closeAlbum,
     setAlbumEntries,
-    upsertAlbumEntry
+    upsertAlbumEntry,
+    isAnyModalOpen: () => Boolean(isModalOpen || albumModal?.classList.contains('open'))
   };
 }

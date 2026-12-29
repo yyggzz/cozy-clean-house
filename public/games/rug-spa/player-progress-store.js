@@ -13,12 +13,14 @@ const ALBUM_DB_NAME = 'CozyCleanRugAlbumDB';
 const ALBUM_DB_VERSION = 1;
 const ALBUM_STORE_NAME = 'souvenirs';
 
+let albumDbPromise = null;
+
 function openAlbumDb() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      resolve(null);
-      return;
-    }
+  if (typeof indexedDB === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (albumDbPromise) return albumDbPromise;
+  albumDbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(ALBUM_DB_NAME, ALBUM_DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -26,9 +28,23 @@ function openAlbumDb() {
         db.createObjectStore(ALBUM_STORE_NAME, { keyPath: 'rugId' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+        albumDbPromise = null;
+      };
+      db.onclose = () => {
+        albumDbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      albumDbPromise = null;
+      reject(req.error);
+    };
   });
+  return albumDbPromise;
 }
 
 export function formatSouvenirDate(ts) {

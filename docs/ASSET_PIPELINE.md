@@ -11,21 +11,21 @@
 ```bash
 # 圆角矩形簇绒毯（生成 albedo + normal + height）
 python3 scripts/process_rug.py \
-  --input path/to/raw_rug.jpg \
+  path/to/raw_rug.jpg \
   --id my_new_rug \
   --preset tufted \
   --shape rect
 
 # 智能异形抠图地毯（自动生成 alpha 遮罩与 3D 锁边轮廓 contour.json）
 python3 scripts/process_rug.py \
-  --input path/to/raw_shaped_rug.jpg \
+  path/to/raw_shaped_rug.jpg \
   --id my_shaped_rug \
   --preset tufted \
   --shape diecut
 
 # 真丝丝绒 + 金线反光遮罩
 python3 scripts/process_rug.py \
-  --input path/to/raw_velvet_rug.jpg \
+  path/to/raw_velvet_rug.jpg \
   --id my_velvet_rug \
   --preset velvet \
   --shape rect \

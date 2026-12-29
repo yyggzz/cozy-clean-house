@@ -1,0 +1,39 @@
+# Cloudflare Workers Static Assets — Cache & Security Headers
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/rug-spa/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/rug-spa/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/rug-spa/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/rug-spa/shaders/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/rug-spa/styles/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/theme.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/textures/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/assets/ui/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/games/rug-spa/models/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/vendor/*
+  Cache-Control: public, max-age=2592000, immutable

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>解压清洁屋 · Cozy Clean House — 清洁解压小游戏合集</title>
   <meta name="description" content="解压清洁屋（Cozy Clean House）是一个专注于清洁与翻新解压体验的网页小游戏合集：洗地毯、拖地、擦玻璃、高压洗车，自带 ASMR 音效，打开浏览器就能玩。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230f766e'/><text x='32' y='45' font-size='36' text-anchor='middle'>🫧</text></svg>" />
   <link rel="stylesheet" href="./assets/theme.css" />
   <style>
     body {
@@ -42,6 +43,7 @@
       align-items: center;
       gap: 11px;
       min-width: 0;
+      flex-shrink: 0;
     }
 
     .brand-mark {
@@ -63,12 +65,14 @@
       font-weight: 800;
       letter-spacing: -0.01em;
       line-height: 1.2;
+      white-space: nowrap;
     }
 
     .brand-sub {
       font-size: 12px;
       color: var(--text-muted);
       line-height: 1.2;
+      white-space: nowrap;
     }
 
     .topbar-actions {
@@ -304,6 +308,42 @@
       }
       .game-grid {
         grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 14px;
+      }
+      .topbar-inner {
+        gap: 8px;
+      }
+      .brand {
+        gap: 8px;
+      }
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .topbar-actions {
+        gap: 6px;
+      }
+      .topbar-actions .pill,
+      .topbar-actions .btn {
+        min-height: 38px;
+        padding: 6px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      #themeText {
+        display: none;
       }
     }
   </style>

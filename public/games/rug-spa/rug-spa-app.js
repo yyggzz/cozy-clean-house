@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js?v=3';
+import { DETAIL_SPECS, OVERLOCK_SPEC, DEFAULT_STAGE_CONFIG, resolveRugCatalog } from './rug-catalog.js';
 import { forgeCustomRug } from './custom-rug-forge.js';
 import {
   encodeImageForStorage,
@@ -17,19 +17,28 @@ import {
   createWashSurface,
   WASH_TOOLS,
   WASH_TEX_SIZE
-} from './wash-sim-engine.js?v=15';
-import { createWashTools3D } from './wash-tools-3d.js?v=16';
-import { createDebrisField } from './debris-3d-engine.js?v=3';
-import { createFoamBlanket } from './foam-3d-engine.js?v=6';
-import { createWaterSheet } from './water-3d-engine.js?v=4';
-import { createAsmrAudioEngine } from './asmr-audio.js?v=3';
-import { STAGE_STORAGE_KEY, FLOOR_KEY, THEME_KEY, hashStringSeed, createStageStore } from './stage-store.js?v=1';
-import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtyardDapplePlane, buildFloorDrain } from './stage-presets.js?v=1';
-import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js?v=2';
-import { createRugGeometryBuilders } from './rug-geometry.js?v=2';
-import { createGroomTools3D } from './groom-tools-3d.js?v=1';
-import { createPlayerProgressStore } from './player-progress-store.js?v=3';
-import { createMilestoneUI } from './milestone-ui.js?v=6';
+} from './wash-sim-engine.js';
+import { createWashTools3D } from './wash-tools-3d.js';
+import { createDebrisField } from './debris-3d-engine.js';
+import { createFoamBlanket } from './foam-3d-engine.js';
+import { createWaterSheet } from './water-3d-engine.js';
+import { createAsmrAudioEngine } from './asmr-audio.js';
+import { STAGE_STORAGE_KEY, FLOOR_KEY, THEME_KEY, hashStringSeed, createStageStore } from './stage-store.js';
+import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtyardDapplePlane, buildFloorDrain } from './stage-presets.js';
+import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js';
+import { createRugGeometryBuilders } from './rug-geometry.js';
+import { createGroomTools3D } from './groom-tools-3d.js';
+import { createPlayerProgressStore } from './player-progress-store.js';
+import { createMilestoneUI } from './milestone-ui.js';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // =========================================================
 // 0. DUAL-PAGE MODE (DEVELOPER STUDIO VS PUBLIC PLAYER GAME)
@@ -38,6 +47,9 @@ const URL_PARAMS = new URLSearchParams(window.location.search);
 const IS_STUDIO_MODE = URL_PARAMS.get('mode') === 'studio';
 const REQUESTED_RUG_ID = URL_PARAMS.get('rug') || '';
 document.documentElement.dataset.appMode = IS_STUDIO_MODE ? 'studio' : 'play';
+if (!IS_STUDIO_MODE && window.innerWidth <= 720) {
+  document.body.classList.add('rail-collapsed');
+}
 
 const stageStore = createStageStore(DEFAULT_STAGE_CONFIG);
 const getDefaultStageForRug = rug => stageStore.getDefaultStageForRug(rug);
@@ -88,6 +100,32 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+let webglContextLost = false;
+let lowPerfMode = false;
+let emaFrameMs = 16.7;
+let slowFrameStreak = 0;
+
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  webglContextLost = true;
+  if (typeof showStageToast === 'function') {
+    showStageToast('⚠️ 图形渲染暂停，正在等待浏览器恢复…');
+  }
+});
+
+canvas.addEventListener('webglcontextrestored', () => {
+  webglContextLost = false;
+  if (activeWashSurface) {
+    if (activeWashSurface.washTex) activeWashSurface.washTex.needsUpdate = true;
+    if (activeWashSurface.dirtTex) activeWashSurface.dirtTex.needsUpdate = true;
+    if (activeWashSurface.waterTex) activeWashSurface.waterTex.needsUpdate = true;
+  }
+  if (activeNapSurface?.napTex) activeNapSurface.napTex.needsUpdate = true;
+  if (typeof showStageToast === 'function') {
+    showStageToast('✨ 3D 画面已自动恢复');
+  }
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfcac1);
@@ -715,7 +753,6 @@ function setRecommendedRackTool(toolKey) {
 }
 
 function syncWashProgressUI(triggerCelebrate = false) {
-  const pill = document.getElementById('washProgressPill');
   if (!activeWashSurface) return;
   const st = activeWashSurface.state;
   const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
@@ -731,11 +768,9 @@ function syncWashProgressUI(triggerCelebrate = false) {
     session.seenFoam = true;
   }
 
-  let studioText = '';
   let shortHint = '';
 
   if (isSparkling) {
-    studioText = '✨ 100% 焕然一新！可切「🧶 理绒」梳出丝光';
     shortHint = '✨ 焕然一新！';
     if (triggerCelebrate && !st.completedNotified) {
       st.completedNotified = true;
@@ -793,33 +828,26 @@ function syncWashProgressUI(triggerCelebrate = false) {
   } else {
     // Calm, observational status only (no unsolicited mid-wash popups, chimes, or forced tool order!)
     if (isCleanEnough && !isDryEnough) {
-      studioText = `✨ 已洗净 ${st.cleanPct}% · 干爽度 ${st.dryPct}%`;
       shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     } else if (remDebris > 0) {
-      studioText = `🍂 杂物 ${remDebris} · 洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
       shortHint = `杂物 ${remDebris} · 洁净 ${st.cleanPct}%`;
     } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 尚有浮沫 · 干爽 ${st.dryPct}%`;
       shortHint = `洁净 ${st.cleanPct}% · 尚有浮沫`;
     } else if (stubbornDirt > 0.045 || st.hasVisibleDirt) {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
       shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     } else {
-      studioText = `🫧 洁净 ${st.cleanPct}% · 💧 干爽 ${st.dryPct}%`;
       shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
     }
-  }
-
-  if (pill) {
-    pill.classList.toggle('sparkle', isSparkling);
-    pill.textContent = studioText;
   }
 
   // Sync boutique Top-Center Player Progress HUD + Left-Rail Rug Badge
   const playHud = document.getElementById('playStatusHud');
   if (playHud) {
     const displayPct = isSparkling ? 100 : Math.min(99, Math.max(0, Math.round(st.cleanPct)));
+    const showSpotHint = !IS_STUDIO_MODE && studioMode === 'wash' && !isSparkling && displayPct >= 90;
     playHud.classList.toggle('sparkle', isSparkling);
+    const spotBtn = document.getElementById('playSpotFinderBtn');
+    if (spotBtn) spotBtn.classList.toggle('spot-hint', showSpotHint);
     const pctEl = document.getElementById('playProgPct');
     if (pctEl) pctEl.textContent = `${displayPct}%`;
     const ringEl = document.getElementById('playProgRing');
@@ -833,6 +861,8 @@ function syncWashProgressUI(triggerCelebrate = false) {
         hintEl.textContent = '🔦 验污中：橙红=污渍 · 金黄=干灰杂物 · 青蓝=残泡水汽';
       } else if (studioMode === 'groom') {
         hintEl.textContent = '🧶 顺毛理绒中 · 轻滑绒面梳出丝绒光影';
+      } else if (showSpotHint) {
+        hintEl.textContent = `${shortHint} · 点圆环找残污`;
       } else {
         hintEl.textContent = shortHint;
       }
@@ -866,28 +896,54 @@ function getAlphaSampler(alphaTex) {
   return sampler;
 }
 
-async function loadDetailMaps() {
-  const [detailEntries, ovAlbedo, ovHeight, ovNormal] = await Promise.all([
-    Promise.all(
-      Object.entries(DETAIL_SPECS).map(async ([key, spec]) => {
-        const [height, normal] = await Promise.all([
-          loadTex(spec.height, false, 'mirror'),
-          loadTex(spec.normal, false, 'mirror')
-        ]);
-        return [key, { height, normal }];
-      })
-    ),
+const detailInflight = new Map();
+let overlockInflight = null;
+
+async function ensureOverlockMaps() {
+  if (overlockCache) return overlockCache;
+  if (overlockInflight) return overlockInflight;
+  overlockInflight = Promise.all([
     loadTex(OVERLOCK_SPEC.albedo, false, true),
     loadTex(OVERLOCK_SPEC.height, false, true),
     loadTex(OVERLOCK_SPEC.normal, false, true)
-  ]);
-  detailEntries.forEach(([k, v]) => { detailCache[k] = v; });
-  [ovAlbedo, ovHeight, ovNormal].forEach(t => {
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.ClampToEdgeWrapping;
-    t.needsUpdate = true;
+  ]).then(([ovAlbedo, ovHeight, ovNormal]) => {
+    [ovAlbedo, ovHeight, ovNormal].forEach(t => {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.needsUpdate = true;
+    });
+    overlockCache = { albedo: ovAlbedo, height: ovHeight, normal: ovNormal };
+    return overlockCache;
+  }).finally(() => {
+    overlockInflight = null;
   });
-  overlockCache = { albedo: ovAlbedo, height: ovHeight, normal: ovNormal };
+  return overlockInflight;
+}
+
+async function ensureDetailPipeline(pipelineKey) {
+  const key = DETAIL_SPECS[pipelineKey] ? pipelineKey : 'tufted';
+  if (detailCache[key]) return detailCache[key];
+  if (detailInflight.has(key)) return detailInflight.get(key);
+  const spec = DETAIL_SPECS[key];
+  const p = Promise.all([
+    loadTex(spec.height, false, 'mirror'),
+    loadTex(spec.normal, false, 'mirror')
+  ]).then(([height, normal]) => {
+    const entry = { height, normal };
+    detailCache[key] = entry;
+    return entry;
+  }).finally(() => {
+    detailInflight.delete(key);
+  });
+  detailInflight.set(key, p);
+  return p;
+}
+
+async function loadDetailMaps(pipelineKey = 'tufted') {
+  await Promise.all([
+    ensureOverlockMaps(),
+    ensureDetailPipeline(pipelineKey)
+  ]);
 }
 
 const rugAssetInflight = new Map();
@@ -1052,9 +1108,12 @@ async function showRug(index, opts = {}) {
 
   updateInfoUI(rug, index);
 
-  const assets = await ensureRugAssets(rug);
+  const [assets, detail] = await Promise.all([
+    ensureRugAssets(rug),
+    ensureDetailPipeline(rug.pipeline),
+    ensureOverlockMaps()
+  ]);
   if (reqSeq !== showRugSeq) return;
-  const detail = detailCache[rug.pipeline];
   if (!detail) return;
 
   clearRugRoot();
@@ -1317,6 +1376,10 @@ async function showRug(index, opts = {}) {
 
   if (rug.hasFringe) {
     const fringes = await createFringesGroup(rug.width, rug.depth);
+    if (reqSeq !== showRugSeq) {
+      fringes.traverse(c => { if (c.geometry) c.geometry.dispose(); });
+      return;
+    }
     fringes.traverse(c => { c.userData.sharedMaterial = true; });
     rugRoot.add(fringes);
   }
@@ -1469,20 +1532,6 @@ function syncSpaToolVisibility() {
   } else if (brushRuntime.hovering) {
     setActiveToolVisShown(true);
   }
-
-  const hint = document.getElementById('brushHintPill');
-  if (hint) {
-    hint.classList.toggle('visible', isInteractive || uvInspectEnabled);
-    if (uvInspectEnabled) {
-      hint.textContent = '🔦 验污灯已开：🟠 橙红=泥垢/咖啡渍 · 🟡 金黄=干灰/杂物 · 🩵 青色=残泡 · 💙 浅蓝=未干水汽（点按钮或按 Tab 关闭）';
-    } else if (WASH_TOOLS[activeTool]?.hint) {
-      hint.textContent = `${WASH_TOOLS[activeTool].hint} · 右键旋转视角`;
-    } else if (isGroomTool(activeTool)) {
-      hint.textContent = '✨ 在毯面或从毯外滑入体验顺毛/逆毛光影 · 右键旋转视角';
-    }
-  }
-  const sizeGrp = document.getElementById('brushSizeGroup');
-  if (sizeGrp) sizeGrp.style.opacity = isInteractive ? '1' : '0.42';
 }
 syncSpaToolVisibility();
 
@@ -1548,21 +1597,21 @@ const HUD_HOVER_SELECTORS = [
   '.play-top-right',
   '.play-brand-pill',
   '#playStatusHud',
-  '.tool-dock',
   '.left-rail .rug-rail-box',
+  '.rail-reopen-btn',
   '.studio-controls'
 ];
+const HUD_HOVER_ELEMENTS = HUD_HOVER_SELECTORS
+  .map(sel => document.querySelector(sel))
+  .filter(Boolean);
 
 function isPointerNearHudChrome(clientX, clientY, marginPx = 22) {
-  if (
-    document.getElementById('celebrationModal')?.classList.contains('open') ||
-    document.getElementById('albumModal')?.classList.contains('open')
-  ) {
+  if (milestoneUI.isAnyModalOpen()) {
     return true;
   }
-  for (let i = 0; i < HUD_HOVER_SELECTORS.length; i++) {
-    const el = document.querySelector(HUD_HOVER_SELECTORS[i]);
-    if (!el || el.offsetParent === null) continue;
+  for (let i = 0; i < HUD_HOVER_ELEMENTS.length; i++) {
+    const el = HUD_HOVER_ELEMENTS[i];
+    if (el.offsetParent === null) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     if (
@@ -1585,9 +1634,8 @@ function releaseHoverForHud() {
   }
 }
 
-HUD_HOVER_SELECTORS.forEach(sel => {
-  const el = document.querySelector(sel);
-  if (el) el.addEventListener('pointerenter', releaseHoverForHud);
+HUD_HOVER_ELEMENTS.forEach(el => {
+  el.addEventListener('pointerenter', releaseHoverForHud);
 });
 
 function refreshCanvasCursor() {
@@ -1975,22 +2023,30 @@ function buildRugDock() {
       : '';
     const badgeTxt = prog?.done ? '✨ 已焕新' : (prog?.pct > 0 ? `${prog.pct}%` : '');
     const cleanBadgeHtml = !IS_STUDIO_MODE
-      ? `<span class="rug-clean-badge${badgeCls}" data-rug-badge="${r.id}">${badgeTxt}</span>`
+      ? `<span class="rug-clean-badge${badgeCls}" data-rug-badge="${escapeHtml(r.id)}">${escapeHtml(badgeTxt)}</span>`
       : '';
 
     card.innerHTML = `
       ${cleanBadgeHtml}
-      <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" src="${r.thumb || r.albedo}" alt="${r.name}" />
+      <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" alt="" />
       <div>
-        <div class="rug-btn-title">${r.short}${r.isDraft ? ' (预览中)' : ''}${statusBadge}</div>
-        <div class="rug-btn-tag">${subTag}</div>
+        <div class="rug-btn-title">${escapeHtml(r.short)}${r.isDraft ? ' (预览中)' : ''}${statusBadge}</div>
+        <div class="rug-btn-tag">${escapeHtml(subTag)}</div>
       </div>
     `;
+    const thumbImg = card.querySelector('.rug-thumb');
+    if (thumbImg) {
+      thumbImg.src = r.thumb || r.albedo || '';
+      thumbImg.alt = r.name || r.short || '地毯';
+    }
     card.onclick = async () => {
       if (IS_STUDIO_MODE && forgeDrawer.classList.contains('open') && idx !== forgeState.targetIndex) {
         await cancelForgeDrawer({ restorePrev: false });
       }
       if (idx < RUGS.length) showRug(idx);
+      if (!IS_STUDIO_MODE && window.innerWidth <= 720) {
+        document.body.classList.add('rail-collapsed');
+      }
     };
     card.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
@@ -2581,9 +2637,7 @@ document.getElementById('playResetCamBtn')?.addEventListener('click', () => {
   applyCameraPresetByKey(defCam);
 });
 
-// Step 2 & Step 3: Tool Dock & Boutique Right-Side 3D Tool Rack bindings
-const washToolGroup = document.getElementById('washToolGroup');
-const groomToolGroup = document.getElementById('groomToolGroup');
+// Boutique Right-Side 3D Tool Rack bindings
 const playWashRack = document.getElementById('playWashRack');
 const playGroomRack = document.getElementById('playGroomRack');
 
@@ -2602,15 +2656,10 @@ function setActiveTool(nextTool) {
   refreshCanvasCursor();
 }
 
-const uvInspectBtn = document.getElementById('uvInspectBtn');
 const playUvBtn = document.getElementById('playUvBtn');
 const playUvLabel = document.getElementById('playUvLabel');
 function setUvInspectMode(nextEnabled) {
   uvInspectEnabled = Boolean(nextEnabled);
-  if (uvInspectBtn) {
-    uvInspectBtn.classList.toggle('uv-active', uvInspectEnabled);
-    uvInspectBtn.textContent = uvInspectEnabled ? '🔦 验污中' : '🔦 验污灯';
-  }
   if (playUvBtn) {
     playUvBtn.classList.toggle('uv-active', uvInspectEnabled);
   }
@@ -2624,9 +2673,6 @@ function setUvInspectMode(nextEnabled) {
   syncWashProgressUI(false);
 }
 
-if (uvInspectBtn) {
-  uvInspectBtn.addEventListener('click', () => setUvInspectMode(!uvInspectEnabled));
-}
 if (playUvBtn) {
   playUvBtn.addEventListener('click', () => {
     if (studioMode !== 'wash') setStudioMode('wash');
@@ -2654,8 +2700,6 @@ function setStudioMode(nextMode) {
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.mode === studioMode);
   });
-  if (washToolGroup) washToolGroup.classList.toggle('hidden', studioMode !== 'wash');
-  if (groomToolGroup) groomToolGroup.classList.toggle('hidden', studioMode !== 'groom');
   if (playWashRack) playWashRack.classList.toggle('hidden', studioMode !== 'wash');
   if (playGroomRack) playGroomRack.classList.toggle('hidden', studioMode !== 'groom');
   setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
@@ -2690,7 +2734,6 @@ function triggerRewashCurrentRug() {
   asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
 }
 
-document.getElementById('makeDirtyBtn').addEventListener('click', triggerRewashCurrentRug);
 document.getElementById('playResetWashBtn')?.addEventListener('click', triggerRewashCurrentRug);
 
 document.getElementById('playGoGroomBtn')?.addEventListener('click', () => {
@@ -2726,31 +2769,9 @@ document.getElementById('playSpotFinderBtn')?.addEventListener('click', () => {
   asmrAudio.playMilestoneChime(0);
 });
 
-document.getElementById('quickCleanBtn').addEventListener('click', () => {
-  if (!IS_STUDIO_MODE || !activeWashSurface) return;
-  activeWashSurface.resetClean();
-  if (activeDebrisField) activeDebrisField.clearAll();
-  recomputeActiveWashStats();
-  syncWashProgressUI(false);
-  asmrAudio.ensureContext();
-  asmrAudio.playCleanChime();
-});
-
-document.querySelectorAll('[data-bsize]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    brushSizeKey = btn.dataset.bsize;
-    document.querySelectorAll('[data-bsize]').forEach(b => {
-      b.classList.toggle('active', b.dataset.bsize === brushSizeKey);
-    });
-    syncSpaToolVisibility();
-  });
-});
-
-const smoothAllBtn = document.getElementById('smoothAllBtn');
 const playSmoothBtn = document.getElementById('playSmoothBtn');
 let smoothSweepDirZ = -1; // -1 = sweep bottom->top (向上顺毛·亮泽), +1 = sweep top->bottom (向下逆毛·深邃)
 function syncSmoothAllLabel() {
-  if (smoothAllBtn) smoothAllBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 向上顺毛' : '⬇️ 向下逆毛';
   if (playSmoothBtn) playSmoothBtn.textContent = smoothSweepDirZ < 0 ? '⬆️ 顺毛' : '⬇️ 逆毛';
 }
 syncSmoothAllLabel();
@@ -2765,7 +2786,6 @@ function triggerSmoothAll() {
   asmrAudio.ensureContext();
   asmrAudio.playSweepSfx(dirZ < 0 ? 'smooth-up' : 'smooth-down', rug?.matType ?? 0);
 }
-smoothAllBtn.addEventListener('click', triggerSmoothAll);
 playSmoothBtn?.addEventListener('click', triggerSmoothAll);
 
 function triggerScruffleNap() {
@@ -2775,20 +2795,13 @@ function triggerScruffleNap() {
   asmrAudio.ensureContext();
   asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
 }
-document.getElementById('scruffleBtn').addEventListener('click', triggerScruffleNap);
 document.getElementById('playScruffleBtn')?.addEventListener('click', triggerScruffleNap);
 
-const asmrSoundBtn = document.getElementById('asmrSoundBtn');
 const playSoundBtn = document.getElementById('playSoundBtn');
 const playSoundOnSvg = document.getElementById('playSoundOnSvg');
 const playSoundOffSvg = document.getElementById('playSoundOffSvg');
 function syncAsmrSoundBtn() {
   const on = asmrAudio.isEnabled();
-  if (asmrSoundBtn) {
-    asmrSoundBtn.textContent = on ? '🔊' : '🔇';
-    asmrSoundBtn.classList.toggle('muted', !on);
-    asmrSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
-  }
   if (playSoundBtn) {
     playSoundBtn.classList.toggle('muted', !on);
     playSoundBtn.title = on ? '点击静音 ASMR 洗护音效' : '点击开启 ASMR 洗护音效';
@@ -2802,7 +2815,6 @@ function toggleAsmrAudio() {
   if (next) asmrAudio.ensureContext();
   syncAsmrSoundBtn();
 }
-asmrSoundBtn.addEventListener('click', toggleAsmrAudio);
 playSoundBtn?.addEventListener('click', toggleAsmrAudio);
 
 // =========================================================
@@ -3099,21 +3111,53 @@ function handleResize() {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
   renderer.getDrawingBufferSize(drawBufSize);
+  const rtScale = lowPerfMode ? 0.5 : 0.75;
   waterRefractRT.setSize(
-    Math.max(2, Math.floor(drawBufSize.x * 0.75)),
-    Math.max(2, Math.floor(drawBufSize.y * 0.75))
+    Math.max(2, Math.floor(drawBufSize.x * rtScale)),
+    Math.max(2, Math.floor(drawBufSize.y * rtScale))
   );
 }
 new ResizeObserver(handleResize).observe(stageWrap);
 handleResize();
+
+function applyLowPerfDegradation() {
+  if (lowPerfMode) return;
+  lowPerfMode = true;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+  if (keyLight.shadow.mapSize.x > 1024) {
+    keyLight.shadow.mapSize.set(1024, 1024);
+    if (keyLight.shadow.map) {
+      keyLight.shadow.map.dispose();
+      keyLight.shadow.map = null;
+    }
+  }
+  handleResize();
+}
 
 let lastFrameTime = performance.now();
 
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now();
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  const rawMs = now - lastFrameTime;
+  const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
   lastFrameTime = now;
+
+  // Pause 3D GPU rendering cleanly when WebGL context is lost, tab is hidden, or full-screen modal is open
+  if (webglContextLost || document.hidden || milestoneUI.isAnyModalOpen()) {
+    return;
+  }
+
+  // Adaptive quality step-down for low-end / software GPUs (ignores tab-switch spikes > 250ms)
+  if (!lowPerfMode && rawMs > 0 && rawMs < 250) {
+    emaFrameMs = emaFrameMs * 0.92 + rawMs * 0.08;
+    if (emaFrameMs > 48) {
+      slowFrameStreak++;
+      if (slowFrameStreak >= 30) applyLowPerfDegradation();
+    } else {
+      slowFrameStreak = Math.max(0, slowFrameStreak - 1);
+    }
+  }
 
   camState.theta += (camState.targetTheta - camState.theta) * 0.1;
   camState.phi += (camState.targetPhi - camState.phi) * 0.1;
@@ -3354,10 +3398,54 @@ function pickInitialRugIndex() {
   return 0;
 }
 
+function scheduleIdleTask(fn, delayMs = 600) {
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => fn(), { timeout: Math.max(1200, delayMs * 2) });
+  } else {
+    setTimeout(fn, delayMs);
+  }
+}
+
+function startGentleBackgroundPreload(initialIdx) {
+  const tasks = [];
+  // 1. Preload remaining wash tool GLBs in natural gameplay order (foam -> scrub -> rinse -> squeegee -> dryer)
+  ['foam', 'scrub', 'rinse', 'squeegee', 'dryer'].forEach(key => {
+    tasks.push(() => washTools3D.preloadToolModel(key));
+  });
+  // 2. Preload remaining material detail pipelines
+  Object.keys(DETAIL_SPECS).forEach(key => {
+    if (!detailCache[key]) tasks.push(() => ensureDetailPipeline(key));
+  });
+  // 3. Preload remaining rugs one-by-one only on fast GPUs / non-save-data connections
+  const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+  if (!saveData) {
+    for (let i = 0; i < RUGS.length; i++) {
+      if (i !== initialIdx) {
+        const targetRug = RUGS[i];
+        tasks.push(() => ensureRugAssets(targetRug));
+      }
+    }
+  }
+  const runNext = () => {
+    if (!tasks.length) return;
+    const job = tasks.shift();
+    Promise.resolve()
+      .then(() => job())
+      .catch(() => {})
+      .finally(() => {
+        if (tasks.length) {
+          setTimeout(() => scheduleIdleTask(runNext, 450), 350);
+        }
+      });
+  };
+  setTimeout(() => scheduleIdleTask(runNext, 900), 1200);
+}
+
 async function boot() {
   const initialIdx = pickInitialRugIndex();
   activeRugIndex = initialIdx;
-  const initialStage = getEffectiveStage(RUGS[initialIdx]);
+  const initialRug = RUGS[initialIdx];
+  const initialStage = getEffectiveStage(initialRug);
   if (!IS_STUDIO_MODE) {
     const savedAll = playerProgressStore.getAllProgress();
     Object.entries(savedAll).forEach(([rugId, rec]) => {
@@ -3372,7 +3460,7 @@ async function boot() {
 
   await Promise.all([
     applyFloorPreset(initialStage.floor || currentFloorPreset, false),
-    loadDetailMaps()
+    loadDetailMaps(initialRug?.pipeline || 'tufted')
   ]);
   loaderSub.textContent = '55%';
 
@@ -3383,9 +3471,8 @@ async function boot() {
   overlay.classList.add('fade-out');
   setTimeout(() => overlay.remove(), 400);
 
-  for (let i = 0; i < RUGS.length; i++) {
-    if (i !== initialIdx) ensureRugAssets(RUGS[i]).catch(() => {});
-  }
+  // Gently warm up remaining tool GLBs, detail pipelines & rugs in the background without blocking first paint!
+  startGentleBackgroundPreload(initialIdx);
 
   // Restore user's locally saved custom rugs from IndexedDB seamlessly in the background!
   restoreSavedCustomRugs().catch(err => console.warn('[CustomRugStore] Restore failed:', err));
