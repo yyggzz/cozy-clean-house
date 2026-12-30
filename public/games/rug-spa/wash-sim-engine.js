@@ -1035,11 +1035,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               const turnMud = oldDust * rate * 0.85;
               fDust[idx] = clamp01(oldDust - turnMud);
               fMud[idx] = clamp01(fMud[idx] + turnMud * 0.36);
-              fSlurry[idx] = clamp01(fSlurry[idx] + turnMud * 0.56);
+              fSlurry[idx] = clamp01(fSlurry[idx] + turnMud * 0.72);
               touchedDirt = true;
             } else {
-              const mudTint = (fMud[idx] * 0.22 + fGrime[idx] * 0.28 + fStain[idx] * 0.14);
-              fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - rate * 0.38) + mudTint * rate * 0.38);
+              // Surfactant immediately wicks visible warm latte-brown discoloration from mud, grime & stains!
+              const mudTint = clamp01(fMud[idx] * 0.58 + fGrime[idx] * 0.62 + fStain[idx] * 0.46);
+              fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - rate * 0.52) + mudTint * rate * 0.62);
             }
             fMud[idx] = clamp01(fMud[idx] - rate * 0.06);
             if (fStain[idx] > 0.01) {
@@ -1149,7 +1150,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                 fGrooveStr[idx] *= (1.0 - falloff * 0.25);
               }
 
-              let slurryVal = clamp01(fSlurry[idx] + loosenMud * 1.85 + loosenChem * 1.60);
+              // Vivid emulsification: lifted mud & stains visibly turn white foam into marbled cappuccino-brown suds!
+              let slurryVal = clamp01(fSlurry[idx] + loosenMud * 2.55 + loosenChem * 2.15);
               if (px > 0 && px < S - 1 && py > 0 && py < S - 1) {
                 const nAvg = (fSlurry[idx - 1] + fSlurry[idx + 1] + fSlurry[idx - S] + fSlurry[idx + S]) * 0.25;
                 slurryVal = slurryVal * 0.54 + nAvg * 0.30 + scrubSlurryCarry * 0.16;
@@ -1162,14 +1164,14 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             touchedWash = true;
             touchedGroove = true;
             touchedWater = true;
-            const scrape = falloff * 0.96;
+            const scrape = falloff * 0.98;
             const takeFoam = fFoam[idx] * scrape;
             const takeSlurry = fSlurry[idx];
-            const takeWater = fWater[idx] * falloff * 0.94;
+            const takeWater = fWater[idx] * falloff * 0.98;
             const takeWaterDirty = fWaterDirty[idx];
-            // Squeezing the heavy rubber blade scrapes away standing surface water & excess runoff,
-            // leaving realistically wrung-out damp wool (~54% deep fiber moisture -> ~46% dry) ready for the Warm-Air Dryer!
-            const pressedFiberWater = Math.max(0, fWet[idx] - 0.54) * falloff * 0.88;
+            // Squeezing the heavy rubber blade carves a crisp clean line: scrapes away standing glossy water
+            // and leaves wrung-out matte-damp wool (~52% deep fiber moisture) ready for the Warm-Air Dryer!
+            const pressedFiberWater = Math.max(0, fWet[idx] - 0.52) * falloff * 0.92;
             const takeMud = fMud[idx] * (0.06 + fWet[idx] * 0.22 + fFoam[idx] * 0.16) * falloff * 0.32;
 
             fFoam[idx] = clamp01(fFoam[idx] - takeFoam);
@@ -1194,14 +1196,14 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             }
 
             const foamWave = takeFoam + takeMud * 0.85;
-            const liquidWave = takeWater + pressedFiberWater * 0.92;
+            const liquidWave = takeWater + pressedFiberWater * 0.96;
             const waveMass = foamWave + liquidWave;
             if (waveMass > 0.002) {
               pushedAccum += waveMass;
               const incomingDirt = clamp01(
-                takeSlurry * (takeFoam > 0.02 ? 0.85 : 0.35) +
-                takeWaterDirty * 0.72 +
-                takeMud * 1.45
+                takeSlurry * (takeFoam > 0.02 ? 0.92 : 0.42) +
+                takeWaterDirty * 0.82 +
+                takeMud * 1.65
               );
               dirtyAccum += incomingDirt * waveMass;
 
@@ -1222,13 +1224,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
                 }
                 if (liquidWave > 0.001) {
                   const oldL = fWater[dIdx];
-                  const addL = liquidWave * 1.06;
+                  const addL = liquidWave * 1.12;
                   fWater[dIdx] = clamp01(oldL + addL);
                   fWaterDirty[dIdx] = clamp01(
                     (fWaterDirty[dIdx] * oldL + incomingDirt * addL) / Math.max(0.01, oldL + addL)
                   );
-                  fFlowX[dIdx] = clampSigned(fFlowX[dIdx] * 0.45 + dirX * Math.min(1.0, 0.55 + waveMass * 0.8));
-                  fFlowZ[dIdx] = clampSigned(fFlowZ[dIdx] * 0.45 + dirZ * Math.min(1.0, 0.55 + waveMass * 0.8));
+                  fFlowX[dIdx] = clampSigned(fFlowX[dIdx] * 0.40 + dirX * Math.min(1.0, 0.62 + waveMass * 0.85));
+                  fFlowZ[dIdx] = clampSigned(fFlowZ[dIdx] * 0.40 + dirZ * Math.min(1.0, 0.62 + waveMass * 0.85));
                 }
                 fWet[dIdx] = clamp01(fWet[dIdx] + pressedFiberWater * 0.75);
                 if (!validMask[dIdx]) {
@@ -1263,10 +1265,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
             const addCleanWater = rate * 1.18;
             const oldW = fWater[idx];
-            const mudMix = oldMud * 0.55 + oldSlurry * oldFoam * 0.65;
+            // Flushing dirty foam or mud generates an immediate warm brown dirty-water plume that clears under clean rinse!
+            const dirtFlush = clamp01(oldMud * 0.95 + oldSlurry * Math.max(oldFoam, 0.35) * 1.35 + fGrime[idx] * 0.45);
             fWater[idx] = clamp01(oldW + addCleanWater);
             fWaterDirty[idx] = clamp01(
-              (fWaterDirty[idx] * oldW * 0.55 + mudMix * rate * 0.45) / Math.max(0.05, oldW + addCleanWater * 1.35)
+              (fWaterDirty[idx] * oldW * 0.58 + dirtFlush * rate * 1.25) / Math.max(0.05, oldW + addCleanWater * 1.15)
             );
 
             const invLen = 1.0 / Math.max(0.04, Math.hypot(dxW, dzW));
@@ -1275,16 +1278,19 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             fFlowX[idx] = clampSigned(fFlowX[idx] * 0.50 + blastX * falloff * 0.95);
             fFlowZ[idx] = clampSigned(fFlowZ[idx] * 0.50 + blastZ * falloff * 0.95);
 
-            if (clearedFoam > 0.015 || oldMud > 0.02) {
-              const bx = Math.round(px + blastX * 5.0);
-              const by = Math.round(py - blastZ * 5.0);
+            if (clearedFoam > 0.015 || oldMud > 0.02 || dirtFlush > 0.05) {
+              const bx = Math.round(px + blastX * 5.2);
+              const by = Math.round(py - blastZ * 5.2);
               if (bx >= 1 && bx < S - 1 && by >= 1 && by < S - 1) {
                 const bIdx = by * S + bx;
-                fFoam[bIdx] = clamp01(fFoam[bIdx] + clearedFoam * 0.34);
-                fWater[bIdx] = clamp01(fWater[bIdx] + rate * 0.38);
-                fWaterDirty[bIdx] = clamp01(fWaterDirty[bIdx] * 0.72 + Math.max(oldSlurry, oldMud) * 0.28);
-                fFlowX[bIdx] = clampSigned(fFlowX[bIdx] * 0.6 + blastX * 0.55);
-                fFlowZ[bIdx] = clampSigned(fFlowZ[bIdx] * 0.6 + blastZ * 0.55);
+                fFoam[bIdx] = clamp01(fFoam[bIdx] + clearedFoam * 0.32);
+                if (clearedFoam > 0.015) {
+                  fSlurry[bIdx] = clamp01(Math.max(fSlurry[bIdx], oldSlurry * 0.92));
+                }
+                fWater[bIdx] = clamp01(fWater[bIdx] + rate * 0.42);
+                fWaterDirty[bIdx] = clamp01(fWaterDirty[bIdx] * 0.52 + Math.max(dirtFlush, oldSlurry * 0.95, oldMud) * 0.68);
+                fFlowX[bIdx] = clampSigned(fFlowX[bIdx] * 0.58 + blastX * 0.62);
+                fFlowZ[bIdx] = clampSigned(fFlowZ[bIdx] * 0.58 + blastZ * 0.62);
                 if (bx < minX) minX = bx;
                 if (bx > maxX) maxX = bx;
                 if (by < minY) minY = by;
@@ -1300,8 +1306,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             }
             dirtyAccum += oldFoam + oldMud * 0.55;
             if (oldFoam + oldMud * 0.55 > 0.04 || fWater[idx] > 0.35) {
-              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0014);
-              state.runoffSlurry = clamp01(state.runoffSlurry * 0.96 + (oldSlurry * 0.72 + oldMud * 0.45) * 0.04);
+              state.runoffEnergy = Math.min(1.0, state.runoffEnergy + rate * 0.0016);
+              state.runoffSlurry = clamp01(state.runoffSlurry * 0.94 + (oldSlurry * 0.82 + oldMud * 0.55) * 0.06);
             }
           } else if (toolKey === 'dryer') {
             touchedWash = true;

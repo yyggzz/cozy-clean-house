@@ -241,11 +241,15 @@ const WATER_FRAG = /* glsl */ `
                     * (1.0 - wDirty * 0.75) * smoothstep(0.05, 0.32, wDepth);
     refractedCol *= (1.0 + lensFocus * (0.14 + agitation * 0.16));
 
-    // Beer-Lambert optical absorption ONLY when water carries real muddy/soapy dirt (wDirty > 0)!
+    // Beer-Lambert optical absorption + flow-advected muddy brown wash streams when flushing dirt (wDirty > 0)!
     if (wDirty > 0.015) {
-      float optDepth = (0.35 + wDepth * 1.45) * wDirty;
-      vec3 transmittance = exp(-optDepth * vec3(1.45, 1.85, 2.55));
-      vec3 muddyScatter = vec3(0.24, 0.18, 0.12) * (uLightIntensity * 0.72 + 0.25);
+      float siltNoise = vNoise(vWorldPos.xz * 14.0 - flow * uTime * 2.2) * 0.55
+                      + vNoise(vWorldPos.xz * 28.0 - flow * uTime * 3.0) * 0.45;
+      float dirtyStr = clamp(pow(wDirty, 0.80) * (0.82 + 0.36 * siltNoise), 0.0, 1.0);
+      float optDepth = (0.52 + wDepth * 1.95) * dirtyStr;
+      vec3 transmittance = exp(-optDepth * vec3(1.55, 2.15, 3.05));
+      vec3 muddyScatter = mix(vec3(0.30, 0.21, 0.13), vec3(0.19, 0.13, 0.08), siltNoise)
+        * (uLightIntensity * 0.78 + 0.28);
       refractedCol = refractedCol * transmittance + muddyScatter * (1.0 - transmittance);
     }
 
@@ -255,7 +259,7 @@ const WATER_FRAG = /* glsl */ `
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     // Pure physical water F0 = 0.02 (zero fake pale white edge outline on oak floorboards!)
     float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 4.8);
-    float reflMix = clamp(fresnel * 0.92, 0.015, 0.54);
+    float reflMix = clamp(fresnel * (0.88 - wDirty * 0.22), 0.015, 0.52);
     vec3 studioRefl = sampleStudioReflection(R);
 
     vec3 col = mix(refractedCol, studioRefl, reflMix);
@@ -263,19 +267,19 @@ const WATER_FRAG = /* glsl */ `
     // Razor-sharp sunlit pinpoint glints on curved wave crests & moving ripples!
     float specPin = pow(max(dot(N, H), 0.0), 340.0);
     float specWet = pow(max(dot(N, H), 0.0), 72.0);
-    col += uLightColor * uLightIntensity * (specPin * 3.85 + specWet * (0.18 + motionEnergy * 0.32));
+    col += uLightColor * uLightIntensity * (specPin * 3.85 + specWet * (0.18 + motionEnergy * 0.34));
 
     // =========================================================
-    // 4. HIGH-ENERGY IMPACT AERATION & BREAKING WAVE WHITE SPRAY
+    // 4. HIGH-ENERGY IMPACT AERATION & BREAKING WAVE WHITE/SUDDY SPRAY
     //    (Only appears right where the pressure washer slams in or a fast squeegee wave surges!)
     // =========================================================
     float turbNoise1 = vNoise(vWorldPos.xz * 24.0 - flow * uTime * 3.2);
     float turbNoise2 = vNoise(vWorldPos.xz * 48.0 + flow * uTime * 2.1 + vec2(3.1, 7.4));
-    float sprayFilaments = smoothstep(0.38, 0.84, turbNoise1 * 0.55 + turbNoise2 * 0.45);
-    float impactFoam = clamp(agitation * 0.92 + max(0.0, flowSpd - 0.32) * 0.72 + vEdgeCascade * flowSpd * 0.65, 0.0, 1.0);
-    float whiteSpray = sprayFilaments * impactFoam * smoothstep(0.08, 0.35, wDepth);
-    vec3 sprayCol = mix(vec3(0.95, 0.98, 1.0), vec3(0.74, 0.68, 0.58), wDirty * 0.65);
-    col = mix(col, sprayCol, clamp(whiteSpray * 0.62, 0.0, 0.68));
+    float sprayFilaments = smoothstep(0.36, 0.82, turbNoise1 * 0.55 + turbNoise2 * 0.45);
+    float impactFoam = clamp(agitation * 0.95 + max(0.0, flowSpd - 0.28) * 0.78 + vEdgeCascade * flowSpd * 0.65, 0.0, 1.0);
+    float whiteSpray = sprayFilaments * impactFoam * smoothstep(0.06, 0.32, wDepth);
+    vec3 sprayCol = mix(vec3(0.96, 0.99, 1.0), vec3(0.68, 0.58, 0.46), wDirty * 0.78);
+    col = mix(col, sprayCol, clamp(whiteSpray * 0.66, 0.0, 0.72));
 
     // Seamless edge blend: at puddleMask -> 0, col == exact unrefracted bgCol, so zero edge halo!
     float localFoam = texture2D(uWashMap, vUv).g;

@@ -2791,31 +2791,51 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   }
 
   function spawnParticles(toolKey, wx, wy, wz, dirX, dirZ, count = 3) {
-    // Route all clear-water spray / splash bursts to our world-space optical glass droplet system (zero fuzzy sprites!)
+    // Route clear-water splash bursts to our world-space optical glass droplet system + a whisper-fine mist puff!
     if (toolKey === 'rinse') {
-      const burstCount = Math.min(3, Math.max(1, Math.ceil(count * 0.6)));
+      const burstCount = Math.min(5, Math.max(2, Math.ceil(count * 0.85)));
       const floorY = Math.max(0.012, wy - 0.008);
       for (let k = 0; k < burstCount; k++) {
         const a = Math.random() * Math.PI * 2;
-        const rOff = 0.05 + Math.random() * 0.22;
-        const outSpd = 0.45 + Math.random() * 0.85;
+        const rOff = 0.03 + Math.random() * 0.24;
+        const outSpd = 0.52 + Math.random() * 1.05;
         const tileIdx = Math.floor(Math.random() * 16);
-        const halfSize = tileIdx < 8 ? (0.036 + Math.random() * 0.036) : (0.024 + Math.random() * 0.030);
+        // Varied fine micro-droplets & dynamic arcs (never uniform pearls!)
+        const halfSize = tileIdx < 8 ? (0.020 + Math.random() * 0.032) : (0.015 + Math.random() * 0.024);
         emitWaterDroplet(
           wx + Math.cos(a) * rOff,
-          wy + 0.016 + Math.random() * 0.020,
+          wy + 0.014 + Math.random() * 0.022,
           wz + Math.sin(a) * rOff,
-          Math.cos(a) * outSpd + dirX * 0.42,
-          0.38 + Math.random() * 0.56,
-          Math.sin(a) * outSpd + dirZ * 0.42,
+          Math.cos(a) * outSpd + dirX * 0.52,
+          0.42 + Math.random() * 0.68,
+          Math.sin(a) * outSpd + dirZ * 0.52,
           halfSize,
-          0.16 + Math.random() * 0.16,
+          0.16 + Math.random() * 0.18,
           tileIdx,
-          2.6 + Math.random() * 1.2,
-          5.2,
+          2.6 + Math.random() * 1.4,
+          5.6,
           floorY,
-          0.78 + Math.random() * 0.16
+          0.74 + Math.random() * 0.18
         );
+      }
+      // Subtle translucent atomized spray mist rising softly from the high-pressure impact line
+      if (Math.random() < 0.65) {
+        pMat.color.setHex(0xeaf6ff);
+        pMat.size = 0.20;
+        const i = pCursor;
+        pCursor = (pCursor + 1) % MAX_P;
+        const ma = Math.random() * Math.PI * 2;
+        pPos[i * 3]     = wx + Math.cos(ma) * (0.06 + Math.random() * 0.16);
+        pPos[i * 3 + 1] = wy + 0.04 + Math.random() * 0.06;
+        pPos[i * 3 + 2] = wz + Math.sin(ma) * (0.06 + Math.random() * 0.16);
+        pVel[i * 3]     = Math.cos(ma) * 0.35 + dirX * 0.28;
+        pVel[i * 3 + 1] = 0.42 + Math.random() * 0.32;
+        pVel[i * 3 + 2] = Math.sin(ma) * 0.35 + dirZ * 0.28;
+        pGravity[i] = 0.45;
+        pLife[i] = 0;
+        pMaxLife[i] = 0.22 + Math.random() * 0.14;
+        particles.visible = true;
+        pGeo.attributes.position.needsUpdate = true;
       }
       return;
     }

@@ -421,12 +421,14 @@ const FOAM_FRAG = /* glsl */ `
     float photoH;
     samplePhotoFoamNoTile(curUv, photoAlb, photoNxy, photoH);
 
-    // 3. Soft Round Organic Bubble-Cluster Edge (ZERO jagged polygon spikes, ZERO blurry white smoke!)
-    float scBig = roundBubbleEdge(vWorldPos.xz * 4.4);
-    float scSmall = roundBubbleEdge(vWorldPos.xz * 10.5 + vec2(3.7, 6.2));
-    float roundLobe = scBig * 0.62 + scSmall * 0.38;
-    float edgeShape = foam + (roundLobe * 0.72 + photoH * 0.28 - 0.48) * 0.26 * (1.0 - smoothstep(0.36, 0.80, foam));
-    float alphaEdge = smoothstep(0.085, 0.165, edgeShape);
+    // 3. Multi-Scale Lacy Organic Bubble-Cluster Edge (thin translucent suds & scattered fringe micro-bubbles — zero cotton blanket!)
+    float scBig = roundBubbleEdge(vWorldPos.xz * 3.8);
+    float scMed = roundBubbleEdge(vWorldPos.xz * 8.6 + vec2(3.7, 6.2));
+    float scMicro = roundBubbleEdge(vWorldPos.xz * 18.5 - vec2(5.1, 2.4));
+    float roundLobe = scBig * 0.48 + scMed * 0.32 + scMicro * 0.20;
+    float edgeBreakup = (roundLobe * 0.74 + photoH * 0.26 - 0.44) * 0.38 * (1.0 - smoothstep(0.32, 0.82, foam));
+    float edgeShape = foam + edgeBreakup;
+    float alphaEdge = smoothstep(0.068, 0.175, edgeShape);
     if (alphaEdge < 0.02) discard;
 
     // 4. Rotary Brush Organic Whipped Swirl
@@ -442,56 +444,55 @@ const FOAM_FRAG = /* glsl */ `
     // Combine smooth sculptural 3D cumulus normal + real photographic bubble normals + soft whipped swirl!
     vec3 macroN = normalize(vMacroNormal + vec3(0.0, 1e-5, 0.0));
     vec3 N = normalize(vec3(
-      macroN.x * 1.15 + photoNxy.x * 0.68 + (gL - gR) * 0.60 * swirlStr,
-      max(0.40, macroN.y),
-      macroN.z * 1.15 - photoNxy.y * 0.68 + (gU - gD) * 0.60 * swirlStr
+      macroN.x * 1.15 + photoNxy.x * 0.78 + (gL - gR) * 0.64 * swirlStr,
+      max(0.38, macroN.y),
+      macroN.z * 1.15 - photoNxy.y * 0.78 + (gU - gD) * 0.64 * swirlStr
     ) + vec3(0.0, 1e-5, 0.0));
 
     // =========================================================
-    // 5. NATURAL PHOTOGRAPHIC PBR SOAP LIGHTING
-    // Preserves 100% of our real macro photograph's silky snow-white lather & glistening round bubbles,
-    // wrapped cleanly over real 3D undulating cumulus pillows!
+    // 5. NATURAL PHOTOGRAPHIC PBR SOAP LIGHTING + DIRTY-SUDS MARBLING + IRIDESCENCE
     // =========================================================
     float sunMacro = clamp((dot(macroN, L) + 0.42) / 1.42, 0.0, 1.0);
     float sunFine  = clamp((dot(N, L) + 0.55) / 1.55, 0.0, 1.0);
     float moundDepth = mix(0.84, 1.05, smoothstep(0.08, 0.88, vPuffCrest));
 
-    // Pure snow-white photographic lather -> creamy cappuccino -> rich chocolate-latte slurry when scrubbing mud!
-    float swNoise = vNoise(vWorldPos.xz * 4.2 + vec2(slurry * 1.5, -foam * 1.1));
-    float marble = clamp(slurry * (0.88 + (swNoise - 0.5) * 0.36 + (swirlRidge - 0.5) * 0.42 * swirlStr), 0.0, 1.0);
+    // Vivid dirty-suds marbling: snow-white clean foam -> warm latte -> rich cappuccino-mocha as dirt emulsifies!
+    float swNoise = vNoise(vWorldPos.xz * 4.6 + vec2(slurry * 1.8, -foam * 1.2));
+    float slurryBoost = pow(clamp(slurry, 0.0, 1.0), 0.78);
+    float marble = clamp(slurryBoost * (1.06 + (swNoise - 0.5) * 0.42 + (swirlRidge - 0.5) * 0.48 * swirlStr), 0.0, 1.0);
     vec3 colSnow  = vec3(0.99, 1.00, 1.00);
-    vec3 colCream = vec3(0.74, 0.62, 0.50);
-    vec3 colMocha = vec3(0.42, 0.31, 0.21);
-    vec3 tint = marble < 0.5
-      ? mix(colSnow, colCream, marble * 2.0)
-      : mix(colCream, colMocha, (marble - 0.5) * 2.0);
+    vec3 colLatte = vec3(0.76, 0.61, 0.45);
+    vec3 colMocha = vec3(0.36, 0.24, 0.14);
+    vec3 tint = marble < 0.46
+      ? mix(colSnow, colLatte, marble / 0.46)
+      : mix(colLatte, colMocha, (marble - 0.46) / 0.54);
 
-    float swirlTint = mix(1.0, 0.92 + 0.16 * swirlRidge, swirlStr * 0.82);
+    float swirlTint = mix(1.0, 0.90 + 0.20 * swirlRidge, swirlStr * 0.85);
     // Use real photographed soap-foam albedo directly (slight contrast lift so real round bubbles pop crisply!)
-    vec3 crispPhotoAlb = clamp((photoAlb - vec3(0.5)) * 1.18 + vec3(0.52), vec3(0.25), vec3(1.0));
+    vec3 crispPhotoAlb = clamp((photoAlb - vec3(0.5)) * 1.24 + vec3(0.52), vec3(0.24), vec3(1.0));
     vec3 albedo = crispPhotoAlb * tint * moundDepth * swirlTint;
 
     // Airy sunlit snow-white crests vs soft cool-sky 3D pillow valleys (sculptural volume, zero grey mud!)
-    vec3 valleyTint = mix(vec3(0.75, 0.84, 0.92), vec3(0.58, 0.49, 0.41), marble * 0.78);
-    vec3 crestTint  = mix(vec3(1.04, 1.02, 1.00), vec3(1.02, 0.96, 0.89), marble * 0.55);
+    vec3 valleyTint = mix(vec3(0.74, 0.84, 0.93), vec3(0.54, 0.43, 0.34), marble * 0.82);
+    vec3 crestTint  = mix(vec3(1.04, 1.02, 1.00), vec3(1.00, 0.92, 0.82), marble * 0.62);
     vec3 hemiBounce = mix(valleyTint, crestTint, smoothstep(0.16, 0.86, sunMacro * 0.65 + vPuffCrest * 0.35));
 
     vec3 ambLight = uAmbientColor * uAmbientIntensity * 0.82 * hemiBounce;
     vec3 sunLight = mix(uLightColor, vec3(1.0, 0.99, 0.98), 0.55) * uLightIntensity * sunFine * 0.78;
     vec3 lit = albedo * (ambLight + sunLight);
 
-    // Crisp wet specular glints catching the real photographed round bubble normals!
-    float wetSheen = pow(max(dot(N, H), 0.0), 34.0) * 0.20;
-    float bubbleSpec = pow(max(dot(N, H), 0.0), 125.0) * (0.35 + 1.15 * photoH);
-    vec3 irid = 0.58 + 0.42 * cos(vec3(0.0, 2.094, 4.188) + length(photoNxy) * 5.2 + vWorldPos.x * 4.5);
-    lit += vec3(1.0, 0.998, 0.995) * (wetSheen + bubbleSpec * 0.95);
-    lit += irid * bubbleSpec * 0.24 * (1.0 - marble * 0.68);
+    // Crisp wet soap-film specular glints + delicate pastel rainbow thin-film iridescence!
+    float NdotV = clamp(dot(macroN, V), 0.0, 1.0);
+    float sssRim = pow(1.0 - NdotV, 2.2);
+    float wetSheen = pow(max(dot(N, H), 0.0), 38.0) * 0.24;
+    float bubbleSpec = pow(max(dot(N, H), 0.0), 135.0) * (0.40 + 1.25 * photoH);
+    vec3 irid = 0.56 + 0.44 * cos(vec3(0.0, 2.094, 4.188) + length(photoNxy) * 5.8 + NdotV * 4.2 + vWorldPos.x * 4.5);
+    lit += vec3(1.0, 0.998, 0.995) * (wetSheen + bubbleSpec * 1.02);
+    lit += irid * (bubbleSpec * 0.42 + sssRim * 0.14 * smoothstep(0.42, 0.88, photoH)) * (1.0 - marble * 0.76);
 
     // Milky translucent subsurface rim glow
-    float NdotV = clamp(dot(macroN, V), 0.0, 1.0);
-    float sssRim = pow(1.0 - NdotV, 2.3);
-    vec3 sssCol = mix(vec3(0.90, 0.96, 1.0), vec3(0.84, 0.71, 0.56), marble * 0.75);
-    lit += sssCol * sssRim * 0.16;
+    vec3 sssCol = mix(vec3(0.90, 0.97, 1.0), vec3(0.80, 0.65, 0.48), marble * 0.78);
+    lit += sssCol * sssRim * 0.18;
 
     // Gentle afternoon courtyard dappled sunlight
     if (uInspectMode < 0.5) {
@@ -508,9 +509,10 @@ const FOAM_FRAG = /* glsl */ `
       lit = mix(lit, uvCyan, uInspectMode * 0.90);
     }
 
-    // Translucent lacy edges smoothly building into plush creamy lather body
-    float bodyOpacity = mix(0.58, 0.96, smoothstep(0.14, 0.46, edgeShape));
-    float finalAlpha = clamp(alphaEdge * bodyOpacity, 0.0, 0.97);
+    // Translucent lacy edges (0.20 -> 0.96) letting wet wool peek through the bubbly fringe!
+    float lacyMod = mix(0.62, 1.15, roundLobe);
+    float bodyOpacity = mix(0.22, 0.96, smoothstep(0.09, 0.48, edgeShape)) * mix(lacyMod, 1.0, smoothstep(0.22, 0.52, edgeShape));
+    float finalAlpha = clamp(alphaEdge * bodyOpacity, 0.0, 0.96);
     gl_FragColor = vec4(lit, finalAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -563,7 +565,7 @@ const BUBBLE_VERT = /* glsl */ `
     float fEff = wash.g * apronFade;
     float slurry = wash.b;
 
-    if (fEff < 0.065) {
+    if (fEff < 0.042) {
       vVisible = 0.0;
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
@@ -580,7 +582,7 @@ const BUBBLE_VERT = /* glsl */ `
     float fSmooth, puffC;
     float foamH = computeFoamHeight(cUv, centerXZ, texel, fSmooth, puffC);
 
-    float growth = smoothstep(0.065, 0.25, fEff);
+    float growth = smoothstep(0.042, 0.24, fEff);
     float crestBoost = mix(0.80, 1.22, clamp(puffC * 0.65 + edgeSlope * 0.55, 0.0, 1.0));
     float wobble = 1.0 + sin(uTime * 2.0 + phase * 6.2831) * 0.03;
     float popCycle = fract(uTime / max(popPeriod, 5.0) + phase);
@@ -639,19 +641,21 @@ const BUBBLE_FRAG = /* glsl */ `
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
     float fresnel = pow(1.0 - NdotV, 2.25);
 
-    float filmShift = NdotV * 7.8 + vPhase * 6.2831 + uTime * 0.30;
-    vec3 irid = 0.58 + 0.42 * cos(vec3(0.0, 2.094, 4.188) + filmShift);
+    float filmShift = NdotV * 8.4 + vPhase * 6.2831 + uTime * 0.35;
+    vec3 irid = 0.56 + 0.44 * cos(vec3(0.0, 2.094, 4.188) + filmShift);
 
-    float specSunPin = pow(max(dot(N, H), 0.0), 165.0) * 2.25;
+    float specSunPin = pow(max(dot(N, H), 0.0), 165.0) * 2.35;
     vec3 refl = reflect(-V, N);
-    float specWindow = smoothstep(0.75, 0.94, dot(refl, L)) * 0.68;
-    float specFill = pow(max(dot(N, H2), 0.0), 28.0) * 0.44;
+    float specWindow = smoothstep(0.75, 0.94, dot(refl, L)) * 0.72;
+    float specFill = pow(max(dot(N, H2), 0.0), 28.0) * 0.46;
 
-    vec3 rimTint = mix(vec3(0.86, 0.95, 1.0), vec3(0.86, 0.78, 0.68), vSlurry * 0.65);
-    vec3 rimCol = mix(rimTint, irid * 1.10, 0.36 - vSlurry * 0.16);
+    float dirtyB = pow(clamp(vSlurry, 0.0, 1.0), 0.80);
+    vec3 rimTint = mix(vec3(0.88, 0.96, 1.0), vec3(0.76, 0.61, 0.45), dirtyB * 0.82);
+    vec3 rimCol = mix(rimTint, irid * 1.14, clamp(0.48 - dirtyB * 0.32, 0.12, 0.48));
 
     float meniscusDark = smoothstep(-0.35, 0.25, vLocalNormal.y);
-    vec3 bodyCol = mix(vec3(0.50, 0.62, 0.70), rimCol, meniscusDark);
+    vec3 meniscusBase = mix(vec3(0.50, 0.62, 0.70), vec3(0.42, 0.31, 0.22), dirtyB * 0.75);
+    vec3 bodyCol = mix(meniscusBase, rimCol, meniscusDark);
 
     vec3 col = bodyCol * (0.48 + 0.64 * fresnel)
              + mix(uLightColor, vec3(1.0), 0.55) * uLightIntensity * (specSunPin + specWindow)

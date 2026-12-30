@@ -420,6 +420,30 @@ if (bearHeavyAvg < 0.16 || bearSurf.state.cleanPct >= 40) {
   pass(`Bear shaped-rug natural full-face dirt verified (heavyAvg=${(bearHeavyAvg * 100).toFixed(1)}%, clean=${bearSurf.state.cleanPct}%)`);
 }
 
+// 4i. Wave C tactile feedback: foam visibly browns on dirt & rinsing flushes muddy runoff plumes
+for (let k = 0; k < 4; k++) {
+  bearSurf.applyTool(0.32, 0.45, 0.68, 0.45, 'foam', 1.0, 0.08);
+}
+for (let k = 0; k < 4; k++) {
+  bearSurf.applyTool(0.32, 0.45, 0.68, 0.45, 'scrub', 1.0, 0.08);
+}
+const bWash = bearSurf.texture.image.data;
+let maxSlurry = 0;
+for (let i = 2; i < bWash.length; i += 4) {
+  if (bWash[i] > maxSlurry) maxSlurry = bWash[i];
+}
+bearSurf.applyTool(0.32, 0.45, 0.68, 0.45, 'rinse', 1.0, 0.08);
+const bWater = bearSurf.waterTexture.image.data;
+let maxWaterDirty = 0;
+for (let i = 1; i < bWater.length; i += 4) {
+  if (bWater[i] > maxWaterDirty) maxWaterDirty = bWater[i];
+}
+if (maxSlurry < 90 || maxWaterDirty < 60) {
+  fail(`Wave C dirty-suds / muddy-rinse feedback too weak: maxSlurry=${maxSlurry}/255, maxWaterDirty=${maxWaterDirty}/255`);
+} else {
+  pass(`Wave C dirty-suds browning & muddy rinse runoff verified (peak slurry=${Math.round(maxSlurry / 2.55)}%, muddy runoff=${Math.round(maxWaterDirty / 2.55)}%)`);
+}
+
 
 // =========================================================
 // SUMMARY

@@ -2370,8 +2370,16 @@ function animate() {
     const isAirTool = activeTool === 'foam' || activeTool === 'rinse' || activeTool === 'dryer';
     const baseLift = isAirTool ? 0.065 : (activeTool === 'vacuum' ? 0.014 : 0.042);
     const hoverLift = baseLift * (1.0 - brushRuntime.pressAmt * (isAirTool ? 0.45 : 0.94));
-    washTools3D.root.position.x += (brushRuntime.worldX - washTools3D.root.position.x) * Math.min(1, dt * 28);
-    washTools3D.root.position.z += (brushRuntime.worldZ - washTools3D.root.position.z) * Math.min(1, dt * 28);
+    // Overhead sightline polish: in steep/top-down views, slightly compact the 3D tool & shift its bulky body
+    // gently back along the handle axis so the player always has a clear view of the dirt under the nozzle!
+    const overheadT = Math.max(0, Math.min(1, (0.62 - camState.phi) / 0.46));
+    const sightScale = getActiveBrushRadius() * (1.0 - overheadT * 0.15);
+    washTools3D.root.scale.setScalar(sightScale);
+    const offsetBack = overheadT * (activeTool === 'vacuum' ? 0.14 : (isAirTool ? 0.12 : 0.07));
+    const targetX = brushRuntime.worldX + offsetBack * 0.35;
+    const targetZ = brushRuntime.worldZ + offsetBack;
+    washTools3D.root.position.x += (targetX - washTools3D.root.position.x) * Math.min(1, dt * 28);
+    washTools3D.root.position.z += (targetZ - washTools3D.root.position.z) * Math.min(1, dt * 28);
     washTools3D.root.position.y = pileTopY + hoverLift;
     const yawUse = (activeTool === 'squeegee' || activeTool === 'vacuum') ? brushRuntime.yaw : brushRuntime.yaw * 0.35;
     washTools3D.root.rotation.set(brushRuntime.tilt * 0.7, yawUse, 0, 'YXZ');
