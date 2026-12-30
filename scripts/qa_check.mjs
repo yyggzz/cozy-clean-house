@@ -444,6 +444,26 @@ if (maxSlurry < 90 || maxWaterDirty < 60) {
   pass(`Wave C dirty-suds browning & muddy rinse runoff verified (peak slurry=${Math.round(maxSlurry / 2.55)}%, muddy runoff=${Math.round(maxWaterDirty / 2.55)}%)`);
 }
 
+// 4j. Finite soap conservation: spraying one small dot of foam and scrubbing across the rug must NOT create infinite foam!
+bearSurf.resetClean();
+bearSurf.applyTool(0.18, 0.50, 0.20, 0.50, 'foam', 0.65, 0.08);
+bearSurf.recomputeStats(0, 0);
+const foamAfterDot = bearSurf.state.foamAvg;
+// Scrub from the small dot all the way across the bare rug to x=0.88
+for (let p = 0; p < 3; p++) {
+  bearSurf.applyTool(0.18, 0.50, 0.88, 0.50, 'scrub', 1.0, 0.14);
+}
+bearSurf.recomputeStats(0, 0);
+const foamAfterLongScrub = bearSurf.state.foamAvg;
+// Sample far-right bare side (u=0.82, v=0.50): should have almost zero foam once brush soap ran out!
+const farIdx = (Math.round((0.5 * 0.84 + 0.08) * 255) * 256 + Math.round((0.82 * 0.84 + 0.08) * 255)) * 4;
+const farFoam = bearSurf.texture.image.data[farIdx + 1] / 255;
+if (foamAfterLongScrub > foamAfterDot * 2.8 || farFoam > 0.15) {
+  fail(`Infinite brush foam bug detected: dotFoam=${(foamAfterDot * 100).toFixed(2)}% -> longScrub=${(foamAfterLongScrub * 100).toFixed(2)}%, farSide=${(farFoam * 100).toFixed(1)}%`);
+} else {
+  pass(`Finite brush soap verified (small dot ${(foamAfterDot * 100).toFixed(2)}% -> dragged scrub ${(foamAfterLongScrub * 100).toFixed(2)}%, far side ${(farFoam * 100).toFixed(1)}%)`);
+}
+
 
 // =========================================================
 // SUMMARY

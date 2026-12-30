@@ -873,12 +873,16 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           const avgW = sumW / nSamp;
           const avgF = sumF / nSamp;
           const avgS = sumS / nSamp;
-          scrubWetCarry = Math.min(1.0, Math.max(scrubWetCarry * 0.94, avgW * 1.18));
+          const stepMove = distWorld / Math.max(1, steps);
+          const moveDrain = Math.min(0.28, stepMove * 1.9);
+          scrubWetCarry = Math.min(1.0, Math.max(scrubWetCarry * (0.90 - moveDrain * 0.35), avgW * 0.96));
           if (avgW < 0.01 && scrubWetCarry < 0.04) scrubWetCarry = 0;
-          // Strictly sample detergent from real foam only — zero foam from plain water!
-          scrubSoapCarry = Math.min(1.0, Math.max(scrubSoapCarry * 0.88, avgF * 1.18));
-          if (avgF < 0.01 && scrubSoapCarry < 0.045) scrubSoapCarry = 0;
-          scrubSlurryCarry = clamp01(scrubSlurryCarry * 0.86 + avgS * 0.14);
+          // Realistic finite detergent carry: bristles absorb real soap (<=0.90x, NEVER self-amplifying!)
+          // and deplete quickly once dragged onto bare carpet (~1-1.5 brush widths of natural trailing suds).
+          const soapDecay = avgF < 0.06 ? Math.max(0.42, 0.72 - moveDrain) : 0.84;
+          scrubSoapCarry = Math.min(0.88, Math.max(scrubSoapCarry * soapDecay, avgF * 0.90));
+          if (avgF < 0.02 && scrubSoapCarry < 0.06) scrubSoapCarry = 0;
+          scrubSlurryCarry = clamp01(scrubSlurryCarry * 0.84 + avgS * 0.16);
         }
       }
 
@@ -902,7 +906,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
           // Physical outer rim:
           // - Foam cannon: water wicks slightly beyond + wispy translucent edge suds + thin soapy sheen
-          // - Rotary brush: PLOWS displaced thick foam outward ONLY when soap is present; water-only splashes mild wet rim
+          // - Rotary brush: redistributes a modest foam rim strictly bounded by actual carried soap (no infinite foam!)
           // - High-pressure rinse: expanding radial water-flood apron + outward flow impulse!
           // - Vacuum nozzle: rubber side skirts gently push a subtle bead of displaced foam along left/right edges
           if (r2 >= 1.0) {
@@ -918,17 +922,20 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               }
               touchedWash = true;
               touchedWater = true;
-            } else if (toolKey === 'scrub' && r2 < 2.08 && scrubSoapCarry > 0.055) {
-              const rimT = (r2 - 1.0) / 1.08;
+            } else if (toolKey === 'scrub' && r2 < 1.58 && scrubSoapCarry > 0.12) {
+              const rimT = (r2 - 1.0) / 0.58;
               const rimBell = Math.sin(rimT * Math.PI);
-              const rimRate = rimBell * rimBell * Math.min(1.0, subDt * 10.5 + 0.18);
+              const rimRate = rimBell * rimBell * Math.min(1.0, subDt * 6.5 + 0.09);
               const wallNoise = 0.78 + 0.34 * fbm2(pu * 9.5, pv * 9.5, 3.7);
-              const plowPush = rimRate * scrubSoapCarry * 0.82 * wallNoise;
+              const rimCap = clamp01(scrubSoapCarry * 0.68 * wallNoise);
+              const plowPush = Math.max(0, rimCap - fFoam[idx]) * rimRate * 0.42;
               fFoam[idx] = clamp01(fFoam[idx] + plowPush);
-              fWet[idx] = clamp01(fWet[idx] + rimRate * scrubWetCarry * 0.62);
-              fWater[idx] = clamp01(fWater[idx] + rimRate * scrubWetCarry * 0.22);
+              fWet[idx] = clamp01(fWet[idx] + rimRate * scrubWetCarry * 0.42);
+              fWater[idx] = clamp01(fWater[idx] + rimRate * scrubWetCarry * 0.16);
               fWaterDirty[idx] = clamp01(fWaterDirty[idx] * 0.82 + scrubSlurryCarry * 0.18);
-              fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - plowPush * 0.35) + scrubSlurryCarry * plowPush * 0.35);
+              if (plowPush > 0.001) {
+                fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - plowPush * 0.45) + scrubSlurryCarry * plowPush * 0.45);
+              }
               fGrooveStr[idx] *= (1.0 - rimRate * 0.55);
               touchedWash = true;
               touchedGroove = true;
@@ -1128,11 +1135,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
               const rDist = Math.sqrt(r2);
               const organicEdge = 0.84 + 0.28 * fbm2(pu * 13.0, pv * 13.0, 4.1);
-              const bowlFactor = rDist < 0.72 ? (0.30 + rDist * 0.28) : (0.64 + (rDist - 0.72) * 1.15);
-              const latherScale = 0.25 + 0.75 * soapPresence;
-              const latherTarget = clamp01(bowlFactor * (0.46 + moisture * 0.54) * organicEdge * latherScale);
-              const latherStep = rate * 0.92 * moisture;
-              fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.24 * soapPresence);
+              const bowlFactor = rDist < 0.72 ? (0.34 + rDist * 0.28) : (0.64 + (rDist - 0.72) * 0.85);
+              // Realistic modest aeration (~1.22x existing detergent volume): thick foam whips up nicely,
+              // while a tiny squirt stays modest and thins out naturally as you brush outward!
+              const soapBudget = Math.min(0.90, effectiveSoap * 1.22);
+              const latherTarget = clamp01(Math.min(soapBudget, bowlFactor * (0.46 + moisture * 0.54) * organicEdge));
+              const latherStep = rate * 0.76 * moisture;
+              fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.08 * soapPresence);
 
               if (distWorld > 0.006) {
                 const nA = fbm2(localAcross * 18.0 + cu * 19.0, localAlong * 3.5 + cv * 19.0, 2.7);
