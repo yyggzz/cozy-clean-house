@@ -207,7 +207,6 @@ export const RUG_ENTRIES = [
       debrisDensity: 0.82,
       debrisProfile: 'playroom',
       stainHue: 'berry',
-      protectCenter: true,
       published: true
     }
   },

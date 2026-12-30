@@ -417,24 +417,11 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     items.length = 0;
     const profileKey = options?.profile && DEBRIS_PROFILES[options.profile] ? options.profile : 'default';
     const profile = DEBRIS_PROFILES[profileKey];
-    const protectCenter = Boolean(options?.protectCenter);
     const clusters = [];
     for (let c = 0; c < 6; c++) {
-      let cu = 0.14 + hash1(seed * 11.3 + c * 4.7) * 0.72;
-      let cv = 0.14 + hash1(seed * 17.9 + c * 6.1) * 0.72;
-      if (protectCenter) {
-        const dx = cu - 0.5;
-        const dy = cv - 0.5;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 0.24) {
-          const ang = dist > 0.001 ? Math.atan2(dy, dx) : (c * 1.15);
-          cu = Math.max(0.14, Math.min(0.86, 0.5 + Math.cos(ang) * 0.26));
-          cv = Math.max(0.14, Math.min(0.86, 0.5 + Math.sin(ang) * 0.26));
-        }
-      }
       clusters.push({
-        u: cu,
-        v: cv,
+        u: 0.14 + hash1(seed * 11.3 + c * 4.7) * 0.72,
+        v: 0.14 + hash1(seed * 17.9 + c * 6.1) * 0.72,
         r: 0.14 + hash1(seed * 23.1 + c * 2.9) * 0.16
       });
     }
@@ -490,7 +477,6 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             v = 0.08 + nextRand() * 0.84;
           }
           if (u < 0.06 || u > 0.94 || v < 0.06 || v > 0.94) continue;
-          if (protectCenter && Math.hypot(u - 0.5, v - 0.5) < 0.16 && nextRand() < 0.82) continue;
           if (!alphaSampler || alphaSampler(u, v) >= 0.62) {
             found = true;
             break;

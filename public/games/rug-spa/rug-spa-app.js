@@ -522,14 +522,12 @@ function applyStageDirtToRug(stageCfg, overrideSeed = null) {
     stain: st.stain ?? 1.0,
     grime: st.grime ?? 1.0,
     dust: st.dust ?? 1.0,
-    protectCenter: Boolean(st.protectCenter),
     stainHue: st.stainHue || 'coffee'
   });
   if (activeDebrisField) {
     activeDebrisField.syncPileHeight(getEffectivePileTopY(activeRugThickness, 0.92));
     activeDebrisField.populate(seed + 3.1, st.debrisDensity ?? 0.92, {
-      profile: st.debrisProfile || 'default',
-      protectCenter: Boolean(st.protectCenter)
+      profile: st.debrisProfile || 'default'
     });
   }
   recomputeActiveWashStats();
@@ -556,7 +554,6 @@ function getOrCreateWashSurface(rug, topW, topD, alphaSampler, startClean = fals
       stain: st.stain ?? 1.0,
       grime: st.grime ?? 1.0,
       dust: st.dust ?? 1.0,
-      protectCenter: Boolean(st.protectCenter),
       stainHue: st.stainHue || 'coffee'
     });
   }
@@ -582,8 +579,7 @@ function getOrCreateDebrisField(rug, topW, topD, alphaSampler, startClean = fals
   } else {
     const st = stageCfg || getEffectiveStage(rug);
     field.populate((st.dirtSeed ?? hashStringSeed(rug.id)) + 3.1, st.debrisDensity ?? 0.92, {
-      profile: st.debrisProfile || 'default',
-      protectCenter: Boolean(st.protectCenter)
+      profile: st.debrisProfile || 'default'
     });
   }
   debrisCache.set(rug.id, { field, widthWorld: topW, depthWorld: topD });

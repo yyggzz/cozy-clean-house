@@ -402,7 +402,7 @@ if (waterBeforeVac > 0.01 && surf.state.waterAvg >= waterBeforeVac) {
   pass(`Wet/dry vacuum draws up surface water (${(waterBeforeVac * 100).toFixed(1)}% -> ${(surf.state.waterAvg * 100).toFixed(1)}%)`);
 }
 
-// 4h. Wave B indoor story recipes: distinct per-rug debris profiles & protectCenter keeps Bear's face readable
+// 4h. Wave B indoor story recipes: distinct per-rug debris profiles & alpha-aware shaped-rug stain coverage
 const storyProfiles = new Set(resolvedRugs.map(r => r.stage?.debrisProfile).filter(Boolean));
 if (storyProfiles.size < 5) {
   fail(`Expected 5 distinct indoor story debrisProfile recipes, found ${storyProfiles.size}`);
@@ -411,32 +411,13 @@ if (storyProfiles.size < 5) {
 }
 const bearAlpha = (u, v) => (Math.hypot(u - 0.5, v - 0.5) < 0.42 ? 1.0 : 0.0);
 const bearSurf = washMod.createWashSurface(mockThree, 3.9, 3.9, bearAlpha);
-bearSurf.applyDirtyPreset(31.2, 0.94, { mud: 0.82, stain: 1.45, grime: 0.88, dust: 0.86, protectCenter: true, stainHue: 'berry' });
+bearSurf.applyDirtyPreset(31.2, 0.94, { mud: 0.82, stain: 1.45, grime: 0.88, dust: 0.86, stainHue: 'berry' });
 bearSurf.recomputeStats(0, 0);
-const washData = bearSurf.texture.image.data;
-const dirtData = bearSurf.dirtTexture.image.data;
-const S_SIM = bearSurf.texture.image.width;
-let centerSum = 0, centerCnt = 0, ringSum = 0, ringCnt = 0;
-for (let y = 0; y < S_SIM; y++) {
-  const v = (y / (S_SIM - 1) - 0.08) / 0.84;
-  if (v < 0.04 || v > 0.96) continue;
-  for (let x = 0; x < S_SIM; x++) {
-    const u = (x / (S_SIM - 1) - 0.08) / 0.84;
-    if (u < 0.04 || u > 0.96) continue;
-    const dist = Math.hypot(u - 0.5, v - 0.48);
-    const idx = (y * S_SIM + x) * 4;
-    // Heavy opaque dirt channels: mud (wash.R) + stain (dirt.G) + grime (dirt.B)
-    const heavyLoad = (washData[idx] + dirtData[idx + 1] + dirtData[idx + 2]) / (255 * 3);
-    if (dist < 0.12) { centerSum += heavyLoad; centerCnt++; }
-    else if (dist > 0.19 && dist < 0.35) { ringSum += heavyLoad; ringCnt++; }
-  }
-}
-const centerAvg = centerSum / Math.max(1, centerCnt);
-const ringAvg = ringSum / Math.max(1, ringCnt);
-if (centerAvg >= ringAvg * 0.55 || ringAvg < 0.12) {
-  fail(`Bear dirt balance check failed: faceCore=${(centerAvg * 100).toFixed(1)}%, cheekRing=${(ringAvg * 100).toFixed(1)}%`);
+const bearHeavyAvg = (bearSurf.state.mudAvg + bearSurf.state.stainAvg + bearSurf.state.grimeAvg) / 3;
+if (bearHeavyAvg < 0.16 || bearSurf.state.cleanPct >= 40) {
+  fail(`Bear shaped-rug dirt coverage too weak: heavyAvg=${(bearHeavyAvg * 100).toFixed(1)}%, cleanPct=${bearSurf.state.cleanPct}%`);
 } else {
-  pass(`Bear dirt balance verified (eyes/nose core ${(centerAvg * 100).toFixed(1)}% clear vs cream cheeks/ears ${(ringAvg * 100).toFixed(1)}% visibly dirty)`);
+  pass(`Bear shaped-rug natural full-face dirt verified (heavyAvg=${(bearHeavyAvg * 100).toFixed(1)}%, clean=${bearSurf.state.cleanPct}%)`);
 }
 
 
