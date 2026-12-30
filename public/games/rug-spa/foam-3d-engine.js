@@ -456,10 +456,11 @@ const FOAM_FRAG = /* glsl */ `
     float sunFine  = clamp((dot(N, L) + 0.55) / 1.55, 0.0, 1.0);
     float moundDepth = mix(0.84, 1.05, smoothstep(0.08, 0.88, vPuffCrest));
 
-    // Vivid dirty-suds marbling: snow-white clean foam -> warm latte -> rich cappuccino-mocha as dirt emulsifies!
+    // Vivid dirty-suds marbling: fresh foam stays crisp white, resting foam slowly warms to pale cream,
+    // and rotary-scrubbed suds swirl into rich cappuccino-mocha brown!
     float swNoise = vNoise(vWorldPos.xz * 4.6 + vec2(slurry * 1.8, -foam * 1.2));
-    float slurryBoost = pow(clamp(slurry, 0.0, 1.0), 0.78);
-    float marble = clamp(slurryBoost * (1.06 + (swNoise - 0.5) * 0.42 + (swirlRidge - 0.5) * 0.48 * swirlStr), 0.0, 1.0);
+    float slurryBoost = smoothstep(0.05, 0.96, clamp(slurry, 0.0, 1.0));
+    float marble = clamp(slurryBoost * (1.02 + (swNoise - 0.5) * 0.42 + (swirlRidge - 0.5) * 0.48 * swirlStr), 0.0, 1.0);
     vec3 colSnow  = vec3(0.99, 1.00, 1.00);
     vec3 colLatte = vec3(0.76, 0.61, 0.45);
     vec3 colMocha = vec3(0.36, 0.24, 0.14);

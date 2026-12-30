@@ -1042,12 +1042,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               const turnMud = oldDust * rate * 0.85;
               fDust[idx] = clamp01(oldDust - turnMud);
               fMud[idx] = clamp01(fMud[idx] + turnMud * 0.36);
-              fSlurry[idx] = clamp01(fSlurry[idx] + turnMud * 0.72);
+              fSlurry[idx] = clamp01(fSlurry[idx] + turnMud * 0.42);
               touchedDirt = true;
             } else {
-              // Surfactant immediately wicks visible warm latte-brown discoloration from mud, grime & stains!
-              const mudTint = clamp01(fMud[idx] * 0.58 + fGrime[idx] * 0.62 + fStain[idx] * 0.46);
-              fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - rate * 0.52) + mudTint * rate * 0.62);
+              // Freshly sprayed snow-foam starts crisp & white; only a tiny soft trace starts wicking at the base
+              // (real gradual soak-up happens gently in stepFluid(), and full browning happens when scrubbing!)
+              const mudTint = clamp01(fMud[idx] * 0.14 + fGrime[idx] * 0.12 + fStain[idx] * 0.08);
+              fSlurry[idx] = clamp01(fSlurry[idx] * (1.0 - rate * 0.22) + mudTint * rate * 0.18);
             }
             fMud[idx] = clamp01(fMud[idx] - rate * 0.06);
             if (fStain[idx] > 0.01) {
@@ -1517,7 +1518,17 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         fFlowZ[i] = vz;
 
         fFoam[i] = clamp01((cF + (avgF - cF) * localDiff - floorMelt) * edgeFade);
-        fSlurry[i] = clamp01(tmpSlurry[i] + (avgS - tmpSlurry[i]) * localDiff);
+        // Gentle diffused capillary wicking: resting white foam slowly softens into a pale warm cream veil
+        // over muddy/stained patches (soft cloud blur, NEVER an instant sharp stain stamp — deep browning happens on scrub!)
+        const slurryDiff = Math.min(0.42, localDiff * 2.2 + (cF > 0.12 ? stepDt * 1.4 : 0));
+        let nextS = tmpSlurry[i] + (avgS - tmpSlurry[i]) * slurryDiff;
+        if (!onFloor && cF > 0.14) {
+          const soakCap = clamp01(fMud[i] * 0.28 + fGrime[i] * 0.24 + fStain[i] * 0.16);
+          if (soakCap > nextS) {
+            nextS += (soakCap - nextS) * Math.min(0.18, stepDt * 0.24);
+          }
+        }
+        fSlurry[i] = clamp01(nextS);
         const wetBase = onFloor
           ? (cW + (avgW - cW) * wetDiff - evapFloor)
           : Math.max(cW + (avgW - cW) * wetDiff - evapRug + soakedIntoRug * 0.85, nextL * 0.78);
