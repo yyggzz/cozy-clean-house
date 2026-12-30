@@ -582,27 +582,34 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
     const aspect = widthWorld / Math.max(0.1, depthWorld);
 
-    // Helper: gently steer heavy patches away from the central face/motif when protectCenter is enabled (e.g. Bear rug!)
-    const pickStoryPoint = (uRaw, vRaw) => {
-      if (!protectCenter) return { u: uRaw, v: vRaw };
-      const dx = uRaw - 0.5;
-      const dy = vRaw - 0.5;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 0.24) {
-        const ang = dist > 0.001 ? Math.atan2(dy, dx) : (uRaw * 17.3);
-        const pushR = 0.24 + (0.24 - dist) * 0.45;
-        return {
-          u: clamp01(0.5 + Math.cos(ang) * pushR),
-          v: clamp01(0.5 + Math.sin(ang) * pushR)
-        };
+    // Helper: ensure story patches land INSIDE shaped-rug alpha silhouettes and keep Bear's eyes/nose core readable!
+    const pickStoryPoint = (seedOffset) => {
+      const minCenterR = protectCenter ? 0.21 : 0.0;
+      const maxOuterR = alphaSampler ? 0.35 : 0.44;
+      for (let attempt = 0; attempt < 28; attempt++) {
+        const s = seedOffset + attempt * 19.37;
+        const u = 0.14 + hash1(s * 13.7 + 1.1) * 0.72;
+        const v = 0.14 + hash1(s * 29.3 + 4.7) * 0.72;
+        const dx = (u - 0.5) * aspect;
+        const dy = v - 0.48;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minCenterR || dist > maxOuterR) continue;
+        if (alphaSampler && alphaSampler(u, v) < 0.65) continue;
+        return { u, v };
       }
-      return { u: uRaw, v: vRaw };
+      // Deterministic ring fallback guaranteed inside shaped rug silhouette
+      const ang = hash1(seedOffset * 7.3) * Math.PI * 2;
+      const rad = protectCenter ? 0.26 : 0.20;
+      return {
+        u: clamp01(0.5 + (Math.cos(ang) * rad) / Math.max(0.5, aspect)),
+        v: clamp01(0.48 + Math.sin(ang) * rad)
+      };
     };
 
     const pickStainTint = (r) => {
       if (stainHue === 'coffee') return 0.06 + r * 0.36;
       if (stainHue === 'tea') return 0.34 + r * 0.32;
-      if (stainHue === 'berry') return 0.52 + r * 0.44;
+      if (stainHue === 'berry') return 0.58 + r * 0.40;
       if (stainHue === 'wine') return 0.66 + r * 0.34;
       return r;
     };
@@ -610,34 +617,29 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     // 1. Organic fiber-seeping earthy patches (soft feathered edges, never hard biscuit pads!)
     const mudPatches = [];
     if (mudMult > 0.001) {
-      const count = protectCenter ? 4 : 5;
+      const count = 5;
       for (let i = 0; i < count; i++) {
-        const pt = pickStoryPoint(
-          0.14 + hash1(seed * 13.7 + i * 3.1) * 0.72,
-          0.14 + hash1(seed * 29.3 + i * 5.3) * 0.72
-        );
+        const pt = pickStoryPoint(seed * 1.13 + i * 3.17 + 11.0);
         mudPatches.push({
           u: pt.u,
           v: pt.v,
-          r: (protectCenter ? 0.11 : 0.13) + hash1(seed * 7.1 + i * 7.9) * 0.13,
-          str: (0.68 + hash1(seed * 19.1 + i * 2.7) * 0.30) * intensity * mudMult
+          r: (protectCenter ? 0.115 : 0.13) + hash1(seed * 7.1 + i * 7.9) * 0.11,
+          str: (0.76 + hash1(seed * 19.1 + i * 2.7) * 0.28) * intensity * mudMult
         });
       }
     }
 
-    // 2. Embedded coffee / tea / berry / red-wine liquid spill rings (5 distinct rings!)
+    // 2. Embedded coffee / tea / berry / red-wine liquid spill rings (5-6 distinct rings!)
     const stainRings = [];
     if (stainMult > 0.001) {
-      for (let i = 0; i < 5; i++) {
-        const pt = pickStoryPoint(
-          0.15 + hash1(seed * 41.3 + i * 6.7) * 0.70,
-          0.15 + hash1(seed * 53.9 + i * 4.1) * 0.70
-        );
+      const count = protectCenter ? 6 : 5;
+      for (let i = 0; i < count; i++) {
+        const pt = pickStoryPoint(seed * 2.31 + i * 6.73 + 41.0);
         stainRings.push({
           u: pt.u,
           v: pt.v,
-          r: 0.10 + hash1(seed * 31.7 + i * 8.3) * 0.13,
-          str: (0.72 + hash1(seed * 17.3 + i * 3.9) * 0.32) * intensity * stainMult,
+          r: 0.11 + hash1(seed * 31.7 + i * 8.3) * 0.11,
+          str: (0.80 + hash1(seed * 17.3 + i * 3.9) * 0.32) * intensity * stainMult,
           tint: pickStainTint(hash1(seed * 61.1 + i * 11.3))
         });
       }
@@ -647,15 +649,12 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const grimeSpots = [];
     if (grimeMult > 0.001) {
       for (let i = 0; i < 4; i++) {
-        const pt = pickStoryPoint(
-          0.14 + hash1(seed * 71.1 + i * 5.9) * 0.72,
-          0.14 + hash1(seed * 83.7 + i * 7.3) * 0.72
-        );
+        const pt = pickStoryPoint(seed * 3.71 + i * 5.91 + 71.0);
         grimeSpots.push({
           u: pt.u,
           v: pt.v,
-          r: 0.10 + hash1(seed * 23.9 + i * 4.3) * 0.12,
-          str: (0.62 + hash1(seed * 37.1 + i * 2.3) * 0.32) * intensity * grimeMult
+          r: 0.11 + hash1(seed * 23.9 + i * 4.3) * 0.10,
+          str: (0.70 + hash1(seed * 37.1 + i * 2.3) * 0.32) * intensity * grimeMult
         });
       }
     }
@@ -682,9 +681,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
 
         const warpX = fbm2(wx * 0.9, wz * 0.9, seed) * 0.38;
         const warpZ = fbm2(wx * 0.9 + 5.1, wz * 0.9 - 3.4, seed + 2.1) * 0.38;
-        // Soft face readability window for character-shaped rugs (keeps eyes/nose visible under light dust!)
-        const centerDist = Math.hypot((u - 0.5) * aspect, v - 0.50);
-        const centerAtten = protectCenter ? (0.14 + 0.86 * clamp01((centerDist - 0.16) / 0.16)) : 1.0;
+        // Tight face readability window (eyes/nose core only, r 0.12..0.22) so cheeks/ears/forehead show rich unmistakable stains!
+        const centerDist = Math.hypot((u - 0.5) * aspect, v - 0.48);
+        const centerAtten = protectCenter ? (0.12 + 0.88 * clamp01((centerDist - 0.12) / 0.10)) : 1.0;
 
         // Layer A: Dry airborne dust & fine sand veil across the carpet (strongest in traffic lanes & corners!)
         if (dustMult <= 0.001) {
@@ -692,7 +691,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         } else {
           const dustCloud = 0.52 + fbm2((wx + warpX) * 1.1, (wz + warpZ) * 1.1, seed + 3.2) * 0.38;
           const fineSand = fbm2(wx * 6.5, wz * 6.5, seed + 8.1) * 0.14;
-          const dustCenter = protectCenter ? (0.48 + 0.52 * centerAtten) : 1.0;
+          const dustCenter = protectCenter ? (0.52 + 0.48 * centerAtten) : 1.0;
           fDust[idx] = clamp01((dustCloud + fineSand) * 0.84 * intensity * dustMult * dustCenter);
         }
 

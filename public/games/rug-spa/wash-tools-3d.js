@@ -3236,6 +3236,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   return {
     root,
     particles,
+    cleanGlints,
     runoffMesh,
     waterDropletsMesh,
     setActiveWashTool,

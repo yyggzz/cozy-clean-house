@@ -380,22 +380,22 @@ export const RUG_FRAG = /* glsl */ `
     if (stainAmt > 0.004) {
       // Authentic liquid dye absorption: warm espresso coffee -> amber tea -> berry/burgundy wine
       // Fiber crevices wick & concentrate dye darker than raised tuft tips!
-      vec3 espressoDye = vec3(0.28, 0.17, 0.09);
-      vec3 teaDye      = vec3(0.44, 0.27, 0.12);
-      vec3 wineDye     = vec3(0.36, 0.11, 0.17);
+      vec3 espressoDye = vec3(0.22, 0.12, 0.055);
+      vec3 teaDye      = vec3(0.38, 0.21, 0.08);
+      vec3 wineDye     = vec3(0.32, 0.075, 0.13);
       vec3 dyeCol = stainTintVar < 0.55
         ? mix(espressoDye, teaDye, stainTintVar / 0.55)
         : mix(teaDye, wineDye, (stainTintVar - 0.55) / 0.45);
-      float stainCrevice = mix(1.24, 0.72, detailH);
-      float stainWick = clamp(stainAmt * stainCrevice * 0.88, 0.0, 0.90);
-      baseColor = mix(baseColor, baseColor * dyeCol * 1.12 + dyeCol * 0.05, stainWick);
+      float stainCrevice = mix(1.30, 0.82, detailH);
+      float stainWick = clamp(pow(stainAmt, 0.86) * stainCrevice * 0.94, 0.0, 0.93);
+      baseColor = mix(baseColor, baseColor * dyeCol * 0.96 + dyeCol * 0.04, stainWick);
     }
 
     if (grimeAmt > 0.004) {
       // Warm charcoal-umber indoor grime embedded deep inside wool valleys
-      vec3 indoorGrimeTint = vec3(0.18, 0.15, 0.12);
-      float grimeCrevice = mix(1.28, 0.62, detailH);
-      baseColor = mix(baseColor, baseColor * 0.34 + indoorGrimeTint * 0.32, clamp(grimeAmt * grimeCrevice * 0.82, 0.0, 0.86));
+      vec3 indoorGrimeTint = vec3(0.14, 0.11, 0.085);
+      float grimeCrevice = mix(1.32, 0.72, detailH);
+      baseColor = mix(baseColor, baseColor * 0.26 + indoorGrimeTint * 0.24, clamp(pow(grimeAmt, 0.88) * grimeCrevice * 0.88, 0.0, 0.90));
     }
 
     // 2. Reoriented 3-Scale Normal Combination + Smooth Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope

@@ -409,6 +409,7 @@ scene.add(floorDrain);
 
 const floorCache = new Map();
 let floorApplySeq = 0;
+let appliedFloorKey = null;
 async function applyFloorPreset(key, persist = true) {
   const preset = FLOOR_PRESETS[key] || FLOOR_PRESETS.terrazzo;
   const resolvedKey = FLOOR_PRESETS[key] ? key : 'terrazzo';
@@ -442,6 +443,7 @@ async function applyFloorPreset(key, persist = true) {
   floorMat.metalness = preset.metalness;
   floorMat.normalScale.set(preset.normalScale, preset.normalScale);
   floorMat.needsUpdate = true;
+  appliedFloorKey = resolvedKey;
 
   floorDrain.visible = Boolean(preset.showDrain);
   updateLighting();
@@ -703,9 +705,10 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   snapCam.lookAt(0, 0.04, 0);
   snapCam.updateMatrixWorld();
 
-  // Temporarily hide tools, transient steam/sparkle particles, droplets, runoff, pulse ring, UV mode & shimmer sweep
+  // Temporarily hide tools, transient steam/sparkle particles, glints, droplets, runoff, pulse ring, UV mode & shimmer sweep
   const prevWashVis = washTools3D?.root?.visible ?? false;
   const prevParticlesVis = washTools3D?.particles?.visible ?? false;
+  const prevGlintsVis = washTools3D?.cleanGlints?.visible ?? false;
   const prevDropsVis = washTools3D?.waterDropletsMesh?.visible ?? false;
   const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
   const prevFoamVis = activeFoamBlanket?.mesh?.visible ?? false;
@@ -716,9 +719,11 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const prevDebrisScaleY = debrisRoot.scale.y;
   const prevInspect = sharedUniforms.uInspectMode.value;
   const prevSweep = sharedUniforms.uSweepStrength.value;
+  const prevDappleOpacity = courtyardDappleMesh.material.opacity;
 
   if (washTools3D?.root) washTools3D.root.visible = false;
   if (washTools3D?.particles) washTools3D.particles.visible = false;
+  if (washTools3D?.cleanGlints) washTools3D.cleanGlints.visible = false;
   if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = false;
   if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
   if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = false;
@@ -728,6 +733,8 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   debrisRoot.scale.set(1, 1, 1);
   sharedUniforms.uInspectMode.value = 0.0;
   sharedUniforms.uSweepStrength.value = 0.0;
+  applyUvStudioBlend(0.0);
+  courtyardDappleMesh.material.opacity = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
 
   let dataUrl = null;
   try {
@@ -751,6 +758,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   } finally {
     if (washTools3D?.root) washTools3D.root.visible = prevWashVis;
     if (washTools3D?.particles) washTools3D.particles.visible = prevParticlesVis;
+    if (washTools3D?.cleanGlints) washTools3D.cleanGlints.visible = prevGlintsVis;
     if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
     if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
     if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = prevFoamVis;
@@ -760,6 +768,8 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
     debrisRoot.scale.set(prevRugScaleX, prevDebrisScaleY, prevRugScaleX);
     sharedUniforms.uInspectMode.value = prevInspect;
     sharedUniforms.uSweepStrength.value = prevSweep;
+    applyUvStudioBlend(prevInspect);
+    courtyardDappleMesh.material.opacity = prevDappleOpacity;
     // Immediately restore live player frame in the same synchronous tick -> zero flicker!
     renderer.render(scene, camera);
   }
@@ -1218,13 +1228,13 @@ function applyStageEnvironment(stageCfg) {
   syncContactShadowOffset();
 
   const targetFloor = FLOOR_PRESETS[st.floor] ? st.floor : 'terrazzo';
-  if (targetFloor !== currentFloorPreset || !floorMat.map) {
-    applyFloorPreset(targetFloor, false).catch(err => console.warn('[Floor] Stage apply failed:', err));
-  } else {
-    document.querySelectorAll('[data-floor]').forEach(b => {
-      b.classList.toggle('active', b.dataset.floor === targetFloor);
-    });
+  if (targetFloor !== appliedFloorKey || !floorMat.map) {
+    return applyFloorPreset(targetFloor, false).catch(err => console.warn('[Floor] Stage apply failed:', err));
   }
+  document.querySelectorAll('[data-floor]').forEach(b => {
+    b.classList.toggle('active', b.dataset.floor === targetFloor);
+  });
+  return Promise.resolve();
 }
 
 let showRugSeq = 0;
@@ -1238,10 +1248,11 @@ async function showRug(index, opts = {}) {
   activeRugThickness = rug.thickness;
 
   const stage = getEffectiveStage(rug);
+  let floorReadyPromise = Promise.resolve();
   if (!preserveEnv) {
     workingStage = { ...stage };
     stageDirty = false;
-    applyStageEnvironment(workingStage);
+    floorReadyPromise = applyStageEnvironment(workingStage);
     studioAuthor?.syncStageAuthorUI();
   }
 
@@ -1250,7 +1261,8 @@ async function showRug(index, opts = {}) {
   const [assets, detail] = await Promise.all([
     ensureRugAssets(rug),
     ensureDetailPipeline(rug.pipeline),
-    ensureOverlockMaps()
+    ensureOverlockMaps(),
+    floorReadyPromise
   ]);
   if (reqSeq !== showRugSeq) return;
   if (!detail) return;
