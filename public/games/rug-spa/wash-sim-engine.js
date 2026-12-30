@@ -922,13 +922,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               }
               touchedWash = true;
               touchedWater = true;
-            } else if (toolKey === 'scrub' && r2 < 1.58 && scrubSoapCarry > 0.12) {
-              const rimT = (r2 - 1.0) / 0.58;
+            } else if (toolKey === 'scrub' && r2 < 1.66 && scrubSoapCarry > 0.10) {
+              const rimT = (r2 - 1.0) / 0.66;
               const rimBell = Math.sin(rimT * Math.PI);
-              const rimRate = rimBell * rimBell * Math.min(1.0, subDt * 6.5 + 0.09);
+              const rimRate = rimBell * rimBell * Math.min(1.0, subDt * 7.5 + 0.11);
               const wallNoise = 0.78 + 0.34 * fbm2(pu * 9.5, pv * 9.5, 3.7);
-              const rimCap = clamp01(scrubSoapCarry * 0.68 * wallNoise);
-              const plowPush = Math.max(0, rimCap - fFoam[idx]) * rimRate * 0.42;
+              const rimCap = clamp01(scrubSoapCarry * 0.82 * wallNoise);
+              const plowPush = Math.max(0, rimCap - fFoam[idx]) * rimRate * 0.56;
               fFoam[idx] = clamp01(fFoam[idx] + plowPush);
               fWet[idx] = clamp01(fWet[idx] + rimRate * scrubWetCarry * 0.42);
               fWater[idx] = clamp01(fWater[idx] + rimRate * scrubWetCarry * 0.16);
@@ -1134,14 +1134,16 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
               }
 
               const rDist = Math.sqrt(r2);
-              const organicEdge = 0.84 + 0.28 * fbm2(pu * 13.0, pv * 13.0, 4.1);
-              const bowlFactor = rDist < 0.72 ? (0.34 + rDist * 0.28) : (0.64 + (rDist - 0.72) * 0.85);
-              // Realistic modest aeration (~1.22x existing detergent volume): thick foam whips up nicely,
-              // while a tiny squirt stays modest and thins out naturally as you brush outward!
-              const soapBudget = Math.min(0.90, effectiveSoap * 1.22);
-              const latherTarget = clamp01(Math.min(soapBudget, bowlFactor * (0.46 + moisture * 0.54) * organicEdge));
-              const latherStep = rate * 0.76 * moisture;
-              fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.08 * soapPresence);
+              const organicEdge = 0.88 + 0.24 * fbm2(pu * 13.0, pv * 13.0, 4.1);
+              // Gentle rotary trough (0.68 center -> 0.96 whipped outer crest) so scrubbing whips plush lather
+              // instead of thinning out sprayed foam!
+              const bowlFactor = rDist < 0.72 ? (0.68 + rDist * 0.24) : (0.85 + (rDist - 0.72) * 0.42);
+              // Modest realistic aeration (~1.35x existing soap): sprayed areas whip into thick creamy suds,
+              // while dragging far onto bare carpet still depletes naturally!
+              const soapBudget = Math.min(0.96, Math.max(foam, effectiveSoap) * 1.35);
+              const latherTarget = clamp01(Math.min(soapBudget, bowlFactor * (0.62 + moisture * 0.38) * organicEdge));
+              const latherStep = rate * 0.82 * moisture;
+              fFoam[idx] = clamp01(foam + (latherTarget - foam) * latherStep + (loosenMud + loosenChem) * 0.14 * soapPresence);
 
               if (distWorld > 0.006) {
                 const nA = fbm2(localAcross * 18.0 + cu * 19.0, localAlong * 3.5 + cv * 19.0, 2.7);

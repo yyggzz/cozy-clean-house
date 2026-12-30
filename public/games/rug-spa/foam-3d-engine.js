@@ -509,9 +509,9 @@ const FOAM_FRAG = /* glsl */ `
       lit = mix(lit, uvCyan, uInspectMode * 0.90);
     }
 
-    // Translucent lacy edges (0.20 -> 0.96) letting wet wool peek through the bubbly fringe!
-    float lacyMod = mix(0.62, 1.15, roundLobe);
-    float bodyOpacity = mix(0.22, 0.96, smoothstep(0.09, 0.48, edgeShape)) * mix(lacyMod, 1.0, smoothstep(0.22, 0.52, edgeShape));
+    // Translucent lacy edges (0.24 -> 0.96) building smoothly into rich creamy whipped lather!
+    float lacyMod = mix(0.68, 1.14, roundLobe);
+    float bodyOpacity = mix(0.24, 0.96, smoothstep(0.08, 0.36, edgeShape)) * mix(lacyMod, 1.0, smoothstep(0.18, 0.42, edgeShape));
     float finalAlpha = clamp(alphaEdge * bodyOpacity, 0.0, 0.96);
     gl_FragColor = vec4(lit, finalAlpha);
     #include <tonemapping_fragment>
