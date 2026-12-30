@@ -18,7 +18,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function createMilestoneUI({ onGoGroom, onNextRug }) {
+export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSelectRug } = {}) {
   const modal = document.getElementById('celebrationModal');
   const closeBtn = document.getElementById('celebCloseBtn');
   const titleEl = document.getElementById('celebRugTitle');
@@ -177,7 +177,9 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
 
     if (titleEl) titleEl.textContent = entry.rugName || entry.rugShort || '地毯已焕新';
     if (atelierNoEl) {
-      const idx = Math.max(1, albumEntries.findIndex(e => e.rugId === entry.rugId) + 1);
+      const catalog = typeof getCatalogRugs === 'function' ? (getCatalogRugs() || []) : [];
+      const catIdx = catalog.findIndex(r => r.id === entry.rugId);
+      const idx = catIdx >= 0 ? catIdx + 1 : Math.max(1, albumEntries.findIndex(e => e.rugId === entry.rugId) + 1);
       const serial = String(idx).padStart(2, '0');
       atelierNoEl.textContent = `ATELIER NO.${serial}`;
     }
@@ -216,87 +218,138 @@ export function createMilestoneUI({ onGoGroom, onNextRug }) {
   }
 
   function renderAlbumGrid() {
+    const entryById = new Map(albumEntries.map(e => [e.rugId, e]));
+    const catalog = typeof getCatalogRugs === 'function' ? (getCatalogRugs() || []) : [];
+    const seenIds = new Set();
+    const slots = [];
+
+    // Preserve catalog order so the archive doubles as a tactile rug collection book
+    catalog.forEach(rug => {
+      seenIds.add(rug.id);
+      slots.push({ rug, entry: entryById.get(rug.id) || null });
+    });
+    // Include any completed custom/archived rugs not in current published catalog
+    albumEntries.forEach(entry => {
+      if (!seenIds.has(entry.rugId)) {
+        slots.push({ rug: null, entry });
+      }
+    });
+
+    const doneCount = albumEntries.length;
+    const totalCount = Math.max(doneCount, slots.length);
+
     if (albumBadge) {
-      const n = albumEntries.length;
-      albumBadge.textContent = String(n);
-      albumBadge.classList.toggle('visible', n > 0);
+      albumBadge.textContent = String(doneCount);
+      albumBadge.classList.toggle('visible', doneCount > 0);
     }
     if (albumSub) {
-      albumSub.textContent = albumEntries.length > 0
-        ? `精装藏册 · 已收录 ${albumEntries.length} 张焕新地毯`
+      albumSub.textContent = totalCount > 0
+        ? `精装图鉴 · 已焕新 ${doneCount} / ${totalCount} 张手工地毯`
         : '洗净并烘干任意地毯后，自动收录同机位前后对比纪念照';
     }
     if (!albumGrid) return;
 
-    if (!albumEntries.length) {
-      albumGrid.innerHTML = `
-        <div class="album-empty">
-          <div class="album-empty-icon">🧵</div>
-          <div class="album-empty-title">焕新相册还是空的</div>
-          <div class="album-empty-desc">亲手洗净并烘干第一张地毯，就会自动拍下同机位对比纪念照装订在这里</div>
-        </div>
-      `;
-      return;
-    }
-
     albumGrid.innerHTML = '';
-    albumEntries.forEach((entry, idx) => {
+    slots.forEach((slot, idx) => {
       const serial = String(idx + 1).padStart(2, '0');
-      const safeTitle = escapeHtml(entry.rugName || entry.rugShort || '地毯');
-      const safeCount = Number(entry.cleanCount) > 1 ? ` ×${Number(entry.cleanCount)}` : '';
-      const safeDebris = Math.max(0, Number(entry.debrisCleared) || 0);
-      const card = document.createElement('article');
-      card.className = 'album-card';
-      card.innerHTML = `
-        <div class="album-photo-window">
-          <div class="album-card-photo">
-            <img class="album-photo-after" alt="" />
-            <img class="album-photo-before" alt="" />
-            <span class="album-ba-chip">NO.${serial} · 对比</span>
-          </div>
-        </div>
-        <div class="album-card-meta">
-          <div class="album-card-row">
-            <span class="album-card-title">${safeTitle}</span>
-            <span class="album-stamp">已焕新${safeCount}</span>
-          </div>
-          <div class="album-card-sub">
-            <span>${escapeHtml(formatSouvenirDate(entry.cleanedAt))} · 清理 ${safeDebris} 处</span>
-            <button class="album-dl-btn" type="button" title="保存纪念图" aria-label="保存纪念图">
-              <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      `;
-      const afterEl = card.querySelector('.album-photo-after');
-      const beforeEl = card.querySelector('.album-photo-before');
-      if (afterEl) {
-        afterEl.src = entry.afterDataUrl || '';
-        afterEl.alt = entry.rugName || entry.rugShort || '地毯';
-      }
-      if (beforeEl) {
-        beforeEl.src = entry.beforeDataUrl || entry.afterDataUrl || '';
-      }
+      const { rug, entry } = slot;
 
-      const photoBox = card.querySelector('.album-card-photo');
-      photoBox?.addEventListener('click', () => {
-        closeAlbum();
-        openCelebration(entry, { fromAlbum: true });
-      });
-      card.querySelector('.album-card-title')?.addEventListener('click', () => {
-        closeAlbum();
-        openCelebration(entry, { fromAlbum: true });
-      });
-      card.querySelector('.album-dl-btn')?.addEventListener('click', e => {
-        e.stopPropagation();
-        downloadSouvenirCardPng(entry).catch(err => console.warn('[Album] Download failed:', err));
-      });
+      if (entry) {
+        const safeTitle = escapeHtml(entry.rugName || rug?.name || entry.rugShort || '地毯');
+        const safeCount = Number(entry.cleanCount) > 1 ? ` ×${Number(entry.cleanCount)}` : '';
+        const safeDebris = Math.max(0, Number(entry.debrisCleared) || 0);
+        const card = document.createElement('article');
+        card.className = 'album-card';
+        card.innerHTML = `
+          <div class="album-photo-window">
+            <div class="album-card-photo">
+              <img class="album-photo-after" alt="" />
+              <img class="album-photo-before" alt="" />
+              <span class="album-ba-chip">NO.${serial} · 对比</span>
+            </div>
+          </div>
+          <div class="album-card-meta">
+            <div class="album-card-row">
+              <span class="album-card-title">${safeTitle}</span>
+              <span class="album-stamp">已焕新${safeCount}</span>
+            </div>
+            <div class="album-card-sub">
+              <span>${escapeHtml(formatSouvenirDate(entry.cleanedAt))} · 清理 ${safeDebris} 处</span>
+              <button class="album-dl-btn" type="button" title="保存纪念图" aria-label="保存纪念图">
+                <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+        const afterEl = card.querySelector('.album-photo-after');
+        const beforeEl = card.querySelector('.album-photo-before');
+        if (afterEl) {
+          afterEl.src = entry.afterDataUrl || '';
+          afterEl.alt = entry.rugName || entry.rugShort || '地毯';
+        }
+        if (beforeEl) {
+          beforeEl.src = entry.beforeDataUrl || entry.afterDataUrl || '';
+        }
 
-      albumGrid.appendChild(card);
+        const photoBox = card.querySelector('.album-card-photo');
+        photoBox?.addEventListener('click', () => {
+          closeAlbum();
+          openCelebration(entry, { fromAlbum: true });
+        });
+        card.querySelector('.album-card-title')?.addEventListener('click', () => {
+          closeAlbum();
+          openCelebration(entry, { fromAlbum: true });
+        });
+        card.querySelector('.album-dl-btn')?.addEventListener('click', e => {
+          e.stopPropagation();
+          downloadSouvenirCardPng(entry).catch(err => console.warn('[Album] Download failed:', err));
+        });
+
+        albumGrid.appendChild(card);
+      } else if (rug) {
+        const safeTitle = escapeHtml(rug.name || rug.short || '地毯');
+        const card = document.createElement('article');
+        card.className = 'album-card locked';
+        card.innerHTML = `
+          <div class="album-photo-window">
+            <div class="album-card-photo album-photo-locked">
+              <img class="album-silhouette-img${rug.isShaped ? ' shaped' : ''}" alt="" />
+              <div class="album-locked-veil">
+                <span class="album-locked-mark">待焕新</span>
+                <span class="album-locked-hint">点击前往洗护</span>
+              </div>
+              <span class="album-ba-chip">NO.${serial} · 未收录</span>
+            </div>
+          </div>
+          <div class="album-card-meta">
+            <div class="album-card-row">
+              <span class="album-card-title">${safeTitle}</span>
+              <span class="album-stamp pending">待焕新</span>
+            </div>
+            <div class="album-card-sub">
+              <span>洗净烘干后自动收录对比纪念照</span>
+              <span class="album-go-link">去洗护 →</span>
+            </div>
+          </div>
+        `;
+        const silImg = card.querySelector('.album-silhouette-img');
+        if (silImg) {
+          silImg.src = rug.thumb || rug.albedo || '';
+          silImg.alt = rug.name || rug.short || '地毯';
+        }
+        const openRug = () => {
+          closeAlbum();
+          if (typeof onSelectRug === 'function') onSelectRug(rug.id);
+        };
+        card.querySelector('.album-card-photo')?.addEventListener('click', openRug);
+        card.querySelector('.album-card-title')?.addEventListener('click', openRug);
+        card.querySelector('.album-go-link')?.addEventListener('click', openRug);
+        albumGrid.appendChild(card);
+      }
     });
   }
 

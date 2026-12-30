@@ -755,7 +755,12 @@ function captureBeforeSnapshotForCurrentRug() {
 let celebrateOpenTimer = null;
 const milestoneUI = createMilestoneUI({
   onGoGroom: () => setStudioMode('groom'),
-  onNextRug: () => goToNextPublishedRug()
+  onNextRug: () => goToNextPublishedRug(),
+  getCatalogRugs: () => RUGS.filter(r => !r.isDraft && getEffectiveStage(r).published !== false),
+  onSelectRug: (rugId) => {
+    const idx = RUGS.findIndex(r => r.id === rugId);
+    if (idx >= 0) showRug(idx);
+  }
 });
 
 function syncRugCardBadge(rugId, pct, done) {
@@ -766,7 +771,7 @@ function syncRugCardBadge(rugId, pct, done) {
   const badge = document.querySelector(`.rug-clean-badge[data-rug-badge="${CSS.escape(rugId)}"]`);
   if (!badge) return;
   if (effectiveDone) {
-    badge.textContent = '✨ 已焕新';
+    badge.textContent = '已焕新';
     badge.classList.add('visible', 'done');
   } else if (pct > 0) {
     badge.textContent = `${pct}%`;
@@ -812,7 +817,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
   let shortHint = '';
 
   if (isSparkling) {
-    shortHint = '✨ 焕然一新！';
+    shortHint = '焕然一新';
     if (triggerCelebrate && !st.completedNotified) {
       st.completedNotified = true;
       if (session) {
@@ -867,19 +872,21 @@ function syncWashProgressUI(triggerCelebrate = false) {
       }
     }
   } else {
-    // Calm, observational status only (no unsolicited mid-wash popups, chimes, or forced tool order!)
+    // Calm, non-redundant observational status (ring already shows overall %, never duplicate it!)
     if (isCleanEnough && !isDryEnough) {
       shortHint = `已洗净 · 干爽 ${st.dryPct}%`;
     } else if (remDebris > 0) {
       shortHint = (st.hasVisibleFoam || st.foamAvg > 0.03)
-        ? `杂物 ${remDebris} · 冲水去泡`
-        : `杂物 ${remDebris} · 除污 ${displayPct}%`;
+        ? `剩余杂物 ${remDebris} · 冲水去泡`
+        : `剩余杂物 ${remDebris}`;
     } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
       shortHint = isDirtCleared
         ? '污渍已溶 · 冲水去泡'
         : '起泡乳化中 · 冲水后焕净';
+    } else if (st.hasVisibleWet && st.dryPct < 96) {
+      shortHint = `干爽 ${st.dryPct}% · 清理残污`;
     } else {
-      shortHint = `洁净 ${displayPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = '继续清理残污';
     }
   }
 
@@ -900,9 +907,9 @@ function syncWashProgressUI(triggerCelebrate = false) {
     const hintEl = document.getElementById('playStepHint');
     if (hintEl) {
       if (uvInspectEnabled) {
-        hintEl.textContent = '🔦 验污中：橙红=污渍 · 金黄=干灰杂物 · 青蓝=残泡水汽';
+        hintEl.textContent = '验污中：橙红 污渍 · 金黄 干灰 · 青蓝 残泡水汽';
       } else if (studioMode === 'groom') {
-        hintEl.textContent = '🧶 顺毛理绒中 · 轻滑绒面梳出丝绒光影';
+        hintEl.textContent = '顺毛理绒中 · 轻滑绒面梳出丝绒光影';
       } else if (showSpotHint) {
         const spotSuffix = isCleanEnough ? '点圆环找潮湿处' : '点圆环找残污';
         hintEl.textContent = `${shortHint} · ${spotSuffix}`;
@@ -1649,14 +1656,16 @@ function buildRugDock() {
     const badgeCls = !IS_STUDIO_MODE && prog
       ? (prog.done ? ' visible done' : (prog.pct > 0 ? ' visible' : ''))
       : '';
-    const badgeTxt = prog?.done ? '✨ 已焕新' : (prog?.pct > 0 ? `${prog.pct}%` : '');
+    const badgeTxt = prog?.done ? '已焕新' : (prog?.pct > 0 ? `${prog.pct}%` : '');
     const cleanBadgeHtml = !IS_STUDIO_MODE
       ? `<span class="rug-clean-badge${badgeCls}" data-rug-badge="${escapeHtml(r.id)}">${escapeHtml(badgeTxt)}</span>`
       : '';
 
     card.innerHTML = `
       ${cleanBadgeHtml}
-      <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" alt="" />
+      <div class="rug-thumb-mat${r.isShaped ? ' shaped' : ''}">
+        <img class="rug-thumb${r.isShaped ? ' shaped' : ''}" alt="" />
+      </div>
       <div>
         <div class="rug-btn-title">${escapeHtml(r.short)}${r.isDraft ? ' (预览中)' : ''}${statusBadge}</div>
         <div class="rug-btn-tag">${escapeHtml(subTag)}</div>

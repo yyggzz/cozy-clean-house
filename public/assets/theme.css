@@ -1,47 +1,61 @@
-/* Cozy Clean House — Shared Design System */
+/* Cozy Clean House — Unified "织物工坊 · Linen Atelier" Design System */
 :root {
-  --bg: #f6f4ef;
-  --surface: #ffffff;
-  --surface-subtle: #efece4;
-  --border: #e2ddd2;
-  --border-strong: #cfc8b8;
-  --text: #1f2421;
-  --text-muted: #5f6660;
-  --accent: #0f766e;
-  --accent-hover: #0d625b;
-  --accent-soft: #e2f3f0;
-  --accent-fg: #ffffff;
-  --success: #15803d;
-  --success-soft: #e6f5ec;
-  --warm: #d97706;
-  --shadow-sm: 0 1px 2px rgba(24, 30, 26, 0.05), 0 4px 12px rgba(24, 30, 26, 0.04);
-  --shadow-md: 0 6px 24px rgba(24, 30, 26, 0.08);
-  --shadow-lg: 0 14px 36px rgba(24, 30, 26, 0.14);
+  --bg: #f4efe6;
+  --surface: #fbf8f1;
+  --surface-subtle: #ede6d9;
+  --surface-glass: rgba(251, 248, 241, 0.88);
+  --border: #ddd3c2;
+  --border-strong: #c5b69e;
+  --stitch: rgba(132, 110, 82, 0.36);
+  --text: #2c241b;
+  --text-muted: #665848;
+  --accent: #2c6459;
+  --accent-hover: #225148;
+  --accent-soft: #e3eee9;
+  --accent-fg: #fbf8f1;
+  --terracotta: #b86a52;
+  --terracotta-soft: #f5e6df;
+  --sage: #4a7866;
+  --sage-soft: #e5efe9;
+  --success: #2c6b53;
+  --success-soft: #e3f0ea;
+  --warm: #b97530;
+  --shadow-sm: 0 2px 6px rgba(42, 30, 16, 0.06), 0 6px 18px rgba(42, 30, 16, 0.04);
+  --shadow-md: 0 8px 26px rgba(42, 30, 16, 0.10);
+  --shadow-lg: 0 18px 44px rgba(34, 24, 12, 0.18);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* Warm Walnut Night Atelier — "夜里开着小灯的工坊" (Zero cold blue-gray!) */
 html[data-theme="dark"] {
-  --bg: #15191d;
-  --surface: #1d2228;
-  --surface-subtle: #252b33;
-  --border: #303842;
-  --border-strong: #414c59;
-  --text: #f1f4f6;
-  --text-muted: #9aa5b1;
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-soft: rgba(20, 184, 166, 0.15);
-  --accent-fg: #0b1918;
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.14);
-  --warm: #f59e0b;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.48);
+  --bg: #1f1a16;
+  --surface: #29221c;
+  --surface-subtle: #342b23;
+  --surface-glass: rgba(41, 34, 28, 0.88);
+  --border: #463a30;
+  --border-strong: #5e4f41;
+  --stitch: rgba(212, 190, 160, 0.28);
+  --text: #f3ece1;
+  --text-muted: #b8a690;
+  --accent: #5fa897;
+  --accent-hover: #75bda9;
+  --accent-soft: rgba(95, 168, 151, 0.16);
+  --accent-fg: #18130f;
+  --terracotta: #d48870;
+  --terracotta-soft: rgba(212, 136, 112, 0.16);
+  --sage: #73ad96;
+  --sage-soft: rgba(115, 173, 150, 0.16);
+  --success: #70be9c;
+  --success-soft: rgba(112, 190, 156, 0.16);
+  --warm: #e0a054;
+  --shadow-sm: 0 2px 6px rgba(10, 7, 4, 0.34);
+  --shadow-md: 0 10px 28px rgba(10, 7, 4, 0.44);
+  --shadow-lg: 0 20px 50px rgba(8, 5, 3, 0.58);
 }
 
 *, *::before, *::after {
@@ -81,7 +95,7 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, opacity 0.15s ease, box-shadow 0.16s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -102,7 +116,7 @@ button {
   background: var(--accent);
   color: var(--accent-fg);
   border-color: transparent;
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.24);
+  box-shadow: 0 3px 12px rgba(44, 100, 89, 0.26);
 }
 
 .btn-primary:hover:not(:disabled) {

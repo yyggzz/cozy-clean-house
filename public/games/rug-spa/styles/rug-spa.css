@@ -325,7 +325,7 @@ body.rail-collapsed .rail-reopen-btn {
   box-sizing: border-box;
 }
 
-.rug-card-btn > div:nth-child(2) {
+.rug-card-btn > div:last-child {
   min-width: 0;
   flex: 1;
 }
@@ -340,18 +340,62 @@ body.rail-collapsed .rail-reopen-btn {
   background: var(--accent-soft);
 }
 
-.rug-thumb {
-  width: 42px;
-  height: 30px;
+.rug-thumb-mat {
+  width: 44px;
+  height: 32px;
+  padding: 2px;
   border-radius: 7px;
-  object-fit: cover;
-  background: #e5e2db;
+  background: #eae2d4;
+  border: 1px solid rgba(132, 110, 82, 0.24);
+  box-shadow: inset 0 1px 2px rgba(42, 30, 16, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .rug-thumb-mat {
+  background: #362d24;
+  border-color: rgba(212, 190, 160, 0.2);
+}
+
+.rug-thumb {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  object-fit: cover;
+  display: block;
 }
 
 .rug-thumb.shaped {
   object-fit: contain;
-  background: transparent;
+  padding: 2px;
+  filter: drop-shadow(0 2px 3px rgba(38, 26, 14, 0.22));
+}
+
+.hud-inline-svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.rug-rail-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rail-collapse-btn,
+.rail-reopen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .rug-btn-title {
@@ -767,8 +811,45 @@ body.rail-collapsed .rail-reopen-btn {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 11px;
   transition: opacity 0.35s ease;
+}
+
+.loader-emblem {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(44, 100, 89, 0.28);
+}
+
+.loader-emblem::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  border: 1px dashed rgba(251, 248, 241, 0.48);
+  pointer-events: none;
+}
+
+.loader-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.loader-sub {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 .loader-overlay.fade-out {
@@ -1099,7 +1180,8 @@ html[data-app-mode="studio"] .studio-controls {
 
 /* =========================================================
    BOUTIQUE COZY PLAYER GAME HUD (data-app-mode="play")
-   Full-bleed sunlit floor, zero SaaS header, visual 3D tool rack!
+   Lightweight Warm Linen Atelier Edition: stitched warm cream
+   pills, fabric-swatch tool rack, zero purple or harsh glass!
    ========================================================= */
 html[data-app-mode="play"] .topbar,
 html[data-app-mode="play"] .rug-info-float,
@@ -1111,66 +1193,84 @@ html[data-app-mode="play"] .left-rail {
   top: 62px;
   left: 14px;
   bottom: 16px;
-  width: 140px;
+  width: 144px;
 }
 
 html[data-app-mode="play"] .rail-reopen-btn {
   top: 62px;
   left: 14px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
   font-size: 12px;
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  font-weight: 700;
+  background: var(--surface-glass);
+  border: 1px dashed var(--stitch);
+  box-shadow: 0 6px 18px rgba(34, 24, 12, 0.10);
 }
 
 html[data-app-mode="play"] .rug-rail-box {
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 10px 28px rgba(32, 22, 12, 0.10);
+  border-radius: 16px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px rgba(34, 24, 12, 0.11), inset 0 0 0 3px color-mix(in srgb, var(--surface) 40%, transparent);
 }
 
 html[data-app-mode="play"] .rug-rail-head {
-  padding: 7px 9px;
-  font-size: 11px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  border-bottom: 1px dashed var(--stitch);
 }
 
 html[data-app-mode="play"] .rug-dock {
-  gap: 7px;
-  padding: 7px;
+  gap: 8px;
+  padding: 8px;
 }
 
 html[data-app-mode="play"] .rug-card-btn {
   flex-direction: column;
   align-items: stretch;
-  padding: 5px 5px 6px;
-  gap: 4px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  padding: 5px 5px 7px;
+  gap: 5px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--surface) 78%, var(--surface-subtle));
   position: relative;
 }
 
 html[data-app-mode="play"] .rug-card-btn:hover {
   transform: translateY(-1px);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--border-strong);
+  background: var(--surface);
 }
 
 html[data-app-mode="play"] .rug-card-btn.active {
-  background: color-mix(in srgb, var(--accent-soft) 75%, var(--surface));
-  box-shadow: 0 4px 12px rgba(20, 120, 108, 0.16);
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 5px 14px rgba(44, 100, 89, 0.18), inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+html[data-app-mode="play"] .rug-thumb-mat {
+  width: 100%;
+  height: 68px;
+  padding: 4px;
+  border-radius: 8px;
 }
 
 html[data-app-mode="play"] .rug-thumb {
-  width: 100%;
-  height: 66px;
-  border-radius: 8px;
+  border-radius: 5px;
 }
 
 html[data-app-mode="play"] .rug-btn-title {
   text-align: center;
   font-size: 11.5px;
   font-weight: 700;
+  color: var(--text);
+}
+
+html[data-app-mode="play"] .rug-card-btn.active .rug-btn-title {
+  color: var(--accent);
 }
 
 html[data-app-mode="play"] .rug-btn-tag {
@@ -1181,14 +1281,16 @@ html[data-app-mode="play"] .rug-btn-tag {
   position: absolute;
   top: 9px;
   right: 9px;
+  z-index: 2;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10px;
   font-weight: 800;
   line-height: 1.15;
-  background: rgba(255, 252, 246, 0.90);
-  color: #5b4d3e;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  background: rgba(251, 248, 241, 0.94);
+  border: 1px solid rgba(132, 110, 82, 0.32);
+  color: #4a3b2c;
+  box-shadow: 0 2px 6px rgba(24, 16, 8, 0.16);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   display: none;
@@ -1201,8 +1303,9 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .rug-clean-badge.done {
-  background: linear-gradient(135deg, #2e9d62, #1e7e4f);
-  color: #ffffff;
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-fg);
 }
 
 /* Top-Left Floating Brand Capsule */
@@ -1214,13 +1317,13 @@ html[data-app-mode="play"] .rug-btn-tag {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 13px 5px 6px;
+  padding: 5px 14px 5px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
-  box-shadow: 0 8px 24px rgba(32, 22, 12, 0.09);
+  box-shadow: 0 8px 22px rgba(34, 24, 12, 0.10);
 }
 
 .play-back-btn {
@@ -1232,20 +1335,23 @@ html[data-app-mode="play"] .rug-btn-tag {
   justify-content: center;
   color: var(--text);
   text-decoration: none;
-  background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
-  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .play-back-btn:hover {
   background: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--accent);
   transform: translateX(-1px);
 }
 
 .play-brand-title {
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text);
   white-space: nowrap;
 }
@@ -1260,25 +1366,25 @@ html[data-app-mode="play"] .rug-btn-tag {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px 6px 10px;
+  padding: 6px 15px 6px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
-  box-shadow: 0 8px 26px rgba(32, 22, 12, 0.10);
+  box-shadow: 0 8px 24px rgba(34, 24, 12, 0.11);
   max-width: calc(100vw - 440px);
   transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .play-status-hud.sparkle {
-  border-color: rgba(46, 157, 98, 0.55);
-  background: color-mix(in srgb, #ecfaf1 88%, var(--surface));
-  box-shadow: 0 8px 28px rgba(46, 157, 98, 0.18);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 84%, var(--surface));
+  box-shadow: 0 8px 26px rgba(44, 100, 89, 0.18);
 }
 
 [data-theme="dark"] .play-status-hud.sparkle {
-  background: rgba(24, 58, 38, 0.88);
+  background: rgba(34, 56, 48, 0.90);
 }
 
 .play-ring-wrap {
@@ -1296,7 +1402,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .play-ring-bg {
   fill: none;
-  stroke: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  stroke: color-mix(in srgb, var(--text-muted) 24%, transparent);
   stroke-width: 3;
 }
 
@@ -1311,7 +1417,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-status-hud.sparkle .play-ring-fg {
-  stroke: #2e9d62;
+  stroke: var(--success);
 }
 
 .play-prog-pct {
@@ -1324,13 +1430,13 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .play-hud-sep {
   width: 1px;
-  height: 15px;
-  background: var(--border);
+  height: 14px;
+  border-left: 1px dashed var(--stitch);
   flex-shrink: 0;
 }
 
 .play-step-hint {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--text-muted);
   white-space: nowrap;
@@ -1339,17 +1445,13 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-status-hud.sparkle .play-step-hint {
-  color: #1f7a4a;
-}
-
-[data-theme="dark"] .play-status-hud.sparkle .play-step-hint {
-  color: #8ce9a8;
+  color: var(--accent);
 }
 
 .play-done-actions {
   display: none;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-left: 2px;
   flex-shrink: 0;
 }
@@ -1359,27 +1461,26 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-cta-chip {
-  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(46, 157, 98, 0.35);
-  background: rgba(46, 157, 98, 0.12);
-  color: #1c7848;
-  font-size: 11px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, transform 0.12s ease;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
 }
 
 .play-cta-chip:hover {
-  background: #2e9d62;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-style: solid;
   transform: translateY(-1px);
-}
-
-[data-theme="dark"] .play-cta-chip {
-  color: #8ce9a8;
-  border-color: rgba(140, 233, 168, 0.35);
 }
 
 /* Top-Right Minimal Icon-Only Camera & Utility Bar */
@@ -1399,11 +1500,11 @@ html[data-app-mode="play"] .rug-btn-tag {
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
-  box-shadow: 0 8px 24px rgba(32, 22, 12, 0.09);
+  box-shadow: 0 8px 22px rgba(34, 24, 12, 0.10);
 }
 
 .play-icon-btn {
@@ -1422,14 +1523,14 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-icon-btn:hover {
-  background: color-mix(in srgb, var(--surface-subtle) 90%, transparent);
+  background: var(--surface-subtle);
   color: var(--text);
 }
 
 .play-icon-btn.active {
   background: var(--accent);
   color: var(--accent-fg);
-  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28);
+  box-shadow: 0 3px 10px rgba(44, 100, 89, 0.28);
 }
 
 .play-icon-btn.muted {
@@ -1448,12 +1549,12 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .play-pill-sep {
   width: 1px;
-  height: 16px;
-  background: var(--border);
+  height: 15px;
+  border-left: 1px dashed var(--stitch);
   margin: 0 2px;
 }
 
-/* Right-Side Vertical 3D Studio Tool Rack */
+/* Right-Side Vertical Fabric-Swatch / Hang-Tag 3D Tool Rack */
 .play-tool-rack {
   position: absolute;
   top: 64px;
@@ -1479,21 +1580,21 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .play-rack-card {
   pointer-events: auto;
-  width: 90px;
-  max-height: calc(100% - 118px);
+  width: 96px;
+  max-height: calc(100% - 122px);
   overflow-y: auto;
   scrollbar-width: none;
-  padding: 7px 6px 8px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  padding: 8px 7px 9px;
+  border-radius: 18px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
-  box-shadow: 0 14px 36px rgba(32, 22, 12, 0.13);
+  box-shadow: 0 14px 34px rgba(34, 24, 12, 0.13);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 .play-rack-card::-webkit-scrollbar { display: none; }
@@ -1503,18 +1604,18 @@ html[data-app-mode="play"] .rug-btn-tag {
   grid-template-columns: 1fr 1fr;
   width: 100%;
   padding: 2px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px dashed var(--stitch);
 }
 
 .rack-mode-btn {
   padding: 4px 0;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
@@ -1523,54 +1624,64 @@ html[data-app-mode="play"] .rug-btn-tag {
 .rack-mode-btn.active {
   background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 2px 6px rgba(34, 24, 12, 0.12);
 }
 
 .rack-tools-col {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .rack-tools-col.hidden {
   display: none;
 }
 
+/* Fabric-Swatch Hang-Tag Tool Button */
 .rack-tool-btn {
   position: relative;
   width: 100%;
-  padding: 4px 3px 5px;
-  border-radius: 15px;
-  border: 1.5px solid transparent;
-  background: color-mix(in srgb, var(--surface-subtle) 58%, transparent);
+  padding: 4px 4px 6px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 72%, var(--surface-subtle));
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  gap: 2px;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .rack-tool-btn:hover {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--surface);
+  border-color: var(--border-strong);
   transform: translateX(-2px);
 }
 
 .rack-tool-btn.active {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--accent-soft) 95%, var(--surface)), color-mix(in srgb, var(--surface) 92%, transparent));
+  background: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transform: translateX(-4px);
+  box-shadow: 0 8px 18px rgba(44, 100, 89, 0.32);
+  transform: translateX(-5px) translateY(-1px);
+}
+
+.rack-tool-btn.active::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 9px;
+  border: 1px dashed rgba(251, 248, 241, 0.38);
+  pointer-events: none;
 }
 
 .rack-tool-img {
-  width: 56px;
-  height: 50px;
+  width: 62px;
+  height: 54px;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 4px 5px rgba(28, 20, 12, 0.22));
+  filter: drop-shadow(0 4px 5px rgba(28, 20, 12, 0.24));
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
 }
 
@@ -1579,20 +1690,22 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .rack-tool-btn.active .rack-tool-img {
-  transform: scale(1.11) rotate(-4deg);
-  filter: drop-shadow(0 7px 9px rgba(15, 118, 110, 0.32));
+  transform: scale(1.10) rotate(-3deg);
+  filter: drop-shadow(0 6px 10px rgba(12, 24, 20, 0.42));
 }
 
 .rack-tool-name {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: var(--text-muted);
-  line-height: 1.1;
-  letter-spacing: 0.02em;
+  color: var(--text);
+  opacity: 0.86;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
 }
 
 .rack-tool-btn.active .rack-tool-name {
-  color: var(--accent);
+  color: var(--accent-fg);
+  opacity: 1;
 }
 
 .rack-step-dot {
@@ -1602,8 +1715,8 @@ html[data-app-mode="play"] .rug-btn-tag {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #2e9d62;
-  box-shadow: 0 0 0 0 rgba(46, 157, 98, 0.65);
+  background: var(--terracotta);
+  box-shadow: 0 0 0 0 rgba(184, 106, 82, 0.65);
   opacity: 0;
   transform: scale(0.5);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -1617,28 +1730,28 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 @keyframes rackPulse {
-  0% { box-shadow: 0 0 0 0 rgba(46, 157, 98, 0.65); }
-  70% { box-shadow: 0 0 0 6px rgba(46, 157, 98, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(46, 157, 98, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(184, 106, 82, 0.65); }
+  70% { box-shadow: 0 0 0 6px rgba(184, 106, 82, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(184, 106, 82, 0); }
 }
 
 .rack-sep {
   width: 78%;
-  height: 1px;
-  background: var(--border);
-  margin: 1px 0;
+  height: 0;
+  border-top: 1px dashed var(--stitch);
+  margin: 2px 0;
   flex-shrink: 0;
 }
 
 .rack-groom-act {
   width: 100%;
-  min-height: 32px;
+  min-height: 33px;
   padding: 6px 5px;
-  border-radius: 11px;
+  border-radius: 10px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+  background: var(--surface-subtle);
   color: var(--text);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   display: inline-flex;
@@ -1651,6 +1764,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 .rack-groom-act:hover {
   border-color: var(--accent);
   color: var(--accent);
+  background: var(--surface);
 }
 
 .rack-act-icon {
@@ -1669,19 +1783,19 @@ html[data-app-mode="play"] .rug-btn-tag {
   transform: rotate(180deg);
 }
 
-/* Standalone Boutique UV Inspection Lamp Button */
+/* Tamed Atelier UV Inspection Lamp Tag (Calm Linen at Rest -> Luminous Twilight Indigo ONLY When Active!) */
 .play-uv-card {
   pointer-events: auto;
   position: relative;
-  width: 90px;
-  padding: 9px 6px 8px;
-  border-radius: 18px;
-  border: 1.5px solid rgba(124, 58, 237, 0.34);
-  background: linear-gradient(155deg, color-mix(in srgb, rgba(139, 92, 246, 0.15) 85%, var(--surface)), color-mix(in srgb, var(--surface) 88%, transparent));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 10px 24px rgba(109, 40, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  color: #6d28d9;
+  width: 96px;
+  padding: 9px 7px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 22px rgba(34, 24, 12, 0.11);
+  color: var(--text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1690,63 +1804,74 @@ html[data-app-mode="play"] .rug-btn-tag {
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
 
-[data-theme="dark"] .play-uv-card {
-  color: #c4b5fd;
-  border-color: rgba(167, 139, 250, 0.38);
-  background: linear-gradient(155deg, rgba(76, 29, 149, 0.42), rgba(30, 24, 52, 0.84));
+.play-uv-card::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  border: 1px dashed var(--stitch);
+  pointer-events: none;
+  transition: border-color 0.2s ease;
 }
 
 .play-uv-card:hover {
   transform: translateX(-2px) translateY(-1px);
-  border-color: rgba(124, 58, 237, 0.65);
-  box-shadow: 0 12px 26px rgba(124, 58, 237, 0.24);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 10px 24px rgba(34, 24, 12, 0.15);
 }
 
 .play-uv-card.uv-active {
-  background: linear-gradient(145deg, #7c3aed 0%, #4f46e5 58%, #3730a3 100%);
-  border-color: #c4b5fd;
-  color: #ffffff;
-  box-shadow: 0 10px 28px rgba(124, 58, 237, 0.52), 0 0 0 3px rgba(167, 139, 250, 0.24);
-  transform: translateX(-4px);
+  background: linear-gradient(155deg, #212c56 0%, #151c3a 100%);
+  border-color: #6bdcf0;
+  color: #e6fbff;
+  box-shadow: 0 10px 28px rgba(21, 32, 74, 0.48), 0 0 0 3px rgba(107, 220, 240, 0.22);
+  transform: translateX(-5px);
+}
+
+.play-uv-card.uv-active::after {
+  border-color: rgba(107, 220, 240, 0.42);
 }
 
 .play-uv-badge {
   position: absolute;
   top: 6px;
-  right: 6px;
+  right: 7px;
   padding: 1px 4px;
-  border-radius: 999px;
+  border-radius: 3px;
   font-size: 8.5px;
   font-weight: 900;
-  letter-spacing: 0.05em;
-  background: rgba(124, 58, 237, 0.14);
-  color: inherit;
+  letter-spacing: 0.06em;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .play-uv-card.uv-active .play-uv-badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: rgba(107, 220, 240, 0.22);
+  border-color: rgba(107, 220, 240, 0.45);
+  color: #a5f3fc;
 }
 
 .play-uv-icon {
   width: 34px;
-  height: 30px;
+  height: 28px;
   display: grid;
   place-items: center;
 }
 
 .play-uv-icon .uv-beam {
-  opacity: 0.38;
+  opacity: 0.22;
   transition: opacity 0.2s ease, transform 0.2s ease;
   transform-origin: 18px 16px;
 }
 
 .play-uv-card:hover .play-uv-icon .uv-beam {
-  opacity: 0.65;
+  opacity: 0.50;
 }
 
 .play-uv-card.uv-active .play-uv-icon .uv-beam {
-  opacity: 0.95;
+  opacity: 0.96;
   animation: uvBeamGlow 1.6s ease-in-out infinite alternate;
 }
 
@@ -1756,7 +1881,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-uv-label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.1;
@@ -1764,16 +1889,16 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .play-rewash-pill {
   pointer-events: auto;
-  width: 90px;
+  width: 96px;
   padding: 6px 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 6px 18px rgba(32, 22, 12, 0.09);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 18px rgba(34, 24, 12, 0.09);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   display: inline-flex;
@@ -2053,12 +2178,12 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .celeb-title {
   margin: 0;
-  font-family: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: clamp(14px, 3.85vw, 20.5px);
   font-weight: 800;
   letter-spacing: 0.05em;
   line-height: 1.22;
-  color: #30261c;
+  color: #281f16;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -2072,11 +2197,11 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .celeb-kicker {
   margin: 0;
-  font-size: clamp(7.5px, 1.7vw, 9.2px);
+  font-size: clamp(7.5px, 1.7vw, 9.5px);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #6f5f4e;
+  color: #544434;
 }
 
 [data-theme="dark"] .celeb-kicker {
@@ -2392,14 +2517,14 @@ html[data-app-mode="play"] .rug-btn-tag {
   flex-wrap: wrap;
   gap: 7px;
   padding-top: 4px;
-  font-size: clamp(10px, 2.2vw, 12px);
-  font-weight: 600;
+  font-size: clamp(10.5px, 2.3vw, 12.5px);
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: #4f4133;
+  color: #3e3124;
 }
 
 [data-theme="dark"] .celeb-ledger {
-  color: #cbb9a3;
+  color: #d7c5ae;
 }
 
 .celeb-ledger-dot {
@@ -2622,11 +2747,11 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .album-title {
   margin: 0;
-  font-family: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #30261c;
+  color: #281f16;
 }
 
 [data-theme="dark"] .album-title {
@@ -2635,14 +2760,14 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .album-sub {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.03em;
-  color: #5b4d3e;
+  color: #423426;
 }
 
 [data-theme="dark"] .album-sub {
-  color: #bda88e;
+  color: #d3c0a8;
 }
 
 .album-grid {
@@ -2797,11 +2922,11 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .album-card-title {
-  font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
-  font-size: 14.5px;
+  font-family: var(--font-serif);
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #30261c;
+  color: #281f16;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2815,15 +2940,20 @@ html[data-app-mode="play"] .rug-btn-tag {
 /* Ink-Stamped Sage Badge Multiplied Onto the Silky Bookcloth Page */
 .album-stamp {
   flex-shrink: 0;
-  padding: 1.5px 7px;
+  padding: 2px 7px;
   border-radius: 2px;
-  border: 1px dashed rgba(54, 102, 92, 0.65);
+  border: 1px dashed rgba(44, 100, 89, 0.7);
   background: transparent;
-  color: #316459;
-  font-size: 10px;
+  color: #26594f;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   mix-blend-mode: multiply;
+}
+
+.album-stamp.pending {
+  border-color: rgba(132, 102, 74, 0.58);
+  color: #6b533e;
 }
 
 [data-theme="dark"] .album-stamp {
@@ -2832,17 +2962,109 @@ html[data-app-mode="play"] .rug-btn-tag {
   mix-blend-mode: screen;
 }
 
+[data-theme="dark"] .album-stamp.pending {
+  color: #cbb69a;
+  border-color: rgba(203, 182, 154, 0.45);
+}
+
 .album-card-sub {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
+  gap: 8px;
+  font-size: 12px;
   font-weight: 600;
-  color: #5d4f40;
+  color: #46382a;
 }
 
 [data-theme="dark"] .album-card-sub {
-  color: #bda88e;
+  color: #cbb69d;
+}
+
+/* Unwashed Rug Collection Silhouette Slot ("待焕新") */
+.album-photo-locked {
+  background: #e2d9c8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="dark"] .album-photo-locked {
+  background: #30271f;
+}
+
+.album-silhouette-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(0.92) sepia(0.28) contrast(0.84) brightness(0.94);
+  opacity: 0.34;
+  transition: opacity 0.22s ease, transform 0.26s ease;
+}
+
+.album-silhouette-img.shaped {
+  object-fit: contain;
+  padding: 14%;
+}
+
+.album-card.locked:hover .album-silhouette-img {
+  opacity: 0.50;
+  transform: scale(1.03);
+}
+
+.album-locked-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.album-locked-mark {
+  padding: 4px 12px;
+  border-radius: 3px;
+  border: 1.5px dashed rgba(94, 74, 54, 0.65);
+  background: rgba(249, 244, 234, 0.84);
+  color: #3f3022;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.album-locked-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4b3c2d;
+  letter-spacing: 0.04em;
+}
+
+[data-theme="dark"] .album-locked-mark {
+  background: rgba(40, 32, 24, 0.84);
+  border-color: rgba(214, 190, 158, 0.45);
+  color: #efe3d2;
+}
+
+[data-theme="dark"] .album-locked-hint {
+  color: #d2bea4;
+}
+
+.album-go-link {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.album-card.locked:hover .album-go-link {
+  text-decoration: underline;
 }
 
 /* Tactile 3D Raised Stitched Bookcloth Mini Download Button (matches completion card buttons!) */
@@ -2880,7 +3102,7 @@ html[data-app-mode="play"] .rug-btn-tag {
 
 .album-dl-btn:hover {
   transform: translateY(-1px);
-  color: #36625c;
+  color: #2c6459;
   filter: brightness(1.03);
 }
 
@@ -2911,10 +3133,10 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .album-empty-title {
-  font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 800;
-  color: #30261c;
+  color: #281f16;
 }
 
 [data-theme="dark"] .album-empty-title {
