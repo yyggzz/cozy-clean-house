@@ -843,7 +843,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
   const dirtPct = st.dirtCleanPct ?? st.cleanPct;
   const isDirtCleared = dirtPct >= 99 && !st.hasVisibleDirt && remDebris === 0;
   const isCleanEnough = isDirtCleared && !st.hasVisibleFoam;
-  const isDryEnough = st.dryPct >= 96 && !st.hasVisibleWet;
+  const isDryEnough = st.dryPct >= 97 && !st.hasVisibleWet && st.wetAvg <= 0.032 && st.waterAvg <= 0.012;
   const isSparkling = isCleanEnough && isDryEnough;
 
   const curRug = RUGS[activeRugIndex];
@@ -856,10 +856,13 @@ function syncWashProgressUI(triggerCelebrate = false) {
   if (isSparkling) {
     displayPct = 100;
   } else if (isCleanEnough && !isDryEnough) {
-    displayPct = Math.min(99, 95 + Math.floor(Math.min(1, st.dryPct / 96) * 4));
+    // Smooth 94% -> 99% drying progression; only hits 99% when down to the very last damp spot (dryPct >= 94)
+    const dryNorm = Math.min(1, st.dryPct / 97);
+    const rawDryDisplay = 94 + Math.floor(dryNorm * 5);
+    displayPct = st.dryPct < 94 ? Math.min(98, rawDryDisplay) : Math.min(99, rawDryDisplay);
   } else {
     const basePct = Math.max(0, Math.round(st.cleanPct));
-    displayPct = (st.hasVisibleWet && basePct > 95) ? 95 : Math.min(99, basePct);
+    displayPct = (st.hasVisibleWet && basePct > 94) ? 94 : Math.min(99, basePct);
   }
 
   let shortHint = '';
@@ -886,13 +889,8 @@ function syncWashProgressUI(triggerCelebrate = false) {
       }
       triggerMilestoneSweep(3, null);
       if (curRug) {
-        const sparkY = 0.012 + getEffectivePileTopY(curRug.thickness, 1.0);
-        washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, sparkY, 48);
-        setTimeout(() => {
-          if (RUGS[activeRugIndex]?.id === curRug.id) {
-            washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, sparkY + 0.02, 34);
-          }
-        }, 820);
+        const sparkY = 0.014 + getEffectivePileTopY(curRug.thickness, 1.0);
+        washTools3D.triggerCleanSparkles(curRug.width, curRug.depth, sparkY, 42);
         if (!IS_STUDIO_MODE) {
           const debrisCleared = session ? session.initialDebris : (activeDebrisField?.state?.total || 0);
           const rec = playerProgressStore.recordCompletion(curRug.id, { debrisCleared });
@@ -2302,7 +2300,7 @@ function animate() {
   const baseDapple = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
   courtyardDappleMesh.material.opacity = baseDapple * (1.0 - uvInspectSmooth);
 
-  // Diagonal warm sunlit golden shimmer wave on wash milestone clear
+  // Diagonal warm sunlit sheen ribbon gliding smoothly across freshly dried wool
   if (sweepAnim.active) {
     sweepAnim.elapsed += dt;
     const t = sweepAnim.elapsed / sweepAnim.dur;
@@ -2311,7 +2309,8 @@ function animate() {
       sharedUniforms.uSweepStrength.value = 0.0;
       sharedUniforms.uSweepProgress.value = -0.5;
     } else {
-      sharedUniforms.uSweepProgress.value = -0.18 + t * 1.36;
+      const eased = t * t * (3.0 - 2.0 * t);
+      sharedUniforms.uSweepProgress.value = -0.16 + eased * 1.32;
       sharedUniforms.uSweepStrength.value = Math.sin(t * Math.PI);
     }
   }

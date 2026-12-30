@@ -340,9 +340,9 @@ if (!dampSpot || dampSpot.kind !== 'wet' || dampSpot.toolKey !== 'dryer') {
   pass('Spot-finder correctly highlights damp wool for dryer after squeegee');
 }
 
-// 4f. Warm-air dryer brings rug to crisp dry >= 96% and clears spot-finder
+// 4f. Warm-air dryer brings rug to crisp dry >= 97% and clears spot-finder
 sweepEntireRug('dryer', 0.12, 4);
-if (surf.state.dryPct < 96 || surf.state.hasVisibleWet) {
+if (surf.state.dryPct < 97 || surf.state.hasVisibleWet) {
   fail(`Dryer failed to finish drying: dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet}`);
 } else {
   pass(`Dryer restores crisp dry fluff (dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet})`);
@@ -353,6 +353,25 @@ if (cleanSpot !== null) {
   fail(`Expected findWorstRemainingSpot() === null on spotless dry rug, got ${JSON.stringify(cleanSpot)}`);
 } else {
   pass('Spot-finder returns null once rug is 100% clean and dry');
+}
+
+// 4f-2. Leaving a single un-dried damp patch (~1-2% of rug) must NOT prematurely complete!
+surf.applyTool(0.76, 0.24, 0.80, 0.28, 'rinse', 0.7, 0.06);
+surf.recomputeStats(0, 0);
+const leftoverWetSpot = surf.findWorstRemainingSpot(null);
+if (!surf.state.hasVisibleWet || surf.state.dryPct >= 97 || leftoverWetSpot?.kind !== 'wet') {
+  fail(`Single un-dried damp patch loophole: hasVisibleWet=${surf.state.hasVisibleWet}, dryPct=${surf.state.dryPct}%, spot=${JSON.stringify(leftoverWetSpot)}`);
+} else {
+  pass(`Single un-dried patch blocks premature completion (dryPct=${surf.state.dryPct}%, hasVisibleWet=true, spot=wet)`);
+}
+for (let p = 0; p < 5; p++) {
+  surf.applyTool(0.72, 0.22, 0.84, 0.30, 'dryer', 1.0, 0.12);
+}
+surf.recomputeStats(0, 0);
+if (surf.state.hasVisibleWet || surf.state.dryPct < 97) {
+  fail(`Drying the last damp patch failed to clear hasVisibleWet: dryPct=${surf.state.dryPct}%, hasVisibleWet=${surf.state.hasVisibleWet}`);
+} else {
+  pass(`Drying that last damp patch cleanly completes (dryPct=${surf.state.dryPct}%, hasVisibleWet=false)`);
 }
 
 // 4g. Freeform cross-tool sandbox physics (dry scrub, dryer dust blow, wet-vac water extraction)

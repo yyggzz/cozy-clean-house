@@ -2588,6 +2588,195 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
   particles.visible = false;
   scene.add(particles);
 
+  // =========================================================
+  // Dedicated Crisp 4-Point Sunlit Starlight Glints (Completion "焕然一新" Effect)
+  // Procedural razor-sharp optical star rays — zero fuzzy round foam blobs!
+  // =========================================================
+  const MAX_GLINTS = 56;
+  const gPos = new Float32Array(MAX_GLINTS * 3);
+  const gSize = new Float32Array(MAX_GLINTS);
+  const gAlpha = new Float32Array(MAX_GLINTS);
+  const gRot = new Float32Array(MAX_GLINTS);
+  const gColor = new Float32Array(MAX_GLINTS * 3);
+  const gBaseY = new Float32Array(MAX_GLINTS);
+  const gDriftY = new Float32Array(MAX_GLINTS);
+  const gDelay = new Float32Array(MAX_GLINTS);
+  const gAge = new Float32Array(MAX_GLINTS);
+  const gLife = new Float32Array(MAX_GLINTS);
+  const gRotSpd = new Float32Array(MAX_GLINTS);
+  const gPeakSize = new Float32Array(MAX_GLINTS);
+  const gTwinklePhase = new Float32Array(MAX_GLINTS);
+  for (let i = 0; i < MAX_GLINTS; i++) {
+    gPos[i * 3 + 1] = -99;
+    gAge[i] = 99;
+    gLife[i] = 0;
+  }
+
+  const glintGeo = new THREE.BufferGeometry();
+  glintGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  glintGeo.setAttribute('aSize', new THREE.BufferAttribute(gSize, 1));
+  glintGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gAlpha, 1));
+  glintGeo.setAttribute('aRot', new THREE.BufferAttribute(gRot, 1));
+  glintGeo.setAttribute('aColor', new THREE.BufferAttribute(gColor, 3));
+
+  const glintMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute float aRot;
+      attribute vec3 aColor;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      varying float vRot;
+      varying vec3 vColor;
+      void main() {
+        vAlpha = aAlpha;
+        vRot = aRot;
+        vColor = aColor;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        float dist = max(1.0, -mvPos.z);
+        gl_PointSize = clamp(aSize * (360.0 / dist) * uPixelRatio, 0.0, 96.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying float vAlpha;
+      varying float vRot;
+      varying vec3 vColor;
+      void main() {
+        if (vAlpha <= 0.004) discard;
+        vec2 p = gl_PointCoord * 2.0 - 1.0;
+        float c = cos(vRot);
+        float s = sin(vRot);
+        vec2 r = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+
+        // Razor-sharp 4-point optical starlight rays (tapered hyperbolic diamond star, zero circular blob!)
+        float ax = abs(r.x);
+        float ay = abs(r.y);
+        float d = length(r);
+        float radialFade = smoothstep(1.0, 0.08, d);
+        float horizRay = exp(-ay * 18.0) * smoothstep(0.98, 0.0, ax);
+        float vertRay  = exp(-ax * 18.0) * smoothstep(0.98, 0.0, ay);
+
+        // Delicate 45-degree secondary diamond flare
+        vec2 d45 = vec2(r.x + r.y, r.x - r.y) * 0.7071;
+        float diagA = exp(-abs(d45.y) * 24.0) * smoothstep(0.56, 0.0, abs(d45.x));
+        float diagB = exp(-abs(d45.x) * 24.0) * smoothstep(0.56, 0.0, abs(d45.y));
+
+        // Pinpoint sunlit core (tiny luminous center, no foggy cloud!)
+        float core = exp(-d * d * 42.0) * 1.15;
+        float star = (horizRay + vertRay) * 0.92 + (diagA + diagB) * 0.34 + core;
+        float alpha = clamp(star * radialFade, 0.0, 1.0) * vAlpha;
+        if (alpha <= 0.008) discard;
+
+        vec3 tint = mix(vColor, vec3(1.0, 0.995, 0.97), clamp(core * 0.85, 0.0, 1.0));
+        gl_FragColor = vec4(tint * alpha, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const cleanGlints = new THREE.Points(glintGeo, glintMat);
+  cleanGlints.frustumCulled = false;
+  cleanGlints.visible = false;
+  cleanGlints.renderOrder = 9;
+  scene.add(cleanGlints);
+
+  const GLINT_PALETTE = [
+    [1.0, 0.96, 0.82],  // sunlit champagne ivory
+    [1.0, 0.89, 0.62],  // warm morning gold
+    [1.0, 0.99, 0.94]   // crisp silk pearl highlight
+  ];
+
+  function spawnCleanGlints(widthW, depthW, pileY, count = 40) {
+    const n = Math.min(MAX_GLINTS, Math.max(12, count));
+    for (let i = 0; i < MAX_GLINTS; i++) {
+      if (i >= n) {
+        gAge[i] = 99;
+        gLife[i] = 0;
+        gAlpha[i] = 0;
+        gSize[i] = 0;
+        gPos[i * 3 + 1] = -99;
+        continue;
+      }
+      // Stratified jittered scatter across rug so glints feel balanced & refined, never clumped!
+      const nx = (Math.random() - 0.5) * 0.88;
+      const nz = (Math.random() - 0.5) * 0.88;
+      const wx = nx * widthW;
+      const wz = nz * depthW;
+      // Match diagonal sunbeam wave (top-left -> bottom-right)
+      const diag = (nx + 0.5) * 0.72 + (nz + 0.5) * 0.28;
+      const baseY = pileY + 0.025 + Math.random() * 0.10;
+      gPos[i * 3]     = wx;
+      gPos[i * 3 + 1] = baseY;
+      gPos[i * 3 + 2] = wz;
+      gBaseY[i]       = baseY;
+      gDriftY[i]      = 0.07 + Math.random() * 0.11;
+      gDelay[i]       = Math.max(0, diag * 1.15 + (Math.random() - 0.5) * 0.22);
+      gAge[i]         = 0;
+      gLife[i]        = 0.82 + Math.random() * 0.55;
+      gPeakSize[i]    = (Math.random() < 0.28 ? 0.34 : 0.20) + Math.random() * 0.16;
+      gRot[i]         = (Math.random() - 0.5) * 0.35;
+      gRotSpd[i]      = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.45);
+      gTwinklePhase[i]= Math.random() * Math.PI * 2;
+      gSize[i]        = 0;
+      gAlpha[i]       = 0;
+      const pal = GLINT_PALETTE[i % GLINT_PALETTE.length];
+      gColor[i * 3]     = pal[0];
+      gColor[i * 3 + 1] = pal[1];
+      gColor[i * 3 + 2] = pal[2];
+    }
+    cleanGlints.visible = true;
+    glintGeo.attributes.position.needsUpdate = true;
+    glintGeo.attributes.aSize.needsUpdate = true;
+    glintGeo.attributes.aAlpha.needsUpdate = true;
+    glintGeo.attributes.aRot.needsUpdate = true;
+    glintGeo.attributes.aColor.needsUpdate = true;
+  }
+
+  function updateCleanGlints(dt) {
+    if (!cleanGlints.visible) return;
+    let anyAlive = false;
+    for (let i = 0; i < MAX_GLINTS; i++) {
+      if (gLife[i] <= 0) continue;
+      if (gDelay[i] > 0) {
+        gDelay[i] -= dt;
+        gAlpha[i] = 0;
+        gSize[i] = 0;
+        anyAlive = true;
+        continue;
+      }
+      gAge[i] += dt;
+      const t = gAge[i] / gLife[i];
+      if (t >= 1.0) {
+        gLife[i] = 0;
+        gAlpha[i] = 0;
+        gSize[i] = 0;
+        gPos[i * 3 + 1] = -99;
+        continue;
+      }
+      anyAlive = true;
+      // Crisp bloom-in (0 -> 0.24), gentle crystalline twinkle, silky fade-out
+      const envIn = Math.min(1.0, t / 0.22);
+      const envOut = Math.min(1.0, (1.0 - t) / 0.42);
+      const env = (envIn * envIn * (3.0 - 2.0 * envIn)) * (envOut * envOut * (3.0 - 2.0 * envOut));
+      const twinkle = 0.78 + 0.22 * Math.sin(gAge[i] * 13.0 + gTwinklePhase[i]);
+      gSize[i] = gPeakSize[i] * (0.45 + 0.55 * env) * (0.88 + 0.12 * twinkle);
+      gAlpha[i] = env * twinkle * 0.92;
+      gRot[i] += gRotSpd[i] * dt;
+      gPos[i * 3 + 1] = gBaseY[i] + gDriftY[i] * (1.0 - (1.0 - t) * (1.0 - t));
+    }
+    glintGeo.attributes.position.needsUpdate = true;
+    glintGeo.attributes.aSize.needsUpdate = true;
+    glintGeo.attributes.aAlpha.needsUpdate = true;
+    glintGeo.attributes.aRot.needsUpdate = true;
+    cleanGlints.visible = anyAlive;
+  }
+
   let pCursor = 0;
   let sqWaveEnergy = 0;
   let sqWaveTarget = 0;
@@ -2755,6 +2944,7 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     }
     particles.visible = anyAlive;
     updateWaterDroplets(dt);
+    updateCleanGlints(dt);
   }
 
   // Continuous 3D volumetric foam is now rendered by dedicated foam-3d-engine.js (zero isolated popcorn meshes!)
@@ -2838,8 +3028,8 @@ export function createWashTools3D(THREE, scene, sharedUniforms = null) {
     cycloneSwirlSpeed = 0;
   }
 
-  function triggerCleanSparkles(widthW, depthW, pileY, count = 44) {
-    spawnParticles('sparkle', 0, pileY, 0, widthW * 0.90, depthW * 0.90, count);
+  function triggerCleanSparkles(widthW, depthW, pileY, count = 40) {
+    spawnCleanGlints(widthW, depthW, pileY, count);
   }
 
   function updateToolAnim(toolKey, pressing, dt) {

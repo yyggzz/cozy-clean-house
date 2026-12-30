@@ -404,7 +404,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
   function recomputeStats(debrisRemaining = 0, debrisTotal = 0) {
     let mudSum = 0, foamSum = 0, slurrySum = 0, wetSum = 0, waterSum = 0;
     let dustSum = 0, stainSum = 0, grimeSum = 0;
-    let visibleDirtSpots = 0, visibleFoamSpots = 0, visibleWetSpots = 0;
+    let visibleDirtSpots = 0, visibleFoamSpots = 0, visibleWetSpots = 0, heavyWetSpots = 0;
     let samples = 0;
     for (let y = 0; y < S; y += 2) {
       const row = y * S;
@@ -429,10 +429,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         stainSum += st;
         grimeSum += gr;
 
-        // Track clearly visible local patches so global averaging never hides obvious leftover dirt or white foam blobs
+        // Track clearly visible local patches so global averaging never hides obvious leftover dirt, foam, or damp spots
         if (m > 0.24 || st > 0.26 || gr > 0.24 || du > 0.36) visibleDirtSpots++;
         if (f > 0.28) visibleFoamSpots++;
-        if (w > 0.26 || l > 0.18) visibleWetSpots++;
+        if (w > 0.18 || l > 0.10) visibleWetSpots++;
+        if (w > 0.34 || l > 0.16) heavyWetSpots++;
         samples++;
       }
     }
@@ -450,10 +451,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const dirtySpotRatio = visibleDirtSpots / denom;
     const foamSpotRatio = visibleFoamSpots / denom;
     const wetSpotRatio = visibleWetSpots / denom;
-    // Balanced cozy thresholds: catches any obvious palm-sized spot/foam blob, while forgiving tiny <0.45% micro-edges
+    const heavyWetRatio = heavyWetSpots / denom;
+    // Balanced cozy thresholds: catches any obvious palm-sized dirty/foamy/damp patch, while forgiving tiny <0.5% micro-edges
     const hasVisibleDirt = dirtySpotRatio > 0.0045;
-    const hasVisibleFoam = foamSpotRatio > 0.0055;
-    const hasVisibleWet = wetSpotRatio > 0.025;
+    const hasVisibleFoam = foamSpotRatio > 0.0055 || foamAvg > 0.028;
+    const hasVisibleWet = wetSpotRatio > 0.0060 || heavyWetRatio > 0.0018 || wetAvg > 0.032 || waterAvg > 0.012;
 
     // Pure dirt & solid debris remaining (EXCLUDES active soap foam & emulsified slurry so foaming/scrubbing NEVER regresses progress!)
     const rawDirt =
@@ -485,9 +487,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       cleanPct = 98;
     }
 
-    let dryPct = Math.floor(clamp01(1.0 - Math.max(wetAvg, waterAvg * 0.85)) * 100);
-    if (hasVisibleWet && dryPct >= 96) {
-      dryPct = 95;
+    let dryPct = Math.floor(clamp01(1.0 - Math.max(wetAvg * 1.15, waterAvg * 0.95, wetSpotRatio * 0.55)) * 100);
+    if (hasVisibleWet && dryPct >= 97) {
+      dryPct = 96;
     }
 
     state.dirtyRatio = dirtTotal;
@@ -1623,13 +1625,13 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       return idxToSpot(bestFoamIdx, 'foam', 'rinse', '残留泡沫 · 用 🚿 冲水 或 🪒 刮水 冲净');
     }
 
-    if (bestWetIdx >= 0 && (bestWetScore > 0.28 || state.hasVisibleWet)) {
+    if (bestWetIdx >= 0 && (bestWetScore > 0.18 || state.hasVisibleWet)) {
       const hasStanding = fWater[bestWetIdx] > 0.14 || fWet[bestWetIdx] > 0.68;
       return idxToSpot(
         bestWetIdx,
         'wet',
         hasStanding ? 'squeegee' : 'dryer',
-        hasStanding ? '局部积水较湿 · 先用 🪒 刮水 再 💨 烘干' : '局部未干水汽 · 用 💨 烘干 吹至蓬松'
+        hasStanding ? '局部积水较湿 · 先用刮水器再烘干' : '局部未干水汽 · 用暖风烘干机吹至蓬松'
       );
     }
 

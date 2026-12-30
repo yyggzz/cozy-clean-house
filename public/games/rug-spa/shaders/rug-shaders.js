@@ -712,17 +712,20 @@ export const RUG_FRAG = /* glsl */ `
     }
 
     // =========================================================
-    // MILESTONE SHIMMER SWEEP: Warm sunlit golden sheen gliding diagonally across cleaned wool tufts!
+    // FRESHLY RESTORED SUNBEAM SWEEP: Silky morning light ribbon gliding diagonally across clean wool tufts!
     // =========================================================
     if (uSweepStrength > 0.002 && uInspectMode < 0.5) {
       float diag = vUv.x * 0.72 + (1.0 - vUv.y) * 0.28;
       float dist = abs(diag - uSweepProgress);
-      float band = exp(-dist * dist * 68.0);
-      float fineTwinkle = smoothstep(0.68, 0.96, vNoise(vUv * 42.0 + vec2(uSweepProgress * 5.0, -uSweepProgress * 3.0)))
-        * exp(-dist * dist * 18.0);
-      vec3 goldWarm = vec3(1.0, 0.93, 0.76);
-      float tuftCatch = 0.55 + 0.65 * detailH;
-      col += goldWarm * (band * 0.24 + fineTwinkle * 0.34) * tuftCatch * uSweepStrength * topSurfaceMask;
+      // Broad soft morning-sun warmth + crisp slender specular silk crest
+      float softBand = exp(-dist * dist * 42.0);
+      float crispCore = exp(-dist * dist * 210.0);
+      float tuftCrown = smoothstep(0.28, 0.92, detailH);
+      vec3 sunWarm = vec3(1.0, 0.94, 0.80);
+      vec3 pearlCrest = vec3(1.0, 0.99, 0.95);
+      vec3 sweepLight = sunWarm * softBand * (0.14 + 0.14 * tuftCrown)
+        + pearlCrest * crispCore * (0.16 + 0.24 * tuftCrown);
+      col += sweepLight * uSweepStrength * topSurfaceMask;
     }
 
     gl_FragColor = vec4(col, 1.0);
