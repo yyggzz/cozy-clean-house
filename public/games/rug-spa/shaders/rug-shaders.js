@@ -155,6 +155,7 @@ export const RUG_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uSweepProgress;
   uniform float uSweepStrength;
+  uniform float uLowPerf;
 
   uniform vec3 uLightDir;
   uniform vec3 uLightColor;
@@ -234,7 +235,7 @@ export const RUG_FRAG = /* glsl */ `
     if (pomDepth <= 0.0004) return baseDetailUv;
 
     vec3 Vts = normalize(vec3(viewDirWorld.x, -viewDirWorld.z, max(viewDirWorld.y, 0.12)));
-    float numSteps = mix(8.0, 16.0, closeBoost);
+    float numSteps = uLowPerf > 0.5 ? 5.0 : mix(8.0, 16.0, closeBoost);
     float layerDepth = 1.0 / numSteps;
     vec2 deltaUv = (Vts.xy / (Vts.z + 0.48)) * pomDepth * detailRep * 0.28 / numSteps;
 
@@ -264,7 +265,7 @@ export const RUG_FRAG = /* glsl */ `
 
   // 4-Step Directional Micro Self-Shadowing: each tiny wool tuft casts a soft sunlit shadow onto its neighbor!
   float pomMicroShadow(vec2 detailUv, float startH, vec3 lightDirWorld, float pomDepth, vec2 detailRep) {
-    if (pomDepth <= 0.001 || lightDirWorld.y <= 0.08) return 1.0;
+    if (uLowPerf > 0.5 || pomDepth <= 0.001 || lightDirWorld.y <= 0.08) return 1.0;
     vec3 Lts = normalize(vec3(lightDirWorld.x, -lightDirWorld.z, max(lightDirWorld.y, 0.25)));
     vec2 stepUv = (Lts.xy / (Lts.z + 0.45)) * pomDepth * detailRep * 0.22 / 4.0;
     float maxOcc = 0.0;

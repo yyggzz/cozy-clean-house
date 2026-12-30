@@ -228,6 +228,7 @@ for (const rug of resolvedRugs) {
     fail(`Rug "${rug.id}" pileLength out of bounds: ${st.pileLength}`);
   }
   checkAsset(`rug[${rug.id}].albedo`, rug.albedo);
+  if (rug.thumb) checkAsset(`rug[${rug.id}].thumb`, rug.thumb);
   checkAsset(`rug[${rug.id}].normal`, rug.normal);
   if (rug.height) checkAsset(`rug[${rug.id}].height`, rug.height);
   if (rug.alpha) checkAsset(`rug[${rug.id}].alpha`, rug.alpha);
@@ -284,19 +285,45 @@ if (!dryScrubRes.needsFoam) {
   pass('Dry rotary scrub correctly enforces foam-first rule (needsFoam=true)');
 }
 
-// 4d. Vacuum removes dry dust
+// 4d. Vacuum removes dry dust and immediately lifts cleanliness off 0% even after a partial stroke with debris
+surf.recomputeStats(200, 200);
+const cleanInitial = surf.state.cleanPct;
 const dustBefore = surf.state.dustAvg;
+for (let col = 0; col < 6; col++) {
+  surf.applyTool(col / 6, 0.5, (col + 1) / 6, 0.5, 'vacuum', 1.0, 0.08);
+}
+surf.recomputeStats(150, 200);
+const cleanAfterPartialVac = surf.state.cleanPct;
+if (cleanAfterPartialVac <= cleanInitial) {
+  fail(`Partial early vacuum stuck at ${cleanAfterPartialVac}% (initial=${cleanInitial}%)`);
+} else {
+  pass(`Early vacuum stroke responds immediately (${cleanInitial}% -> ${cleanAfterPartialVac}% at 150/200 debris)`);
+}
 sweepEntireRug('vacuum', 0.08, 2);
+const cleanAfterVac = surf.state.cleanPct;
 if (surf.state.dustAvg > dustBefore * 0.25) {
   fail(`Vacuum failed to clear dust: before=${dustBefore.toFixed(3)}, after=${surf.state.dustAvg.toFixed(3)}`);
 } else {
-  pass(`Vacuum cleared dry dust (${(dustBefore * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%)`);
+  pass(`Vacuum cleared dry dust (${(dustBefore * 100).toFixed(1)}% -> ${(surf.state.dustAvg * 100).toFixed(1)}%, clean ${cleanInitial}% -> ${cleanAfterVac}%)`);
 }
 
-// 4e. Foam -> Scrub -> Rinse -> Squeegee leaves wrung damp fibers (dryer still needed!)
+// 4e. Foam -> Scrub -> Rinse must NEVER regress cleanPct backward, and Squeegee leaves wrung damp fibers!
 sweepEntireRug('foam', 0.09, 2);
+const cleanAfterFoam = surf.state.cleanPct;
+const hasFoamFlag = surf.state.hasActiveFoam;
 sweepEntireRug('scrub', 0.09, 3);
+const cleanAfterScrub = surf.state.cleanPct;
 sweepEntireRug('rinse', 0.09, 3);
+const cleanAfterRinse = surf.state.cleanPct;
+
+if (cleanAfterFoam < cleanAfterVac || !hasFoamFlag) {
+  fail(`Foam regressed cleanliness or missed hasActiveFoam: vac=${cleanAfterVac}% -> foam=${cleanAfterFoam}%, hasActiveFoam=${hasFoamFlag}`);
+} else if (cleanAfterScrub < cleanAfterFoam || cleanAfterRinse < cleanAfterScrub) {
+  fail(`Scrub/rinse regressed cleanliness: foam=${cleanAfterFoam}% -> scrub=${cleanAfterScrub}% -> rinse=${cleanAfterRinse}%`);
+} else {
+  pass(`Monotonic non-regressing progress verified (vac ${cleanAfterVac}% -> foam ${cleanAfterFoam}% -> scrub ${cleanAfterScrub}% -> rinse ${cleanAfterRinse}%)`);
+}
+
 sweepEntireRug('squeegee', 0.09, 2);
 const wetAfterSq = surf.state.wetAvg;
 const dryAfterSq = surf.state.dryPct;

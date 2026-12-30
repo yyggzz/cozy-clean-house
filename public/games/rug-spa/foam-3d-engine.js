@@ -755,6 +755,7 @@ export function createFoamBlanket(THREE, {
   aspect = 1.0,
   cornerRadius = 0.06,
   pileBaseY = 0.05,
+  qualityTier = 'high',
   sharedUniforms
 }) {
   const tex = getSharedFoamTextures(THREE);
@@ -764,12 +765,19 @@ export function createFoamBlanket(THREE, {
   const extD = depthWorld * spanMult;
   const extSizeVec = new THREE.Vector2(extW, extD);
   const worldScale = Math.max(0.85, Math.min(1.25, Math.sqrt((widthWorld * depthWorld) / 10.0)));
+  const isLow = qualityTier === 'low';
+  const isMed = qualityTier === 'medium';
+  const shadowSegX = isLow ? 48 : (isMed ? 64 : 96);
+  const shadowSegZ = isLow ? 36 : (isMed ? 48 : 72);
+  const foamSegX = isLow ? 96 : (isMed ? 136 : 220);
+  const foamSegZ = isLow ? 72 : (isMed ? 102 : 165);
+  const bubbleCount = isLow ? 650 : (isMed ? 1200 : 2600);
 
   const root = new THREE.Group();
   root.name = 'FoamVolumetricGroup';
 
   // --- Layer 0: Grounded Directional Cast Shadow Skirt ---
-  const shadowGeo = new THREE.PlaneGeometry(extW, extD, 96, 72);
+  const shadowGeo = new THREE.PlaneGeometry(extW, extD, shadowSegX, shadowSegZ);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.ShaderMaterial({
     vertexShader: SHADOW_VERT,
@@ -796,7 +804,7 @@ export function createFoamBlanket(THREE, {
   root.add(shadowMesh);
 
   // --- Layer 1: Continuous 3D Cumulus Foam + 100% Photographic Macro Soap PBR + Steep POM ---
-  const foamGeo = new THREE.PlaneGeometry(extW, extD, 220, 165);
+  const foamGeo = new THREE.PlaneGeometry(extW, extD, foamSegX, foamSegZ);
   foamGeo.rotateX(-Math.PI / 2);
   const foamMat = new THREE.ShaderMaterial({
     vertexShader: FOAM_VERT,
@@ -832,8 +840,8 @@ export function createFoamBlanket(THREE, {
   foamMesh.frustumCulled = false;
   root.add(foamMesh);
 
-  // --- Layer 2: 2,600 Real 3D Physical Hollow Glass-Thin Soap Bubbles ---
-  const bubbleGeo = buildBubbleInstancedGeo(THREE, 2600, worldScale);
+  // --- Layer 2: Real 3D Physical Hollow Glass-Thin Soap Bubbles ---
+  const bubbleGeo = buildBubbleInstancedGeo(THREE, bubbleCount, worldScale);
   const bubbleMat = new THREE.ShaderMaterial({
     vertexShader: BUBBLE_VERT,
     fragmentShader: BUBBLE_FRAG,

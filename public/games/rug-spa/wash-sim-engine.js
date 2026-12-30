@@ -254,6 +254,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fFlowX,
     fFlowZ,
     dirtyRatio: 0,
+    dirtyBaselineScore: 0,
+    baselineHasDebris: false,
+    dirtCleanPct: 100,
     cleanPct: 100,
     dryPct: 100,
     dustAvg: 0,
@@ -263,6 +266,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     wetAvg: 0,
     foamAvg: 0,
     waterAvg: 0,
+    hasActiveFoam: false,
     hasActiveWater: false,
     runoffEnergy: 0,
     runoffSlurry: 0,
@@ -451,21 +455,32 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     const hasVisibleFoam = foamSpotRatio > 0.0055;
     const hasVisibleWet = wetSpotRatio > 0.025;
 
-    // Weighted multi-layer cleanliness (dry debris + dry dust + mud crust + coffee stains + grime + leftover suds!)
-    const grimeTotal = Math.min(
-      1.0,
+    // Pure dirt & solid debris remaining (EXCLUDES active soap foam & emulsified slurry so foaming/scrubbing NEVER regresses progress!)
+    const rawDirt =
       debrisFrac * 0.24 +
-      dustAvg * 0.78 +
-      mudAvg * 1.55 +
-      stainAvg * 1.25 +
-      grimeAvg * 1.45 +
-      foamAvg * 0.95 +
-      slurryAvg * 0.75 +
-      dirtySpotRatio * 0.45 +
-      foamSpotRatio * 0.35
-    );
+      dustAvg * 0.65 +
+      mudAvg * 1.25 +
+      stainAvg * 1.05 +
+      grimeAvg * 1.15 +
+      dirtySpotRatio * 0.30;
+    if (
+      rawDirt > 0.05 &&
+      (state.dirtyBaselineScore <= 0 || (debrisTotal > 0 && debrisRemaining === debrisTotal && !state.baselineHasDebris))
+    ) {
+      state.dirtyBaselineScore = Math.max(0.75, rawDirt);
+      if (debrisTotal > 0) state.baselineHasDebris = true;
+    }
+    const dirtTotal = state.dirtyBaselineScore > 0
+      ? clamp01(rawDirt / state.dirtyBaselineScore)
+      : clamp01(rawDirt);
+    const dirtCleanPct = Math.floor(clamp01(1.0 - dirtTotal) * 100);
 
-    let cleanPct = Math.floor(clamp01(1.0 - grimeTotal) * 100);
+    // Smooth non-regressing ceiling when foam covers the rug:
+    // Progress reflects true dissolved dirt underneath (never drops backward when spraying/scrubbing!)
+    // and smoothly glides 88% -> 95% as the player rinses off remaining suds.
+    const foamLoad = clamp01(foamAvg * 2.2 + foamSpotRatio * 0.9);
+    const foamCap = hasVisibleFoam ? Math.round(95 - foamLoad * 7) : 100;
+    let cleanPct = Math.min(dirtCleanPct, foamCap);
     if ((hasVisibleDirt || hasVisibleFoam || debrisRemaining > 0) && cleanPct >= 99) {
       cleanPct = 98;
     }
@@ -475,7 +490,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       dryPct = 95;
     }
 
-    state.dirtyRatio = grimeTotal;
+    state.dirtyRatio = dirtTotal;
+    state.dirtCleanPct = dirtCleanPct;
     state.cleanPct = cleanPct;
     state.dustAvg = dustAvg;
     state.mudAvg = mudAvg;
@@ -487,6 +503,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     state.hasVisibleDirt = hasVisibleDirt;
     state.hasVisibleFoam = hasVisibleFoam;
     state.hasVisibleWet = hasVisibleWet;
+    state.hasActiveFoam = hasVisibleFoam || foamAvg > 0.002;
     state.dryPct = dryPct;
     return state;
   }
@@ -511,6 +528,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fWaveH.fill(0);
     fWaveV.fill(0);
     fWaveAgit.fill(0);
+    state.dirtyBaselineScore = 0;
+    state.baselineHasDebris = false;
+    state.hasActiveFoam = false;
     state.hasActiveWater = false;
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
@@ -540,6 +560,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     fWaveH.fill(0);
     fWaveV.fill(0);
     fWaveAgit.fill(0);
+    state.dirtyBaselineScore = 0;
+    state.baselineHasDebris = false;
+    state.hasActiveFoam = false;
     state.hasActiveWater = false;
     state.runoffEnergy = 0;
     state.runoffSlurry = 0;
@@ -959,6 +982,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
           } else if (toolKey === 'foam') {
             touchedWash = true;
             touchedGroove = true;
+            state.hasActiveFoam = true;
             const rate = falloff * Math.min(1.0, subDt * 15.0 + 0.24);
             const prevFoam = fFoam[idx];
             // High-flow lush billowy snow-foam cannon output

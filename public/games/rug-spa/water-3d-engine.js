@@ -301,13 +301,18 @@ export function createWaterSheet(THREE, {
   aspect,
   cornerRadius,
   pileBaseY,
+  qualityTier = 'high',
   sharedUniforms
 }) {
   const extW = washSurface.state.extWidthWorld || widthWorld;
   const extD = washSurface.state.extDepthWorld || depthWorld;
   const washPad = washSurface.state.washPad || 0.0;
+  const isLow = qualityTier === 'low';
+  const isMed = qualityTier === 'medium';
+  const segX = isLow ? 84 : (isMed ? 112 : 168);
+  const segZ = isLow ? 64 : (isMed ? 84 : 128);
 
-  const geo = new THREE.PlaneGeometry(extW, extD, 168, 128);
+  const geo = new THREE.PlaneGeometry(extW, extD, segX, segZ);
   geo.rotateX(-Math.PI / 2);
 
   const uniforms = {

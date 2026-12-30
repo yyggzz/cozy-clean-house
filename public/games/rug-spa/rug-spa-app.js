@@ -90,7 +90,26 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+function detectInitialRenderTier(gl) {
+  let rendererStr = '';
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    rendererStr = dbg
+      ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '')
+      : String(gl.getParameter(gl.RENDERER) || '');
+  } catch { /* ignore */ }
+  const isSoftwareGpu = /swiftshader|llvmpipe|software|mesa offscreen|microsoft basic render|angle.*warp/i.test(rendererStr);
+  const isCoarseOrNarrow = window.innerWidth <= 720 || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+  const lowCores = Number(navigator.hardwareConcurrency || 8) <= 4;
+  if (isSoftwareGpu) return 'low';
+  if (isCoarseOrNarrow || lowCores) return 'medium';
+  return 'high';
+}
+
+let renderQualityTier = detectInitialRenderTier(renderer.getContext());
+const maxInitialDpr = renderQualityTier === 'low' ? 1.0 : (renderQualityTier === 'medium' ? 1.35 : 2.0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxInitialDpr));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -98,7 +117,11 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 let webglContextLost = false;
-let lowPerfMode = false;
+let lowPerfMode = renderQualityTier === 'low';
+if (lowPerfMode) {
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+}
 let emaFrameMs = 16.7;
 let slowFrameStreak = 0;
 
@@ -177,7 +200,8 @@ scene.add(hemiLight);
 
 const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+const shadowRes = renderQualityTier === 'high' ? 2048 : 1024;
+keyLight.shadow.mapSize.set(shadowRes, shadowRes);
 keyLight.shadow.camera.near = 1;
 keyLight.shadow.camera.far = 22;
 const sc = 4.2;
@@ -242,6 +266,7 @@ const sharedUniforms = {
   uTime: { value: 0.0 },
   uSweepProgress: { value: -0.5 },
   uSweepStrength: { value: 0.0 },
+  uLowPerf: { value: lowPerfMode ? 1.0 : 0.0 },
   uSceneTex: { value: waterRefractRT.texture },
   uResolution: { value: drawBufSize }
 };
@@ -282,6 +307,7 @@ function updateLighting() {
   sharedUniforms.uLightIntensity.value = p.keyInt * 0.68;
   sharedUniforms.uAmbientColor.value.copy(p.ambientColor);
   sharedUniforms.uAmbientIntensity.value = p.hemiInt * 0.96;
+  if (lowPerfMode) renderer.shadowMap.needsUpdate = true;
 }
 updateLighting();
 
@@ -425,6 +451,7 @@ let activeWashSurface = null;
 let activeDebrisField = null;
 let activeFoamBlanket = null;
 let activeWaterSheet = null;
+let activeOverlaySpec = null;
 let uvInspectEnabled = false;
 let uvInspectSmooth = 0.0;
 let activeAlphaSampler = null;
@@ -760,8 +787,8 @@ function syncWashProgressUI(triggerCelebrate = false) {
   if (!activeWashSurface) return;
   const st = activeWashSurface.state;
   const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
-  const stubbornDirt = st.mudAvg + st.stainAvg * 0.85 + (st.grimeAvg || 0) * 0.95;
-  const isDirtCleared = st.cleanPct >= 99 && !st.hasVisibleDirt && remDebris === 0;
+  const dirtPct = st.dirtCleanPct ?? st.cleanPct;
+  const isDirtCleared = dirtPct >= 99 && !st.hasVisibleDirt && remDebris === 0;
   const isCleanEnough = isDirtCleared && !st.hasVisibleFoam;
   const isDryEnough = st.dryPct >= 96 && !st.hasVisibleWet;
   const isSparkling = isCleanEnough && isDryEnough;
@@ -770,6 +797,16 @@ function syncWashProgressUI(triggerCelebrate = false) {
   const session = (!IS_STUDIO_MODE && curRug) ? rugSessionMap.get(curRug.id) : null;
   if (session && (st.foamAvg > 0.04 || st.hasVisibleFoam)) {
     session.seenFoam = true;
+  }
+
+  let displayPct;
+  if (isSparkling) {
+    displayPct = 100;
+  } else if (isCleanEnough && !isDryEnough) {
+    displayPct = Math.min(99, 95 + Math.floor(Math.min(1, st.dryPct / 96) * 4));
+  } else {
+    const basePct = Math.max(0, Math.round(st.cleanPct));
+    displayPct = (st.hasVisibleWet && basePct > 95) ? 95 : Math.min(99, basePct);
   }
 
   let shortHint = '';
@@ -832,22 +869,23 @@ function syncWashProgressUI(triggerCelebrate = false) {
   } else {
     // Calm, observational status only (no unsolicited mid-wash popups, chimes, or forced tool order!)
     if (isCleanEnough && !isDryEnough) {
-      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = `已洗净 · 干爽 ${st.dryPct}%`;
     } else if (remDebris > 0) {
-      shortHint = `杂物 ${remDebris} · 洁净 ${st.cleanPct}%`;
+      shortHint = (st.hasVisibleFoam || st.foamAvg > 0.03)
+        ? `杂物 ${remDebris} · 冲水去泡`
+        : `杂物 ${remDebris} · 除污 ${displayPct}%`;
     } else if (st.foamAvg > 0.03 || st.hasVisibleFoam) {
-      shortHint = `洁净 ${st.cleanPct}% · 尚有浮沫`;
-    } else if (stubbornDirt > 0.045 || st.hasVisibleDirt) {
-      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = isDirtCleared
+        ? '污渍已溶 · 冲水去泡'
+        : '起泡乳化中 · 冲水后焕净';
     } else {
-      shortHint = `洁净 ${st.cleanPct}% · 干爽 ${st.dryPct}%`;
+      shortHint = `洁净 ${displayPct}% · 干爽 ${st.dryPct}%`;
     }
   }
 
   // Sync boutique Top-Center Player Progress HUD + Left-Rail Rug Badge
   const playHud = document.getElementById('playStatusHud');
   if (playHud) {
-    const displayPct = isSparkling ? 100 : Math.min(99, Math.max(0, Math.round(st.cleanPct)));
     const showSpotHint = !IS_STUDIO_MODE && studioMode === 'wash' && !isSparkling && displayPct >= 90;
     playHud.classList.toggle('sparkle', isSparkling);
     const spotBtn = document.getElementById('playSpotFinderBtn');
@@ -866,7 +904,8 @@ function syncWashProgressUI(triggerCelebrate = false) {
       } else if (studioMode === 'groom') {
         hintEl.textContent = '🧶 顺毛理绒中 · 轻滑绒面梳出丝绒光影';
       } else if (showSpotHint) {
-        hintEl.textContent = `${shortHint} · 点圆环找残污`;
+        const spotSuffix = isCleanEnough ? '点圆环找潮湿处' : '点圆环找残污';
+        hintEl.textContent = `${shortHint} · ${spotSuffix}`;
       } else {
         hintEl.textContent = shortHint;
       }
@@ -985,6 +1024,9 @@ function syncContactShadowOffset() {
 }
 
 function clearRugRoot() {
+  activeWaterSheet = null;
+  activeFoamBlanket = null;
+  activeOverlaySpec = null;
   while (rugRoot.children.length > 0) {
     const obj = rugRoot.children[0];
     rugRoot.remove(obj);
@@ -1004,6 +1046,44 @@ function getEffectivePileTopY(thickness = activeRugThickness, ratio = 0.92) {
   const liftMult = 0.86 + 0.14 * pileLengthMult;
   const extraPlush = (pileLengthMult - 1.0) * 0.020;
   return Math.max(0.004, 0.002 + thickness * reliefMult * liftMult * ratio + extraPlush);
+}
+
+function ensureActiveWaterSheet() {
+  if (activeWaterSheet || !activeOverlaySpec) return activeWaterSheet;
+  const s = activeOverlaySpec;
+  activeWaterSheet = createWaterSheet(THREE, {
+    widthWorld: s.topW,
+    depthWorld: s.topD,
+    washSurface: s.washSurface,
+    alphaTex: s.alphaTex,
+    isShaped: s.isShaped,
+    aspect: s.aspect,
+    cornerRadius: s.cornerRadius,
+    pileBaseY: getEffectivePileTopY(s.rugThickness, 0.87),
+    qualityTier: renderQualityTier,
+    sharedUniforms
+  });
+  rugRoot.add(activeWaterSheet.mesh);
+  return activeWaterSheet;
+}
+
+function ensureActiveFoamBlanket() {
+  if (activeFoamBlanket || !activeOverlaySpec) return activeFoamBlanket;
+  const s = activeOverlaySpec;
+  activeFoamBlanket = createFoamBlanket(THREE, {
+    widthWorld: s.topW,
+    depthWorld: s.topD,
+    washSurface: s.washSurface,
+    alphaTex: s.alphaTex,
+    isShaped: s.isShaped,
+    aspect: s.aspect,
+    cornerRadius: s.cornerRadius,
+    pileBaseY: getEffectivePileTopY(s.rugThickness, 0.88),
+    qualityTier: renderQualityTier,
+    sharedUniforms
+  });
+  rugRoot.add(activeFoamBlanket.mesh);
+  return activeFoamBlanket;
 }
 
 function syncActiveLayerHeights() {
@@ -1208,8 +1288,14 @@ async function showRug(index, opts = {}) {
   rugRoot.add(bindingMesh);
 
   // 4. Sculpted Top Pile Mesh (tucks cleanly INSIDE the inner shoulder of the 3D binding collar!)
-  const segX = rug.isShaped ? 200 : 220;
-  const segZ = rug.isShaped ? 200 : 148;
+  const isLowTier = renderQualityTier === 'low';
+  const isMedTier = renderQualityTier === 'medium';
+  const segX = rug.isShaped
+    ? (isLowTier ? 104 : (isMedTier ? 136 : 200))
+    : (isLowTier ? 104 : (isMedTier ? 140 : 220));
+  const segZ = rug.isShaped
+    ? (isLowTier ? 104 : (isMedTier ? 136 : 200))
+    : (isLowTier ? 72 : (isMedTier ? 96 : 148));
   const topW = rug.isShaped ? rug.width : rug.width - rug.bindingRadius * 0.45;
   const topD = rug.isShaped ? rug.depth : rug.depth - rug.bindingRadius * 0.45;
   const rugGeo = new THREE.PlaneGeometry(topW, topD, segX, segZ);
@@ -1325,6 +1411,7 @@ async function showRug(index, opts = {}) {
       uTime: sharedUniforms.uTime,
       uSweepProgress: sharedUniforms.uSweepProgress,
       uSweepStrength: sharedUniforms.uSweepStrength,
+      uLowPerf: sharedUniforms.uLowPerf,
       uDetailRepeat: { value: new THREE.Vector2(rug.detailRepeat[0], rug.detailRepeat[1]) },
       uPomScale: { value: rug.pomScale },
       uDetailNormalStr: { value: rug.detailNormalStr },
@@ -1348,33 +1435,24 @@ async function showRug(index, opts = {}) {
   activeRugMesh = rugMesh;
   rugRoot.add(rugMesh);
 
-  // Dedicated 3D Flowing Liquid Water Sheet, Ripples, Caustics & Floor Spillover Puddles (Topic 2!)
-  activeWaterSheet = createWaterSheet(THREE, {
-    widthWorld: topW,
-    depthWorld: topD,
+  // Defer heavy 3D water sheet & 3D foam blanket meshes/shaders until foam or water is actually used!
+  // (Immediately mounts if switching back to a cached rug that already has active water or suds.)
+  activeOverlaySpec = {
+    topW,
+    topD,
     washSurface,
     alphaTex: assets.alpha || dummyWhiteTex,
     isShaped: Boolean(rug.isShaped),
     aspect: topW / topD,
     cornerRadius: rug.cornerRadius,
-    pileBaseY: getEffectivePileTopY(rug.thickness, 0.87),
-    sharedUniforms
-  });
-  rugRoot.add(activeWaterSheet.mesh);
-
-  // Dedicated Continuous 3D Volumetric Soap-Foam Blanket (floats cleanly ON TOP of the flowing water sheet!)
-  activeFoamBlanket = createFoamBlanket(THREE, {
-    widthWorld: topW,
-    depthWorld: topD,
-    washSurface,
-    alphaTex: assets.alpha || dummyWhiteTex,
-    isShaped: Boolean(rug.isShaped),
-    aspect: topW / topD,
-    cornerRadius: rug.cornerRadius,
-    pileBaseY: getEffectivePileTopY(rug.thickness, 0.88),
-    sharedUniforms
-  });
-  rugRoot.add(activeFoamBlanket.mesh);
+    rugThickness: rug.thickness
+  };
+  if (washSurface.state.hasActiveWater || activeTool === 'rinse' || activeTool === 'squeegee') {
+    ensureActiveWaterSheet();
+  }
+  if (washSurface.state.hasActiveFoam || activeTool === 'foam') {
+    ensureActiveFoamBlanket();
+  }
 
   if (rug.hasFringe) {
     const fringes = await createFringesGroup(rug.width, rug.depth);
@@ -1418,6 +1496,7 @@ async function showRug(index, opts = {}) {
     rugPopAnim = 1;
     rugRoot.scale.set(1, 1, 1);
   }
+  if (lowPerfMode) renderer.shadowMap.needsUpdate = true;
   if (!IS_STUDIO_MODE) {
     captureBeforeSnapshotForCurrentRug();
   }
@@ -1732,6 +1811,8 @@ function setActiveTool(nextTool) {
   activeTool = nextTool;
   if (isWashTool(nextTool)) lastWashTool = nextTool;
   if (isGroomTool(nextTool)) lastGroomTool = nextTool;
+  if (nextTool === 'foam') ensureActiveFoamBlanket();
+  if (nextTool === 'rinse' || nextTool === 'squeegee') ensureActiveWaterSheet();
   document.querySelectorAll('[data-tool]').forEach(b => {
     b.classList.toggle('active', b.dataset.tool === nextTool);
   });
@@ -1988,6 +2069,10 @@ handleResize();
 function applyLowPerfDegradation() {
   if (lowPerfMode) return;
   lowPerfMode = true;
+  renderQualityTier = 'low';
+  sharedUniforms.uLowPerf.value = 1.0;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
   if (keyLight.shadow.mapSize.x > 1024) {
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -2000,10 +2085,15 @@ function applyLowPerfDegradation() {
 }
 
 let lastFrameTime = performance.now();
+let lowPerfNextRenderAt = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now();
+  // On software / ultra-low-end GPUs, give the browser compositor & input queue breathing room between heavy frames
+  if (lowPerfMode && now < lowPerfNextRenderAt) {
+    return;
+  }
   const rawMs = now - lastFrameTime;
   const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
   lastFrameTime = now;
@@ -2218,6 +2308,16 @@ function animate() {
   washTools3D.updateParticles(dt);
   asmrAudio.tickIdle();
 
+  // Lazily mount 3D foam/water layers on first real appearance if not already pre-mounted
+  if (activeWashSurface) {
+    if (!activeFoamBlanket && activeWashSurface.state.hasActiveFoam) {
+      ensureActiveFoamBlanket();
+    }
+    if (!activeWaterSheet && activeWashSurface.state.hasActiveWater) {
+      ensureActiveWaterSheet();
+    }
+  }
+
   // Screen-Space Optical Water Refraction Pass (only runs when liquid water, droplets, or rinse/squeegee is active!)
   const hasAirborneDrops = Boolean(washTools3D.waterDropletsMesh && washTools3D.waterDropletsMesh.visible);
   const needWaterRefract = Boolean(
@@ -2246,7 +2346,15 @@ function animate() {
     if (washTools3D.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
   }
 
-  renderer.render(scene, camera);
+  if (lowPerfMode) {
+    const renderT0 = performance.now();
+    renderer.render(scene, camera);
+    const renderMs = performance.now() - renderT0;
+    const cooldown = Math.min(110, Math.max(32, renderMs * 0.55));
+    lowPerfNextRenderAt = performance.now() + cooldown;
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 function pickInitialRugIndex() {
@@ -2272,6 +2380,7 @@ function scheduleIdleTask(fn, delayMs = 600) {
 }
 
 function startGentleBackgroundPreload(initialIdx) {
+  if (lowPerfMode) return;
   const tasks = [];
   // 1. Preload remaining wash tool GLBs in natural gameplay order (foam -> scrub -> rinse -> squeegee -> dryer)
   ['foam', 'scrub', 'rinse', 'squeegee', 'dryer'].forEach(key => {
@@ -2325,9 +2434,10 @@ async function boot() {
 
   await Promise.all([
     applyFloorPreset(initialStage.floor || currentFloorPreset, false),
-    loadDetailMaps(initialRug?.pipeline || 'tufted')
+    loadDetailMaps(initialRug?.pipeline || 'tufted'),
+    initialRug ? ensureRugAssets(initialRug) : Promise.resolve()
   ]);
-  loaderSub.textContent = '55%';
+  loaderSub.textContent = '75%';
 
   await showRug(initialIdx);
   loaderSub.textContent = '100%';
