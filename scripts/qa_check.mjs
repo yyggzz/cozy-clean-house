@@ -383,6 +383,41 @@ if (waterBeforeVac > 0.01 && surf.state.waterAvg >= waterBeforeVac) {
   pass(`Wet/dry vacuum draws up surface water (${(waterBeforeVac * 100).toFixed(1)}% -> ${(surf.state.waterAvg * 100).toFixed(1)}%)`);
 }
 
+// 4h. Wave B indoor story recipes: distinct per-rug debris profiles & protectCenter keeps Bear's face readable
+const storyProfiles = new Set(resolvedRugs.map(r => r.stage?.debrisProfile).filter(Boolean));
+if (storyProfiles.size < 5) {
+  fail(`Expected 5 distinct indoor story debrisProfile recipes, found ${storyProfiles.size}`);
+} else {
+  pass(`All ${storyProfiles.size} catalog rugs define distinct indoor story debris recipes (${[...storyProfiles].join(', ')})`);
+}
+surf.applyDirtyPreset(19.2, 0.88, { mud: 0.42, stain: 0.95, grime: 0.45, dust: 0.76, protectCenter: true, stainHue: 'berry' });
+surf.recomputeStats(0, 0);
+const washData = surf.texture.image.data;
+const dirtData = surf.dirtTexture.image.data;
+const S_SIM = surf.texture.image.width;
+let centerSum = 0, centerCnt = 0, outerSum = 0, outerCnt = 0;
+for (let y = 0; y < S_SIM; y++) {
+  const v = (y / (S_SIM - 1) - 0.08) / 0.84;
+  if (v < 0.04 || v > 0.96) continue;
+  for (let x = 0; x < S_SIM; x++) {
+    const u = (x / (S_SIM - 1) - 0.08) / 0.84;
+    if (u < 0.04 || u > 0.96) continue;
+    const dist = Math.hypot(u - 0.5, v - 0.5);
+    const idx = (y * S_SIM + x) * 4;
+    // Heavy opaque dirt channels: mud (wash.R) + stain (dirt.G) + grime (dirt.B)
+    const heavyLoad = (washData[idx] + dirtData[idx + 1] + dirtData[idx + 2]) / (255 * 3);
+    if (dist < 0.16) { centerSum += heavyLoad; centerCnt++; }
+    else if (dist > 0.24 && dist < 0.44) { outerSum += heavyLoad; outerCnt++; }
+  }
+}
+const centerAvg = centerSum / Math.max(1, centerCnt);
+const outerAvg = outerSum / Math.max(1, outerCnt);
+if (centerAvg >= outerAvg * 0.55) {
+  fail(`protectCenter failed to preserve Bear face center readability: center=${centerAvg.toFixed(3)}, outer=${outerAvg.toFixed(3)}`);
+} else {
+  pass(`protectCenter keeps Bear face clear (center heavy dirt ${(centerAvg * 100).toFixed(1)}% vs perimeter ${(outerAvg * 100).toFixed(1)}%)`);
+}
+
 
 // =========================================================
 // SUMMARY

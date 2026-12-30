@@ -85,7 +85,7 @@ export const RUG_VERT = /* glsl */ `
     vec2 washUvV = uv * (1.0 - 2.0 * uWashPad) + vec2(uWashPad);
     vec4 washV = texture2D(uWashMap, washUvV);
     float washEdge = smoothstep(0.06, 0.38, edgeT);
-    float mudBump = washV.r * 0.019 * washEdge;
+    float mudBump = washV.r * 0.0055 * washEdge;
     float wetWeight = pow(clamp(washV.a, 0.0, 1.0), 0.78) * (1.0 - washV.g * 0.40) * min(0.036, disp * 0.48) * washEdge;
 
     // Adjustable plush pile length loft + organic high-pile tuft silhouette wave
@@ -378,21 +378,24 @@ export const RUG_FRAG = /* glsl */ `
     float wetAmt = wash.a * wMask;
 
     if (stainAmt > 0.004) {
-      // Authentic liquid dye absorption: warm espresso coffee -> amber tea -> deep burgundy wine
+      // Authentic liquid dye absorption: warm espresso coffee -> amber tea -> berry/burgundy wine
+      // Fiber crevices wick & concentrate dye darker than raised tuft tips!
       vec3 espressoDye = vec3(0.28, 0.17, 0.09);
-      vec3 teaDye      = vec3(0.42, 0.25, 0.11);
-      vec3 wineDye     = vec3(0.32, 0.09, 0.14);
+      vec3 teaDye      = vec3(0.44, 0.27, 0.12);
+      vec3 wineDye     = vec3(0.36, 0.11, 0.17);
       vec3 dyeCol = stainTintVar < 0.55
         ? mix(espressoDye, teaDye, stainTintVar / 0.55)
         : mix(teaDye, wineDye, (stainTintVar - 0.55) / 0.45);
-      // Multiplicative dyeing preserves wool tufts & velvet sheen right through the stain!
-      baseColor = mix(baseColor, baseColor * dyeCol * 1.12 + dyeCol * 0.06, clamp(stainAmt * 0.88, 0.0, 0.90));
+      float stainCrevice = mix(1.24, 0.72, detailH);
+      float stainWick = clamp(stainAmt * stainCrevice * 0.88, 0.0, 0.90);
+      baseColor = mix(baseColor, baseColor * dyeCol * 1.12 + dyeCol * 0.05, stainWick);
     }
 
     if (grimeAmt > 0.004) {
-      // Sticky dark greenish-charcoal oily/mossy grime embedded in pile
-      vec3 oilMossTint = vec3(0.14, 0.17, 0.11);
-      baseColor = mix(baseColor, baseColor * 0.28 + oilMossTint * 0.36, clamp(grimeAmt * 0.86, 0.0, 0.88));
+      // Warm charcoal-umber indoor grime embedded deep inside wool valleys
+      vec3 indoorGrimeTint = vec3(0.18, 0.15, 0.12);
+      float grimeCrevice = mix(1.28, 0.62, detailH);
+      baseColor = mix(baseColor, baseColor * 0.34 + indoorGrimeTint * 0.32, clamp(grimeAmt * grimeCrevice * 0.82, 0.0, 0.86));
     }
 
     // 2. Reoriented 3-Scale Normal Combination + Smooth Fiber Nap Ramp Tilt + Bristle Rake Micro-Slope
@@ -602,48 +605,50 @@ export const RUG_FRAG = /* glsl */ `
         col += mix(uAmbientColor, vec3(0.78, 0.90, 1.0), 0.68) * soakFres;
       }
 
-      // 3B. Photographic Macro Garden-Soil & Cracked Clay Mud Crust (real macro soil PBR + deep cliff-edge AO!)
+      // 3B. Organic Fiber-Seeping Earthy Soil (soaks into wool valleys & fades along fibers — ZERO cookie rim or black halo!)
       if (mudAmt > 0.004) {
         vec2 soilUv = worldGrid * 1.15;
         vec3 soilPhoto = texture2D(uSoilMap, soilUv).rgb;
         vec3 soilNrmSample = texture2D(uSoilNormalMap, soilUv).xyz * 2.0 - 1.0;
-        float g1 = vNoise(worldGrid * 22.0);
-        float g2 = vNoise(worldGrid * 64.0 + vec2(4.3, 9.1));
+        float g1 = vNoise(worldGrid * 24.0);
+        float g2 = vNoise(worldGrid * 68.0 + vec2(4.3, 9.1));
         float mudGrit = dot(soilPhoto, vec3(0.35, 0.45, 0.20));
 
-        // Crisp dry-clay desiccation cracks visible when dry, swelling & sealing shut when soaked!
+        // Gentle dry-earth micro-cracks only in the deepest core of dense mud
         float dryFactor = clamp(1.0 - wetAmt * 1.45, 0.0, 1.0);
-        float crack = mudCrackEdge(worldGrid * 6.8 + vec2(g1 * 0.45, g2 * 0.45)) * dryFactor * smoothstep(0.20, 0.62, mudAmt);
+        float crack = mudCrackEdge(worldGrid * 7.2 + vec2(g1 * 0.45, g2 * 0.45)) * dryFactor * smoothstep(0.42, 0.85, mudAmt);
 
         float mL = texture2D(uWashMap, washUv - vec2(wt, 0.0)).r;
         float mR = texture2D(uWashMap, washUv + vec2(wt, 0.0)).r;
         float mD = texture2D(uWashMap, washUv - vec2(0.0, wt)).r;
         float mU = texture2D(uWashMap, washUv + vec2(0.0, wt)).r;
-        float mudSlope = length(vec2(mR - mL, mU - mD));
 
-        vec3 mudN = normalize(vec3(
-          vGeomNormal.x + (mL - mR) * 3.4 + soilNrmSample.x * 0.72 + crack * 0.38,
+        // Blend soil micro-normal smoothly with the underlying wool fiber normal N so yarn texture stays visible!
+        vec3 mudN = normalize(mix(N, vec3(
+          vGeomNormal.x + (mL - mR) * 0.75 + soilNrmSample.x * 0.48 + crack * 0.22,
           1.0,
-          vGeomNormal.z + (mU - mD) * 3.4 - soilNrmSample.y * 0.72 - crack * 0.38
-        ));
+          vGeomNormal.z + (mU - mD) * 0.75 - soilNrmSample.y * 0.48 - crack * 0.22
+        ), clamp(mudAmt * 0.72, 0.0, 0.72)));
 
-        float mudDiff = clamp((dot(mudN, L) + 0.24) / 1.24, 0.0, 1.0);
-        // Rich photographic earthy garden soil when dry -> deep glistening dark mud when soaked!
-        vec3 dryMudBase = pow(max(soilPhoto, vec3(0.01)), vec3(1.12)) * vec3(0.96, 0.86, 0.74);
-        dryMudBase *= (1.0 - crack * 0.62);
-        vec3 wetMudBase = dryMudBase * vec3(0.34, 0.30, 0.26);
+        float mudDiff = clamp((dot(mudN, L) + 0.26) / 1.26, 0.0, 1.0);
+        // Warm natural soil pigment integrated with wool crevices (darker in deep pile valleys, softer on tuft crowns!)
+        vec3 dryMudBase = pow(max(soilPhoto, vec3(0.01)), vec3(1.10)) * vec3(0.92, 0.80, 0.66);
+        dryMudBase *= (1.0 - crack * 0.42);
+        vec3 wetMudBase = dryMudBase * vec3(0.36, 0.31, 0.26);
         vec3 mudAlbedo = mix(dryMudBase, wetMudBase, clamp(wetAmt * 1.35, 0.0, 1.0));
         vec3 mudLit = mudAlbedo * (uAmbientColor * uAmbientIntensity * 0.96 + uLightColor * uLightIntensity * mudDiff * 1.02);
-        // Wet soaked mud glistens slickly; dry cracked soil stays dusty matte!
-        float mudSpec = pow(max(dot(mudN, H), 0.0), 30.0) * wetAmt * (0.35 + 0.65 * mudGrit);
-        mudLit += uLightColor * uLightIntensity * mudSpec * 0.30;
+        // Multiply-tint the underlying wool slightly so carpet pattern/tufts breathe naturally through the soil
+        vec3 stainedWool = col * mix(vec3(0.56, 0.44, 0.32), vec3(0.30, 0.23, 0.17), clamp(mudAmt, 0.0, 1.0));
+        mudLit = mix(stainedWool, mudLit, clamp(mudAmt * 0.78, 0.18, 0.82));
 
-        // Crisp grounded mud-cliff contact shadow right where thick mud drops down onto clean wool!
-        float cliffAo = clamp(1.0 - mudSlope * 1.85, 0.58, 1.0);
-        col *= mix(1.0, cliffAo, smoothstep(0.02, 0.35, mudAmt));
+        float mudSpec = pow(max(dot(mudN, H), 0.0), 28.0) * wetAmt * (0.35 + 0.65 * mudGrit);
+        mudLit += uLightColor * uLightIntensity * mudSpec * 0.24;
 
-        float mudCover = smoothstep(0.05, 0.68, mudAmt + (mudGrit - 0.42) * 0.26);
-        col = mix(col, mudLit, clamp(mudCover * 0.97, 0.0, 0.98));
+        // Fiber-wicking seepage mask: valleys trap dark earth first, raised tuft tips feather out along wool fibers!
+        float valleyWick = mix(1.32, 0.56, detailH);
+        float fiberEdge = (g1 * 0.6 + g2 * 0.4 - 0.5) * 0.28 * smoothstep(0.03, 0.38, mudAmt);
+        float mudCover = smoothstep(0.04, 0.84, mudAmt * valleyWick + fiberEdge);
+        col = mix(col, mudLit, clamp(mudCover * 0.90, 0.0, 0.90));
       }
 
       // 3C. Grounded Contact AO Shadow & Glossy Soapy Meniscus directly under the dedicated 3D Volumetric Foam Blanket!
@@ -675,29 +680,33 @@ export const RUG_FRAG = /* glsl */ `
     }
 
     // =========================================================
-    // UV INSPECTION LAMP (🔦 验污灯): Mutes rug pattern into calm UV slate and fluoresces
-    // any missed dirt (amber/orange-red), leftover soap foam (electric cyan), or dampness (cool blue)!
+    // DARK-ROOM UV FLUORESCENCE LAMP:
+    // Whole studio dims to deep twilight indigo while the rug pattern remains subtly
+    // legible underneath, and stubborn stains / dry dust specks / leftover suds glow crisply!
     // =========================================================
     if (uInspectMode > 0.004) {
-      float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      vec3 uvBase = mix(vec3(lum), vec3(0.10, 0.13, 0.27) * (0.45 + 0.95 * lum), 0.78) * 0.48;
-      float scanPulse = 0.87 + 0.13 * sin(uTime * 5.0 + vWorldPos.x * 3.6 - vWorldPos.z * 3.6);
+      float lum = dot(baseColor, vec3(0.299, 0.587, 0.114));
+      // Deep atmospheric UV indigo base preserving unmistakable rug motif & wool relief!
+      vec3 uvBase = mix(vec3(lum), baseColor, 0.24) * vec3(0.14, 0.18, 0.44) * (0.42 + 0.82 * detailAo)
+        + vec3(0.012, 0.016, 0.048);
+      float scanPulse = 0.88 + 0.12 * sin(uTime * 4.5 + vWorldPos.x * 3.2 - vWorldPos.z * 3.2);
 
-      float heavyDirt = clamp(mudAmt * 1.45 + stainAmt * 1.65 + grimeAmt * 1.65, 0.0, 1.0);
-      float dryDustGlow = smoothstep(0.03, 0.55, dustAmt);
-      float heavyDirtGlow = smoothstep(0.025, 0.42, heavyDirt);
-      float foamGlow = smoothstep(0.025, 0.42, foamAmt);
-      float wetGlow = smoothstep(0.10, 0.65, wetAmt) * (1.0 - clamp(heavyDirtGlow + foamGlow * 0.85, 0.0, 0.85));
+      float heavyDirt = clamp(mudAmt * 1.45 + stainAmt * 1.65 + grimeAmt * 1.60, 0.0, 1.0);
+      float dustGrain = 0.42 + 0.58 * vNoise(vWorldPos.xz * 34.0);
+      float dryDustGlow = smoothstep(0.18, 0.78, dustAmt) * dustGrain;
+      float heavyDirtGlow = smoothstep(0.06, 0.48, heavyDirt);
+      float foamGlow = smoothstep(0.025, 0.40, foamAmt);
+      float wetGlow = smoothstep(0.12, 0.68, wetAmt) * (1.0 - clamp(heavyDirtGlow + foamGlow * 0.85, 0.0, 0.85));
 
       vec3 uvCol = uvBase;
-      // 1. Damp / wet fibers -> calm luminous sapphire-blue
-      uvCol = mix(uvCol, vec3(0.18, 0.52, 0.98) * (0.78 + 0.22 * scanPulse), wetGlow * 0.58);
-      // 2. Unrinsed soap foam -> real UV optical-brightener electric cyan!
-      uvCol = mix(uvCol, vec3(0.12, 0.95, 1.0) * (0.85 + 0.25 * scanPulse), foamGlow * 0.88);
-      // 3. Dry dust veil -> glowing warm amber-gold
-      uvCol = mix(uvCol, vec3(1.0, 0.78, 0.16) * (0.85 + 0.22 * scanPulse), dryDustGlow * 0.76);
-      // 4. Stubborn mud, coffee rings & oily grime -> vivid fluorescent orange-red!
-      uvCol = mix(uvCol, vec3(1.0, 0.34, 0.08) * (0.92 + 0.28 * scanPulse), heavyDirtGlow * 0.94);
+      // 1. Damp / wet fibers -> luminous sapphire-blue sheen
+      uvCol += vec3(0.12, 0.46, 0.96) * (0.76 + 0.24 * scanPulse) * wetGlow * 0.55;
+      // 2. Dry airborne dust -> delicate speckled fluorescent gold (never drowns the whole rug flat yellow!)
+      uvCol = mix(uvCol, vec3(0.98, 0.78, 0.22) * (0.82 + 0.22 * scanPulse), dryDustGlow * 0.46);
+      // 3. Unrinsed soap foam -> real UV optical-brightener electric cyan!
+      uvCol = mix(uvCol, vec3(0.16, 0.95, 1.0) * (0.88 + 0.24 * scanPulse), foamGlow * 0.92);
+      // 4. Stubborn mud, coffee/wine rings & grime -> vivid fluorescent coral-orange!
+      uvCol = mix(uvCol, vec3(1.0, 0.36, 0.12) * (0.94 + 0.26 * scanPulse), heavyDirtGlow * 0.95);
 
       col = mix(col, uvCol, uInspectMode);
     }
@@ -781,6 +790,9 @@ export const BINDING_FRAG = /* glsl */ `
   uniform float uSheen;
   uniform float uSheenMult;
   uniform vec3 uSheenColor;
+  uniform vec3 uBindingTint;
+  uniform float uBindingTintAmt;
+  uniform float uInspectMode;
 
   uniform vec3 uLightDir;
   uniform vec3 uLightColor;
@@ -800,8 +812,11 @@ export const BINDING_FRAG = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 H = normalize(L + V);
 
-    // Sample the rug's authentic interior border color at this exact perimeter station
+    // Sample the rug's authentic interior border color at this exact perimeter station (with optional soft yarn tint)
     vec3 borderColor = texture2D(uAlbedo, clamp(vRugUv, 0.012, 0.988)).rgb;
+    if (uBindingTintAmt > 0.001) {
+      borderColor = mix(borderColor, uBindingTint, uBindingTintAmt);
+    }
     // Tightly twisted whipstitch yarn reads ~6% denser & warmer than flat cut-pile tips
     vec3 yarnBase = pow(max(borderColor, vec3(0.005)), vec3(1.05)) * 0.96;
 
@@ -869,6 +884,12 @@ export const BINDING_FRAG = /* glsl */ `
       vec3 ambient = uAmbientColor * uAmbientIntensity;
       col = yarnAlbedo * (ambient * totalOcc + direct * mix(0.45, 1.0, totalOcc));
       col += (uSheenColor * woolRim + uLightColor * uLightIntensity * woolSpec) * totalOcc;
+    }
+
+    if (uInspectMode > 0.004) {
+      float lumB = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 uvBorder = vec3(lumB) * vec3(0.16, 0.21, 0.48) + vec3(0.01, 0.015, 0.04);
+      col = mix(col, uvBorder, uInspectMode);
     }
 
     gl_FragColor = vec4(col, 1.0);

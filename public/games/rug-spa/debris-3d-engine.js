@@ -268,13 +268,23 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     leaf1: 9,
     leaf2: 9,
     leaf3: 9,
-    clod0: 22,
-    clod1: 20,
-    grit: 76,
-    biscuit: 20,
-    twig: 14,
-    pine: 12,
-    fur: 22
+    clod0: 20,
+    clod1: 18,
+    grit: 84,
+    biscuit: 42,
+    twig: 12,
+    pine: 10,
+    fur: 44
+  };
+
+  // Curated indoor-story debris mixes so each rug tells its own story instead of uniform outdoor leaves+soil!
+  const DEBRIS_PROFILES = {
+    pet:      { leaf: 0.22, clod: 0.14, grit: 0.36, biscuit: 0.72, twig: 0.0,  pine: 0.0,  fur: 1.0  },
+    playroom: { leaf: 0.0,  clod: 0.0,  grit: 0.52, biscuit: 0.96, twig: 0.0,  pine: 0.0,  fur: 0.34 },
+    salon:    { leaf: 0.0,  clod: 0.08, grit: 0.50, biscuit: 0.48, twig: 0.0,  pine: 0.0,  fur: 0.46 },
+    entryway: { leaf: 0.56, clod: 0.48, grit: 0.88, biscuit: 0.36, twig: 0.34, pine: 0.26, fur: 0.22 },
+    attic:    { leaf: 0.22, clod: 0.16, grit: 0.74, biscuit: 0.30, twig: 0.18, pine: 0.12, fur: 0.76 },
+    default:  { leaf: 0.45, clod: 0.36, grit: 0.65, biscuit: 0.58, twig: 0.25, pine: 0.20, fur: 0.60 }
   };
 
   const TYPE_MATS = {
@@ -403,13 +413,28 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
     markAllDirty();
   }
 
-  function populate(seed = 1.0, density = 1.0) {
+  function populate(seed = 1.0, density = 1.0, options = null) {
     items.length = 0;
+    const profileKey = options?.profile && DEBRIS_PROFILES[options.profile] ? options.profile : 'default';
+    const profile = DEBRIS_PROFILES[profileKey];
+    const protectCenter = Boolean(options?.protectCenter);
     const clusters = [];
     for (let c = 0; c < 6; c++) {
+      let cu = 0.14 + hash1(seed * 11.3 + c * 4.7) * 0.72;
+      let cv = 0.14 + hash1(seed * 17.9 + c * 6.1) * 0.72;
+      if (protectCenter) {
+        const dx = cu - 0.5;
+        const dy = cv - 0.5;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.24) {
+          const ang = dist > 0.001 ? Math.atan2(dy, dx) : (c * 1.15);
+          cu = Math.max(0.14, Math.min(0.86, 0.5 + Math.cos(ang) * 0.26));
+          cv = Math.max(0.14, Math.min(0.86, 0.5 + Math.sin(ang) * 0.26));
+        }
+      }
       clusters.push({
-        u: 0.14 + hash1(seed * 11.3 + c * 4.7) * 0.72,
-        v: 0.14 + hash1(seed * 17.9 + c * 6.1) * 0.72,
+        u: cu,
+        v: cv,
         r: 0.14 + hash1(seed * 23.1 + c * 2.9) * 0.16
       });
     }
@@ -425,7 +450,15 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
 
     for (const type of TYPES) {
       const cap = COUNTS[type];
-      const want = Math.min(cap, Math.round(cap * Math.max(0, Math.min(1, density))));
+      const profileKeyForType =
+        type.startsWith('leaf') ? 'leaf' :
+        type.startsWith('clod') ? 'clod' :
+        type === 'grit'         ? 'grit' :
+        type === 'biscuit'      ? 'biscuit' :
+        type === 'fur'          ? 'fur' :
+        type === 'pine'         ? 'pine' : 'twig';
+      const typeWeight = profile[profileKeyForType] ?? 0.5;
+      const want = Math.min(cap, Math.round(cap * Math.max(0, Math.min(1, density)) * typeWeight));
       const soundKind = SOUND_KIND[type];
       const palKey =
         type.startsWith('leaf') ? 'leaf' :
@@ -457,6 +490,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             v = 0.08 + nextRand() * 0.84;
           }
           if (u < 0.06 || u > 0.94 || v < 0.06 || v > 0.94) continue;
+          if (protectCenter && Math.hypot(u - 0.5, v - 0.5) < 0.16 && nextRand() < 0.82) continue;
           if (!alphaSampler || alphaSampler(u, v) >= 0.62) {
             found = true;
             break;

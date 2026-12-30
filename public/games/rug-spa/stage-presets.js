@@ -204,22 +204,22 @@ export function buildCourtyardDapplePlane(THREE) {
 
 export function buildFloorDrain(THREE) {
   const g = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xbec5cc, roughness: 0.34, metalness: 0.84 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.9, metalness: 0.2 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.014, 0.54), steelMat);
-  base.position.y = 0.005;
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xb5afa5, roughness: 0.42, metalness: 0.68 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x35322e, roughness: 0.92, metalness: 0.15 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.012, 0.48), steelMat);
+  base.position.y = 0.004;
   base.receiveShadow = true;
   g.add(base);
-  const recess = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), darkMat);
+  const recess = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), darkMat);
   recess.rotation.x = -Math.PI / 2;
-  recess.position.y = 0.013;
+  recess.position.y = 0.011;
   g.add(recess);
   for (let i = -3; i <= 3; i++) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.006, 0.026), steelMat);
-    bar.position.set(0, 0.014, i * 0.056);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.005, 0.022), steelMat);
+    bar.position.set(0, 0.012, i * 0.048);
     bar.receiveShadow = true;
     g.add(bar);
   }
-  g.position.set(3.25, 0, 2.05);
+  g.position.set(2.95, 0, -2.35);
   return g;
 }

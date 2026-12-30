@@ -1444,6 +1444,33 @@ html[data-app-mode="play"] .rug-btn-tag {
   text-overflow: ellipsis;
 }
 
+.uv-legend-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uv-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.uv-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.uv-dot.stain { background: #ff5c24; color: rgba(255, 92, 36, 0.72); }
+.uv-dot.dust  { background: #f6c433; color: rgba(246, 196, 51, 0.72); }
+.uv-dot.foam  { background: #26ecff; color: rgba(38, 236, 255, 0.75); }
+
 .play-status-hud.sparkle .play-step-hint {
   color: var(--accent);
 }

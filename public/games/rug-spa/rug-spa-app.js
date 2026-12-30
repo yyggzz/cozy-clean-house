@@ -271,18 +271,54 @@ const sharedUniforms = {
   uResolution: { value: drawBufSize }
 };
 
+const UV_BG_COLOR = new THREE.Color(0x101426);
+const UV_HEMI_SKY = new THREE.Color(0x3a4288);
+const UV_HEMI_GROUND = new THREE.Color(0x121528);
+const UV_FILL_COLOR = new THREE.Color(0x5a58d8);
+const daylightRig = {
+  bgColor: new THREE.Color(0xd5cec2),
+  hemiSkyColor: new THREE.Color(0xf6f8fc),
+  hemiGroundColor: new THREE.Color(0x8e887e),
+  fillColor: new THREE.Color(0xcfe0ff),
+  keyInt: 1.85,
+  hemiInt: 0.50,
+  spotInt: 22,
+  fillInt: 0.42,
+  envInt: 0.72,
+  exposure: 1.0
+};
+let lastAppliedUvBlend = -1;
+
+function applyUvStudioBlend(uvAmt) {
+  const t = Math.max(0, Math.min(1, uvAmt));
+  if (Math.abs(t - lastAppliedUvBlend) < 0.0005) return;
+  lastAppliedUvBlend = t;
+  scene.background.copy(daylightRig.bgColor).lerp(UV_BG_COLOR, t);
+  scene.fog.color.copy(scene.background);
+  keyLight.intensity = daylightRig.keyInt * (1.0 - t * 0.86);
+  windowSpot.intensity = daylightRig.spotInt * (1.0 - t * 0.94);
+  hemiLight.intensity = daylightRig.hemiInt * (1.0 - t * 0.56);
+  hemiLight.color.copy(daylightRig.hemiSkyColor).lerp(UV_HEMI_SKY, t);
+  hemiLight.groundColor.copy(daylightRig.hemiGroundColor).lerp(UV_HEMI_GROUND, t);
+  fillLight.color.copy(daylightRig.fillColor).lerp(UV_FILL_COLOR, t);
+  fillLight.intensity = daylightRig.fillInt * (1.0 - t * 0.12) + t * 0.28;
+  scene.environmentIntensity = daylightRig.envInt * (1.0 - t * 0.78);
+  renderer.toneMappingExposure = daylightRig.exposure * (1.0 - t * 0.12);
+}
+
 function updateLighting() {
   const p = LIGHT_PRESETS[currentLightPreset];
   const fp = FLOOR_PRESETS[currentFloorPreset] || FLOOR_PRESETS.terrazzo;
   const horizonBg = fp.fog?.[currentLightPreset] ?? p.bg;
-  scene.background.setHex(horizonBg);
-  scene.fog.color.setHex(horizonBg);
+  daylightRig.bgColor.setHex(horizonBg);
+  daylightRig.keyInt = p.keyInt;
+  daylightRig.hemiInt = p.hemiInt;
+  daylightRig.spotInt = p.spotInt;
+  daylightRig.fillInt = p.fillInt;
+  daylightRig.envInt = p.envInt;
+  daylightRig.exposure = p.exposure;
+
   keyLight.color.copy(p.keyColor);
-  keyLight.intensity = p.keyInt;
-  hemiLight.intensity = p.hemiInt;
-  fillLight.intensity = p.fillInt;
-  scene.environmentIntensity = p.envInt;
-  renderer.toneMappingExposure = p.exposure;
 
   const rad = (sunAngleDeg * Math.PI) / 180;
   keyLight.position.set(
@@ -293,7 +329,6 @@ function updateLighting() {
 
   // Sync warm window sunbeam pool with the sun direction!
   windowSpot.color.setHex(p.spotColor);
-  windowSpot.intensity = p.spotInt;
   windowSpot.position.set(
     Math.cos(rad) * (p.keyDist * 0.82),
     p.keyElev * 1.15,
@@ -301,6 +336,9 @@ function updateLighting() {
   );
   windowSpot.target.position.set(-Math.cos(rad) * 0.45, 0, -Math.sin(rad) * 0.45);
   windowSpot.target.updateMatrixWorld();
+
+  lastAppliedUvBlend = -1;
+  applyUvStudioBlend(sharedUniforms.uInspectMode.value);
 
   sharedUniforms.uLightDir.value.copy(keyLight.position).normalize();
   sharedUniforms.uLightColor.value.copy(p.keyColor);
@@ -481,11 +519,16 @@ function applyStageDirtToRug(stageCfg, overrideSeed = null) {
     mud: st.mud ?? 1.0,
     stain: st.stain ?? 1.0,
     grime: st.grime ?? 1.0,
-    dust: st.dust ?? 1.0
+    dust: st.dust ?? 1.0,
+    protectCenter: Boolean(st.protectCenter),
+    stainHue: st.stainHue || 'coffee'
   });
   if (activeDebrisField) {
     activeDebrisField.syncPileHeight(getEffectivePileTopY(activeRugThickness, 0.92));
-    activeDebrisField.populate(seed + 3.1, st.debrisDensity ?? 0.92);
+    activeDebrisField.populate(seed + 3.1, st.debrisDensity ?? 0.92, {
+      profile: st.debrisProfile || 'default',
+      protectCenter: Boolean(st.protectCenter)
+    });
   }
   recomputeActiveWashStats();
   syncWashProgressUI(false);
@@ -510,7 +553,9 @@ function getOrCreateWashSurface(rug, topW, topD, alphaSampler, startClean = fals
       mud: st.mud ?? 1.0,
       stain: st.stain ?? 1.0,
       grime: st.grime ?? 1.0,
-      dust: st.dust ?? 1.0
+      dust: st.dust ?? 1.0,
+      protectCenter: Boolean(st.protectCenter),
+      stainHue: st.stainHue || 'coffee'
     });
   }
   washCache.set(rug.id, surf);
@@ -534,7 +579,10 @@ function getOrCreateDebrisField(rug, topW, topD, alphaSampler, startClean = fals
     field.clearAll();
   } else {
     const st = stageCfg || getEffectiveStage(rug);
-    field.populate((st.dirtSeed ?? hashStringSeed(rug.id)) + 3.1, st.debrisDensity ?? 0.92);
+    field.populate((st.dirtSeed ?? hashStringSeed(rug.id)) + 3.1, st.debrisDensity ?? 0.92, {
+      profile: st.debrisProfile || 'default',
+      protectCenter: Boolean(st.protectCenter)
+    });
   }
   debrisCache.set(rug.id, { field, widthWorld: topW, depthWorld: topD });
   return field;
@@ -907,7 +955,11 @@ function syncWashProgressUI(triggerCelebrate = false) {
     const hintEl = document.getElementById('playStepHint');
     if (hintEl) {
       if (uvInspectEnabled) {
-        hintEl.textContent = '验污中：橙红 污渍 · 金黄 干灰 · 青蓝 残泡水汽';
+        hintEl.innerHTML = '<span class="uv-legend-row">'
+          + '<span class="uv-legend-chip"><span class="uv-dot stain"></span>污渍</span>'
+          + '<span class="uv-legend-chip"><span class="uv-dot dust"></span>干灰</span>'
+          + '<span class="uv-legend-chip"><span class="uv-dot foam"></span>残泡水汽</span>'
+          + '</span>';
       } else if (studioMode === 'groom') {
         hintEl.textContent = '顺毛理绒中 · 轻滑绒面梳出丝绒光影';
       } else if (showSpotHint) {
@@ -1281,6 +1333,9 @@ async function showRug(index, opts = {}) {
       uSheen: { value: rug.sheen },
       uSheenMult: sharedUniforms.uSheenMult,
       uSheenColor: { value: rug.sheenColor },
+      uBindingTint: { value: rug.bindingTint || new THREE.Color(0xffffff) },
+      uBindingTintAmt: { value: rug.bindingTintAmt ?? 0.0 },
+      uInspectMode: sharedUniforms.uInspectMode,
       uLightDir: sharedUniforms.uLightDir,
       uLightColor: sharedUniforms.uLightColor,
       uLightIntensity: sharedUniforms.uLightIntensity,
@@ -2237,7 +2292,9 @@ function animate() {
 
   const targetUv = uvInspectEnabled ? 1.0 : 0.0;
   uvInspectSmooth += (targetUv - uvInspectSmooth) * Math.min(1, dt * 10);
-  sharedUniforms.uInspectMode.value = uvInspectSmooth < 0.002 ? 0.0 : uvInspectSmooth;
+  const uvLevel = uvInspectSmooth < 0.002 ? 0.0 : (uvInspectSmooth > 0.998 ? 1.0 : uvInspectSmooth);
+  sharedUniforms.uInspectMode.value = uvLevel;
+  applyUvStudioBlend(uvLevel);
   sharedUniforms.uTime.value += dt;
   // Gentle afternoon courtyard tree-shadow breeze drift across the studio floor
   courtyardDappleMesh.position.x = Math.sin(sharedUniforms.uTime.value * 0.38) * 0.18;
