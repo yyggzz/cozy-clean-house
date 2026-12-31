@@ -45,13 +45,15 @@ export function createCameraInputController(ctx) {
   function computeFitRadius(rug, phi) {
     if (!rug) return 6.4;
     const halfV = Math.tan((camera.fov * Math.PI) / 360);
-    const aspect = Math.max(0.65, camera.aspect || 1.5);
+    const rawAspect = camera.aspect || 1.5;
+    const isPortraitMobile = rawAspect < 0.85;
+    const aspect = Math.max(0.38, rawAspect);
     const padW = rug.width + (rug.hasFringe ? 0.62 : 0.36);
     const padD = rug.depth + 0.36;
     const apparentH = padD * Math.max(0.45, Math.cos(phi)) + rug.thickness * 1.5;
-    const rV = (apparentH * 0.63) / halfV;
-    const rH = (padW * 0.68) / (halfV * aspect);
-    return Math.max(5.8, Math.min(13.2, Math.max(rV, rH)));
+    const rV = (apparentH * (isPortraitMobile ? 0.74 : 0.63)) / halfV;
+    const rH = (padW * (isPortraitMobile ? 0.58 : 0.68)) / (halfV * aspect);
+    return Math.max(5.8, Math.min(16.5, Math.max(rV, rH)));
   }
 
   const camState = {

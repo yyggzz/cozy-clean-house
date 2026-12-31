@@ -1951,6 +1951,39 @@ html[data-app-mode="play"] .rug-btn-tag {
   stroke-linejoin: round;
 }
 
+/* Soft Atelier Corner Framing Vignette (Sunlit Workshop -> Cozy Warm Night Lamp Pool) */
+.stage-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 48%,
+    rgba(255, 250, 240, 0) 56%,
+    rgba(38, 28, 18, 0.11) 86%,
+    rgba(28, 20, 12, 0.22) 100%
+  );
+  transition: background 0.35s ease, opacity 0.35s ease;
+}
+
+html[data-theme="dark"] .stage-vignette {
+  background: radial-gradient(
+    ellipse 70% 66% at 50% 48%,
+    rgba(255, 210, 145, 0) 44%,
+    rgba(16, 11, 7, 0.36) 80%,
+    rgba(10, 7, 4, 0.62) 100%
+  );
+}
+
+html.uv-dark-room .stage-vignette {
+  background: radial-gradient(
+    ellipse 74% 68% at 50% 48%,
+    rgba(26, 36, 92, 0) 46%,
+    rgba(10, 14, 34, 0.42) 84%,
+    rgba(6, 9, 24, 0.66) 100%
+  );
+}
+
 @media (max-width: 720px) {
   .play-brand-pill { top: 10px; left: 8px; }
   .play-top-right { top: 10px; right: 8px; gap: 5px; }
@@ -1958,27 +1991,151 @@ html[data-app-mode="play"] .rug-btn-tag {
   .play-icon-btn { width: 40px; height: 40px; }
   .play-back-btn { width: 40px; height: 40px; }
   .play-status-hud {
-    top: 62px;
+    top: 58px;
     max-width: calc(100vw - 16px);
-    min-height: 40px;
-    padding: 5px 12px 5px 8px;
+    min-height: 38px;
+    padding: 4px 12px 4px 8px;
   }
-  .milestone-banner { top: 110px; }
-  .play-tool-rack { right: 8px; top: 112px; bottom: 10px; }
-  .play-rack-card, .play-uv-card, .play-rewash-pill { width: 76px; }
-  .play-rack-card { padding: 6px 4px; }
-  .rack-tool-img { width: 46px; height: 42px; }
-  .play-rewash-pill { min-height: 40px; padding: 8px 6px; }
-  .play-uv-card { min-height: 48px; }
+  .milestone-banner { top: 104px; }
+
+  /* Mobile Bottom Horizontal Scrollable Linen Tool Tray (Frees 100% of Middle Rug Area!) */
+  .play-tool-rack {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .play-rack-card {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    max-height: none;
+    height: 76px;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 7px;
+    gap: 6px;
+    border-radius: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+  .rack-mode-switch {
+    display: flex;
+    flex-direction: column;
+    width: 44px;
+    flex-shrink: 0;
+    height: 100%;
+    justify-content: space-between;
+    padding: 2px;
+  }
+  .rack-mode-btn {
+    flex: 1;
+    padding: 0;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+  }
+  .rack-tools-col {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    height: 100%;
+    gap: 5px;
+  }
+  .rack-tool-btn {
+    width: 56px;
+    height: 64px;
+    flex-shrink: 0;
+    padding: 3px 3px 4px;
+    border-radius: 11px;
+    justify-content: center;
+  }
+  .rack-tool-btn:hover {
+    transform: translateY(-2px);
+  }
+  .rack-tool-btn.active {
+    transform: translateY(-4px);
+  }
+  .rack-tool-img {
+    width: 42px;
+    height: 36px;
+  }
+  .rack-tool-name {
+    font-size: 10.5px;
+  }
+  .rack-sep {
+    width: 1px;
+    height: 44px;
+    border-top: none;
+    border-left: 1px dashed var(--stitch);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+  .rack-groom-act {
+    width: 52px;
+    height: 60px;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+  }
+  .play-uv-card {
+    width: 56px;
+    height: 76px;
+    min-height: 76px;
+    flex-shrink: 0;
+    padding: 6px 4px 5px;
+    border-radius: 15px;
+    justify-content: center;
+  }
+  .play-uv-card:hover {
+    transform: translateY(-2px);
+  }
+  .play-uv-card.uv-active {
+    transform: translateY(-3px);
+  }
+  .play-uv-badge {
+    top: 4px;
+    right: 4px;
+    font-size: 7.5px;
+  }
+  .play-uv-icon {
+    width: 28px;
+    height: 22px;
+  }
+  .play-uv-icon svg {
+    width: 28px;
+    height: 22px;
+  }
+  .play-uv-label {
+    font-size: 10px;
+  }
+  .play-rewash-pill {
+    width: 46px;
+    height: 76px;
+    min-height: 76px;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 4px;
+    border-radius: 14px;
+    font-size: 10px;
+  }
   html[data-app-mode="play"] .left-rail {
     width: 144px;
     left: 8px;
-    top: 112px;
-    bottom: 12px;
+    top: 106px;
+    bottom: 96px;
     z-index: 22;
   }
   html[data-app-mode="play"] .rail-reopen-btn {
-    top: 112px;
+    top: 106px;
     left: 8px;
     min-height: 40px;
     padding: 8px 12px;

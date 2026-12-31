@@ -17,7 +17,15 @@ import { createFoamBlanket } from './foam-3d-engine.js';
 import { createWaterSheet } from './water-3d-engine.js';
 import { createAsmrAudioEngine } from './asmr-audio.js';
 import { STAGE_STORAGE_KEY, FLOOR_KEY, THEME_KEY, hashStringSeed, createStageStore } from './stage-store.js';
-import { createLightPresets, FLOOR_PRESETS, buildFloorRoughnessTex, buildCourtyardDapplePlane, buildFloorDrain } from './stage-presets.js';
+import {
+  createLightPresets,
+  createNightLampPreset,
+  FLOOR_PRESETS,
+  buildFloorRoughnessTex,
+  buildCourtyardDapplePlane,
+  buildFloorDrain,
+  buildAtelierProps
+} from './stage-presets.js';
 import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js';
 import { createRugGeometryBuilders } from './rug-geometry.js';
 import { createGroomTools3D } from './groom-tools-3d.js';
@@ -226,6 +234,14 @@ fillLight.position.set(-5, 5, -4);
 scene.add(fillLight);
 
 const LIGHT_PRESETS = createLightPresets(THREE);
+const NIGHT_LAMP_PRESET = createNightLampPreset(THREE);
+const DAY_HEMI_SKY = new THREE.Color(0xf6f8fc);
+const DAY_HEMI_GROUND = new THREE.Color(0x8e887e);
+const DAY_FILL_COLOR = new THREE.Color(0xcfe0ff);
+
+function isNightAtelierActive() {
+  return !IS_STUDIO_MODE && document.documentElement.getAttribute('data-theme') === 'dark';
+}
 
 
 const savedFloor = localStorage.getItem(FLOOR_KEY);
@@ -307,10 +323,16 @@ function applyUvStudioBlend(uvAmt) {
 }
 
 function updateLighting() {
-  const p = LIGHT_PRESETS[currentLightPreset];
+  const nightMode = isNightAtelierActive();
+  const p = nightMode ? NIGHT_LAMP_PRESET : LIGHT_PRESETS[currentLightPreset];
   const fp = FLOOR_PRESETS[currentFloorPreset] || FLOOR_PRESETS.terrazzo;
-  const horizonBg = fp.fog?.[currentLightPreset] ?? p.bg;
+  const horizonBg = nightMode
+    ? p.bg
+    : (fp.fog?.[currentLightPreset] ?? p.bg);
   daylightRig.bgColor.setHex(horizonBg);
+  daylightRig.hemiSkyColor.copy(nightMode ? p.hemiSky : DAY_HEMI_SKY);
+  daylightRig.hemiGroundColor.copy(nightMode ? p.hemiGround : DAY_HEMI_GROUND);
+  daylightRig.fillColor.copy(nightMode ? p.fillColor : DAY_FILL_COLOR);
   daylightRig.keyInt = p.keyInt;
   daylightRig.hemiInt = p.hemiInt;
   daylightRig.spotInt = p.spotInt;
@@ -320,21 +342,25 @@ function updateLighting() {
 
   keyLight.color.copy(p.keyColor);
 
-  const rad = (sunAngleDeg * Math.PI) / 180;
+  const rad = ((nightMode ? 54 : sunAngleDeg) * Math.PI) / 180;
   keyLight.position.set(
     Math.cos(rad) * p.keyDist,
     p.keyElev,
     Math.sin(rad) * p.keyDist
   );
 
-  // Sync warm window sunbeam pool with the sun direction!
+  // Sync warm window sunbeam / evening pendant lamp pool over the rug
   windowSpot.color.setHex(p.spotColor);
   windowSpot.position.set(
-    Math.cos(rad) * (p.keyDist * 0.82),
-    p.keyElev * 1.15,
-    Math.sin(rad) * (p.keyDist * 0.82)
+    nightMode ? 0.55 : Math.cos(rad) * (p.keyDist * 0.82),
+    nightMode ? 5.2 : p.keyElev * 1.15,
+    nightMode ? 0.45 : Math.sin(rad) * (p.keyDist * 0.82)
   );
-  windowSpot.target.position.set(-Math.cos(rad) * 0.45, 0, -Math.sin(rad) * 0.45);
+  windowSpot.target.position.set(
+    nightMode ? 0 : -Math.cos(rad) * 0.45,
+    0,
+    nightMode ? 0 : -Math.sin(rad) * 0.45
+  );
   windowSpot.target.updateMatrixWorld();
 
   lastAppliedUvBlend = -1;
@@ -342,9 +368,9 @@ function updateLighting() {
 
   sharedUniforms.uLightDir.value.copy(keyLight.position).normalize();
   sharedUniforms.uLightColor.value.copy(p.keyColor);
-  sharedUniforms.uLightIntensity.value = p.keyInt * 0.68;
+  sharedUniforms.uLightIntensity.value = p.keyInt * (nightMode ? 0.72 : 0.68);
   sharedUniforms.uAmbientColor.value.copy(p.ambientColor);
-  sharedUniforms.uAmbientIntensity.value = p.hemiInt * 0.96;
+  sharedUniforms.uAmbientIntensity.value = p.hemiInt * (nightMode ? 1.12 : 0.96);
   if (lowPerfMode) renderer.shadowMap.needsUpdate = true;
 }
 updateLighting();
@@ -406,6 +432,10 @@ sharedSoilNormal.anisotropy = 8;
 
 const floorDrain = buildFloorDrain(THREE);
 scene.add(floorDrain);
+
+// Cozy Linen Atelier workshop perimeter props (plant, folded linen towels, wash bucket & brush)
+const atelierProps = !IS_STUDIO_MODE ? buildAtelierProps(THREE) : null;
+if (atelierProps) scene.add(atelierProps);
 
 const floorCache = new Map();
 let floorApplySeq = 0;
@@ -709,6 +739,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
   const prevFoamVis = activeFoamBlanket?.mesh?.visible ?? false;
   const prevGroomVis = spaToolVis?.root?.visible ?? false;
+  const prevPropsVis = atelierProps?.visible ?? false;
   const prevSpotVis = spotGuideGroup.visible;
   const prevRugScaleY = rugRoot.scale.y;
   const prevRugScaleX = rugRoot.scale.x;
@@ -724,13 +755,16 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
   if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = false;
   if (spaToolVis?.root) spaToolVis.root.visible = false;
+  if (atelierProps) atelierProps.visible = false;
   spotGuideGroup.visible = false;
   rugRoot.scale.set(1, 1, 1);
   debrisRoot.scale.set(1, 1, 1);
   sharedUniforms.uInspectMode.value = 0.0;
   sharedUniforms.uSweepStrength.value = 0.0;
   applyUvStudioBlend(0.0);
-  courtyardDappleMesh.material.opacity = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
+  courtyardDappleMesh.material.opacity = isNightAtelierActive()
+    ? 0.0
+    : (LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55);
 
   let dataUrl = null;
   try {
@@ -759,6 +793,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
     if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
     if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = prevFoamVis;
     if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
+    if (atelierProps) atelierProps.visible = prevPropsVis;
     spotGuideGroup.visible = prevSpotVis;
     rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
     debrisRoot.scale.set(prevRugScaleX, prevDebrisScaleY, prevRugScaleX);
@@ -1898,6 +1933,7 @@ const playUvBtn = document.getElementById('playUvBtn');
 const playUvLabel = document.getElementById('playUvLabel');
 function setUvInspectMode(nextEnabled) {
   uvInspectEnabled = Boolean(nextEnabled);
+  document.documentElement.classList.toggle('uv-dark-room', uvInspectEnabled);
   if (playUvBtn) {
     playUvBtn.classList.toggle('uv-active', uvInspectEnabled);
   }
@@ -2103,6 +2139,10 @@ function applyTheme(theme) {
   const sunSvg = document.getElementById('playSunSvg');
   if (moonSvg) moonSvg.style.display = isDark ? 'none' : 'block';
   if (sunSvg) sunSvg.style.display = isDark ? 'block' : 'none';
+  if (!IS_STUDIO_MODE) {
+    updateLighting();
+    syncContactShadowOffset();
+  }
 }
 const savedTheme = localStorage.getItem(THEME_KEY) ||
   (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -2132,6 +2172,12 @@ function handleResize() {
     Math.max(2, Math.floor(drawBufSize.x * rtScale)),
     Math.max(2, Math.floor(drawBufSize.y * rtScale))
   );
+  const curRug = RUGS[activeRugIndex];
+  const activeCamKey = document.querySelector('[data-cam].active')?.dataset.cam;
+  if (curRug && (activeCamKey === 'front' || activeCamKey === 'top' || !activeCamKey)) {
+    const phiUse = CAM_PRESETS[activeCamKey || 'front']?.phi ?? camState.targetPhi;
+    camState.targetRadius = computeFitRadius(curRug, phiUse);
+  }
 }
 new ResizeObserver(handleResize).observe(stageWrap);
 handleResize();
@@ -2302,10 +2348,12 @@ function animate() {
   sharedUniforms.uInspectMode.value = uvLevel;
   applyUvStudioBlend(uvLevel);
   sharedUniforms.uTime.value += dt;
-  // Gentle afternoon courtyard tree-shadow breeze drift across the studio floor
+  // Gentle afternoon courtyard tree-shadow breeze drift across the studio floor (hidden at night!)
   courtyardDappleMesh.position.x = Math.sin(sharedUniforms.uTime.value * 0.38) * 0.18;
   courtyardDappleMesh.position.z = -0.4 + Math.cos(sharedUniforms.uTime.value * 0.29) * 0.14;
-  const baseDapple = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
+  const baseDapple = isNightAtelierActive()
+    ? 0.0
+    : (LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55);
   courtyardDappleMesh.material.opacity = baseDapple * (1.0 - uvInspectSmooth);
 
   // Diagonal warm sunlit sheen ribbon gliding smoothly across freshly dried wool
