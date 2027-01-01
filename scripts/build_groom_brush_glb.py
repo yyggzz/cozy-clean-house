@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
 Flagship Industrial-Design Hard-Surface CAD Builder (Blender 4.0+ bpy) for Cozy Clean House.
-Models the Scandinavian Sculpted Walnut & Champagne-Brass Natural Horsehair Carpet Brush:
-  - Smooth tapered solid inner bristle core (BristleCore) + 4 concentric outward-flaring
-    layered fibrous hair-card skirts (BristleSkirt) with seamless perimeter UVs so Three.js
-    renders thousands of razor-fine, wispy natural horsehair strands with zero plastic pegs!
+Models the Scandinavian Sculpted Wood & Champagne-Brass Brush Body (paired with 2,800 real 3D
+instanced individual horsehair strands in Three.js for true volumetric bristle realism!):
+  - Dark recessed drilled bristle-socket base plate (y = 0.300 .. 0.326)
   - Machined satin champagne-brass perimeter collar band with 6 flush micro brass pins
-  - Ergonomically waisted honey-walnut palm grip body with lengthwise woodgrain UVs,
-    silky concave finger-grip waist, and flush inlaid champagne-brass oval maker medallion
+  - Ergonomically waisted contoured wood palm grip body with clean lengthwise UVs
+  - Flush inlaid champagne-brass oval maker medallion on the crown
 
 Canonical Coordinate Convention (1:1 in Three.js after +90 deg X root rotation & glTF Y-up export):
-  Y = 0.000 : Exact bottom tips of the feathered natural horsehair bristles touching the rug pile
+  Y = 0.300 : Underside of the drilled wood/brass bristle-socket bed (real 3D bristles extend 0.315 -> 0.000)
   X         : Brush length (-0.95 .. +0.95, perpendicular to stroke direction)
   Z         : Brush width  (-0.46 .. +0.46)
 """
@@ -47,7 +46,6 @@ def set_smooth(obj, angle_deg=48.0):
 
 
 def apply_lengthwise_wood_uv(obj):
-    """Map woodgrain cleanly lengthwise along X (long axis of brush) with gentle Z wrap."""
     mesh = obj.data
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -56,7 +54,7 @@ def apply_lengthwise_wood_uv(obj):
         for loop in face.loops:
             co = loop.vert.co
             u = co.x * 0.52 + 0.5
-            v = co.z * 0.88 + (co.y - 0.55) * 0.28 + 0.5
+            v = co.z * 0.90 + (co.y - 0.55) * 0.24 + 0.5
             loop[uv_layer].uv = (u, v)
     bm.to_mesh(mesh)
     bm.free()
@@ -149,139 +147,37 @@ def build_lofted_stadium(name, stations, segs=64, mat=None, parent=None, cap_bot
     return finalize_mesh(name, bm, mat=mat, parent=parent, smooth_angle=smooth_angle)
 
 
-def build_bristle_skirt_shell(name, hs_top, rad_top, flare, y_bot, y_top, u_tiles, u_phase, segs=80, v_rings=6, mat=None, parent=None, cap_bottom=False, wavy_amp=0.0):
-    """
-    Build a continuous perimeter bristle shell with clean vertical strand UVs:
-      u = wraps smoothly around the brush perimeter (tiled u_tiles times)
-      v = 0.0 at bottom bristle tips -> 1.0 at brass collar root!
-    """
-    bm = bmesh.new()
-    uv_layer = bm.loops.layers.uv.verify()
-    rings = []
-    # Precompute cumulative arc length around perimeter for stretch-free UVs
-    pts0 = [stadium_ring_point(s / segs, hs_top, rad_top, 0.088) for s in range(segs + 1)]
-    arc = [0.0]
-    for s in range(1, segs + 1):
-        arc.append(arc[-1] + math.hypot(pts0[s][0] - pts0[s - 1][0], pts0[s][1] - pts0[s - 1][1]))
-    total_arc = max(0.001, arc[-1])
-
-    for rv in range(v_rings + 1):
-        v = rv / v_rings  # 0 = tips, 1 = collar root
-        y = y_bot + (y_top - y_bot) * v
-        # Gentle natural outward splay toward the soft bristle tips (v -> 0)
-        splay = ((1.0 - v) ** 1.15) * flare
-        ring = []
-        for s in range(segs + 1):
-            bx, bz = pts0[s]
-            nlen = max(0.01, math.hypot(bx * 0.52, bz))
-            nx = (bx * 0.52) / nlen
-            nz = bz / nlen
-            # Subtle organic tuft wave along perimeter so the bristle skirt never looks like a rigid cylinder
-            wave = wavy_amp * (1.0 - v) * (
-                math.sin(arc[s] * 14.0 + u_phase * 6.28) * 0.65
-                + math.sin(arc[s] * 29.0 - u_phase * 12.5) * 0.35
-            )
-            px = bx + nx * (splay + wave)
-            pz = bz + nz * (splay + wave)
-            ring.append(bm.verts.new((px, y, pz)))
-        rings.append(ring)
-
-    for rv in range(v_rings):
-        r0, r1 = rings[rv], rings[rv + 1]
-        v0 = rv / v_rings
-        v1 = (rv + 1) / v_rings
-        for s in range(segs):
-            u0 = (arc[s] / total_arc) * u_tiles + u_phase
-            u1 = (arc[s + 1] / total_arc) * u_tiles + u_phase
-            f = bm.faces.new((r0[s], r1[s], r1[s + 1], r0[s + 1]))
-            f.loops[0][uv_layer].uv = (u0, v0)
-            f.loops[1][uv_layer].uv = (u0, v1)
-            f.loops[2][uv_layer].uv = (u1, v1)
-            f.loops[3][uv_layer].uv = (u1, v0)
-
-    if cap_bottom:
-        c0 = bm.verts.new((0.0, y_bot, 0.0))
-        for s in range(segs):
-            f = bm.faces.new((rings[0][s], rings[0][s + 1], c0))
-            f.loops[0][uv_layer].uv = (0.25, 0.05)
-            f.loops[1][uv_layer].uv = (0.75, 0.05)
-            f.loops[2][uv_layer].uv = (0.5, 0.15)
-
-    return finalize_mesh(name, bm, mat=mat, parent=parent, smooth_angle=60.0)
-
-
 def build_groom_brush(out_glb):
     clear_scene()
 
-    # Material names upgraded 1:1 in groom-tools-3d.js with high-res cathedral walnut & fibrous horsehair maps!
-    m_wood = make_pbr_mat("WalnutWoodGrip", (0.34, 0.19, 0.10), metallic=0.0, roughness=0.52, coat=0.14)
-    m_brass = make_pbr_mat("ChampagneBrass", (0.76, 0.58, 0.30), metallic=0.88, roughness=0.22, coat=0.26)
-    m_bristle_core = make_pbr_mat("HorsehairCore", (0.22, 0.15, 0.095), metallic=0.0, roughness=0.90, coat=0.0)
-    m_bristle_skirt = make_pbr_mat("HorsehairSkirt", (0.28, 0.19, 0.12), metallic=0.0, roughness=0.88, coat=0.0)
-    m_cavity = make_pbr_mat("DarkCavity", (0.05, 0.04, 0.03), metallic=0.08, roughness=0.72, coat=0.0)
+    m_wood = make_pbr_mat("WalnutWoodGrip", (0.38, 0.22, 0.12), metallic=0.0, roughness=0.58, coat=0.08)
+    m_brass = make_pbr_mat("ChampagneBrass", (0.76, 0.58, 0.30), metallic=0.88, roughness=0.24, coat=0.22)
+    m_cavity = make_pbr_mat("DarkCavity", (0.045, 0.032, 0.022), metallic=0.04, roughness=0.86, coat=0.0)
 
     root = bpy.data.objects.new("GroomBrushRoot", None)
     bpy.context.collection.objects.link(root)
 
-    # =========================================================
-    # 1. INNER SOLID FIBROUS HORSEHAIR BRISTLE CORE (Y = 0.016 .. 0.324)
-    # =========================================================
-    core_obj = build_bristle_skirt_shell(
-        "HorsehairCoreMesh",
-        hs_top=0.425, rad_top=0.355,
-        flare=0.034, y_bot=0.016, y_top=0.324,
-        u_tiles=5.0, u_phase=0.0,
-        segs=76, v_rings=5,
-        mat=m_bristle_core, parent=root,
-        cap_bottom=True, wavy_amp=0.008,
-    )
-
-    # =========================================================
-    # 2. 4 CONCENTRIC LAYERED ALPHA-FEATHERED HORSEHAIR SKIRTS (Y = 0.000 .. 0.326)
-    #    Creates soft, dense, wispy multi-depth natural bristles with ZERO plastic cylinders!
-    # =========================================================
-    skirt_specs = [
-        ("HorsehairSkirt_Inner", 0.436, 0.366, 0.044, 0.006, 5.5, 0.17, 0.010),
-        ("HorsehairSkirt_Mid",   0.448, 0.378, 0.058, 0.002, 6.0, 0.41, 0.012),
-        ("HorsehairSkirt_Outer", 0.458, 0.388, 0.072, 0.000, 6.5, 0.68, 0.015),
-        ("HorsehairSkirt_Wisp",  0.465, 0.395, 0.086, 0.004, 7.0, 0.89, 0.018),
-    ]
-    skirt_objs = []
-    for sname, hs, rad, fl, yb, ut, uph, wamp in skirt_specs:
-        skirt_objs.append(
-            build_bristle_skirt_shell(
-                sname,
-                hs_top=hs, rad_top=rad,
-                flare=fl, y_bot=yb, y_top=0.326,
-                u_tiles=ut, u_phase=uph,
-                segs=84, v_rings=5,
-                mat=m_bristle_skirt, parent=root,
-                cap_bottom=False, wavy_amp=wamp,
-            )
-        )
-
-    # Recessed dark shadow seating seam where bristles enter the brass collar
-    gasket_obj = build_lofted_stadium(
-        "BristleSeamGasket",
+    # 1. Dark Recessed Drilled Bristle-Socket Plate (Y = 0.296 .. 0.328)
+    #    All 2,800 real 3D individual horsehair strands anchor cleanly into this dark socket bed!
+    build_lofted_stadium(
+        "BristleSocketBed",
         [
-            (0.308, 0.458, 0.394, 0.09, 0.0),
-            (0.328, 0.468, 0.404, 0.09, 0.0),
+            (0.296, 0.456, 0.392, 0.090, 0.0),
+            (0.328, 0.468, 0.404, 0.092, 0.0),
         ],
-        segs=68,
+        segs=72,
         mat=m_cavity,
         parent=root,
         cap_bottom=True,
         cap_top=False,
     )
 
-    # =========================================================
-    # 3. MACHINED SATIN CHAMPAGNE-BRASS COLLAR BAND (Y = 0.324 .. 0.408)
-    # =========================================================
-    collar_obj = build_lofted_stadium(
+    # 2. Machined Satin Champagne-Brass Collar Band (Y = 0.322 .. 0.408)
+    build_lofted_stadium(
         "BrassCollarBand",
         [
-            (0.324, 0.472, 0.416, 0.092, 0.0),
-            (0.332, 0.482, 0.426, 0.092, 0.0),
+            (0.322, 0.472, 0.416, 0.092, 0.0),
+            (0.330, 0.482, 0.426, 0.092, 0.0),
             (0.398, 0.482, 0.426, 0.092, 0.0),
             (0.408, 0.474, 0.418, 0.092, 0.0),
         ],
@@ -293,7 +189,6 @@ def build_groom_brush(out_glb):
         smooth_angle=38.0,
     )
 
-    pin_objs = []
     for t_pin in (0.0, 0.16, 0.34, 0.5, 0.66, 0.84):
         px, pz = stadium_ring_point(t_pin, 0.484, 0.428, 0.092)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=0.013, location=(px, 0.366, pz))
@@ -302,17 +197,14 @@ def build_groom_brush(out_glb):
         pin.parent = root
         pin.data.materials.append(m_brass)
         set_smooth(pin, 55.0)
-        pin_objs.append(pin)
 
-    # =========================================================
-    # 4. SCULPTED ERGONOMIC WALNUT PALM GRIP BODY (Y = 0.405 .. 0.726)
-    # =========================================================
+    # 3. Sculpted Ergonomic Matte-Oiled Walnut Palm Grip Body (Y = 0.405 .. 0.726)
     wood_body = build_lofted_stadium(
         "SculptedWoodBody",
         [
             (0.405, 0.478, 0.422, 0.092, 0.000),
             (0.436, 0.488, 0.434, 0.096, 0.000),
-            (0.496, 0.456, 0.398, 0.138, 0.000),  # ergonomic concave finger-grip waist
+            (0.496, 0.456, 0.398, 0.138, 0.000),
             (0.556, 0.474, 0.418, 0.105, 0.004),
             (0.618, 0.464, 0.406, 0.095, 0.014),
             (0.668, 0.424, 0.362, 0.082, 0.026),
@@ -328,7 +220,7 @@ def build_groom_brush(out_glb):
         smooth_angle=58.0,
     )
 
-    medallion_obj = build_lofted_stadium(
+    build_lofted_stadium(
         "BrassTopMedallion",
         [
             (0.758, 0.105, 0.062, 0.0, 0.006),
@@ -343,21 +235,16 @@ def build_groom_brush(out_glb):
         smooth_angle=44.0,
     )
 
-    # =========================================================
-    # 5. APPLY +90 DEG X EXPORT ROTATION & TAILORED UVs
-    #    (Preserve custom perimeter bristle UVs on Core + Skirts!)
-    # =========================================================
     root.rotation_euler = (math.pi / 2.0, 0.0, 0.0)
     bpy.context.view_layer.update()
 
-    keep_uv_objs = {core_obj, *skirt_objs}
     bpy.ops.object.select_all(action="DESELECT")
     for obj in list(bpy.data.objects):
         if obj.type == "MESH":
             bpy.context.view_layer.objects.active = obj
             if obj == wood_body:
                 apply_lengthwise_wood_uv(obj)
-            elif obj not in keep_uv_objs:
+            else:
                 apply_world_box_uv(obj, uv_scale=1.6)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_glb)), exist_ok=True)
@@ -369,7 +256,7 @@ def build_groom_brush(out_glb):
         export_materials="EXPORT",
     )
     size = os.path.getsize(out_glb)
-    print(f"EXPORTED LAYERED-HORSEHAIR GROOM BRUSH CAD GLB: {out_glb} ({size:,} bytes, {size/1024:.1f} KB)")
+    print(f"EXPORTED WOOD+BRASS BRUSH BODY GLB: {out_glb} ({size:,} bytes, {size/1024:.1f} KB)")
 
 
 if __name__ == "__main__":
