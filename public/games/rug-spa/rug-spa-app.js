@@ -708,7 +708,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   snapCam.aspect = canvasAspect;
   snapCam.updateProjectionMatrix();
 
-  const phi = 0.72; // crisp boutique elevated front-angled framing
+  const phi = 0.015; // crisp symmetrical top-down flat-lay editorial framing (neat & square!)
   const halfV = Math.tan((snapCam.fov * Math.PI) / 360);
   // Fit strictly within the inner 4:3 crop window regardless of ultrawide or portrait browser shape!
   const cropAspect = 4 / 3;
@@ -719,8 +719,8 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const padW = rug.width * (rug.hasFringe ? 1.24 : 1.15);
   const padD = rug.depth * 1.18;
   const rW = (padW * 0.5) / Math.max(0.15, effHalfH);
-  const rD = (padD * 0.5 * cosP) / Math.max(0.15, effHalfV) + padD * 0.42 * sinP;
-  const r = Math.max(rW, rD, 3.6);
+  const rD = (padD * 0.5) / Math.max(0.15, effHalfV);
+  const r = Math.max(rW, rD, 3.8);
 
   snapCam.position.set(0, 0.04 + r * cosP, r * sinP);
   snapCam.lookAt(0, 0.04, 0);
@@ -1665,6 +1665,9 @@ function syncSpaToolVisibility() {
   spaToolVis.brushGroup.visible = activeTool === 'brush';
   spaToolVis.combGroup.visible = activeTool === 'comb';
   spaToolVis.root.scale.setScalar(r);
+  if (isGroomTool(activeTool)) {
+    spaToolVis.ensureModelLoaded(activeTool);
+  }
 
   washTools3D.setActiveWashTool(activeTool, r);
 
@@ -1976,6 +1979,9 @@ function setStudioMode(nextMode) {
   });
   if (playWashRack) playWashRack.classList.toggle('hidden', studioMode !== 'wash');
   if (playGroomRack) playGroomRack.classList.toggle('hidden', studioMode !== 'groom');
+  if (studioMode === 'groom') {
+    spaToolVis.preloadAll();
+  }
   setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
   syncWashProgressUI(false);
 }
@@ -2404,14 +2410,20 @@ function animate() {
   brushRuntime.targetTilt *= Math.max(0, 1 - dt * 6);
 
   if (spaToolVis.root.visible) {
-    const hoverLift = (activeTool === 'palm' ? 0.012 : 0.075) * (1.0 - brushRuntime.pressAmt * 0.88);
+    const hoverLift = (activeTool === 'palm' ? 0.055 : 0.068) * (1.0 - brushRuntime.pressAmt * 0.88);
+    const overheadT = Math.max(0, Math.min(1, (0.62 - camState.phi) / 0.46));
+    const sightScale = getActiveBrushRadius() * (1.0 - overheadT * 0.12);
+    spaToolVis.root.scale.setScalar(sightScale);
     spaToolVis.root.position.x += (brushRuntime.worldX - spaToolVis.root.position.x) * Math.min(1, dt * 28);
     spaToolVis.root.position.z += (brushRuntime.worldZ - spaToolVis.root.position.z) * Math.min(1, dt * 28);
     spaToolVis.root.position.y = pileTopY + hoverLift;
-    spaToolVis.root.rotation.set(brushRuntime.tilt, brushRuntime.yaw, 0, 'YXZ');
     if (activeTool === 'palm') {
-      spaToolVis.discMat.opacity = 0.58 + brushRuntime.pressAmt * 0.32;
+      // Keep human right hand reaching naturally from player's bottom-right (wrist swivel handled softly inside updateToolAnim)
+      spaToolVis.root.rotation.set(0, 0, 0, 'YXZ');
+    } else {
+      spaToolVis.root.rotation.set(brushRuntime.tilt * 0.72, brushRuntime.yaw, 0, 'YXZ');
     }
+    spaToolVis.updateToolAnim(activeTool, brushRuntime.pressing, dt, brushRuntime.lastDirX, brushRuntime.lastDirZ);
   }
 
   if (washTools3D.root.visible) {

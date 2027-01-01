@@ -188,6 +188,19 @@ export function buildCourtyardDapplePlane(THREE) {
   drawCluster(405, 110, 18, 120, 4.7);
   drawCluster(390, 415, 16, 115, 8.1);
   drawCluster(95, 395, 14, 105, 11.9);
+
+  // Smooth elliptical edge mask so the dapple plane dissolves seamlessly to 0 alpha well before its borders
+  // (prevents any straight rectangular edge seam when zooming the camera far out!)
+  g.globalCompositeOperation = 'destination-in';
+  const edgeMask = g.createRadialGradient(S * 0.5, S * 0.5, S * 0.16, S * 0.5, S * 0.5, S * 0.47);
+  edgeMask.addColorStop(0.0, 'rgba(0, 0, 0, 1.0)');
+  edgeMask.addColorStop(0.68, 'rgba(0, 0, 0, 0.85)');
+  edgeMask.addColorStop(0.88, 'rgba(0, 0, 0, 0.25)');
+  edgeMask.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  g.fillStyle = edgeMask;
+  g.fillRect(0, 0, S, S);
+  g.globalCompositeOperation = 'source-over';
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({
@@ -196,9 +209,9 @@ export function buildCourtyardDapplePlane(THREE) {
     opacity: 0.78,
     depthWrite: false
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 11.5), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(19.0, 16.5), mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(0.0, 0.0004, -0.4);
+  mesh.position.set(0.0, 0.0004, -0.35);
   return mesh;
 }
 
