@@ -324,7 +324,7 @@ SPECS = [
     ('squeegee', 'squeegee.glb',        (10, 14, -36), 24, 0.84),
     ('dryer',    'air_dryer.glb',       (6, 10, -48),  18, 0.84),
     ('brush',    'groom_brush.glb',     (8, 12, -34),  26, 0.84),
-    ('comb',     'groom_comb.glb',      (10, 14, -36), 24, 0.84),
+    ('comb',     'groom_comb.glb',      (-22, 10, 142), 20, 0.86),
 ]
 
 only_keys = set()

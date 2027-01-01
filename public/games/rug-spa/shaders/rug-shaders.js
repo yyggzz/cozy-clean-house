@@ -542,44 +542,52 @@ export const RUG_FRAG = /* glsl */ `
     if (dustAmt > 0.004 || grimeAmt > 0.004 || mudAmt > 0.004 || foamAmt > 0.004 || wetAmt > 0.004 || slurryAmt > 0.004) {
       float wt = 1.0 / max(uWashTexSize, 64.0);
 
-      // 3A-0. Stratified Dry Dust & Fine Sand Optics:
-      //   - Thin dust  (0..0.38): settles into deep fiber valleys first while yarn tips still breathe color
-      //   - Medium     (0.35..0.68): dulls tuft shoulders with visible fine sand grit
-      //   - Thick drift(0.62..1.00): chalky velvety-matte dust buildup filling crevices & powdering tips!
+      // 3A-0. Physically Lit Stratified Carpet Dust & Fine Grit:
+      //   - Never flat milky white! Real indoor carpet dust is dingy warm grey-taupe/earthy khaki,
+      //     lit by actual directional wool shading + microShadow + detailH tuft relief so fibers stay 3D!
+      //   - Thin dust settles deep in yarn valleys; thick dust drifts coat tuft shoulders with fine grit.
       if (dustAmt > 0.004) {
         float dryMask = 1.0 - wetAmt * 0.80;
-        float sand1 = vNoise(worldGrid * 44.0);
-        float sand2 = vNoise(worldGrid * 102.0 + vec2(7.1, 2.3));
-        float clump = vNoise(worldGrid * 19.5 + vec2(3.4, 9.2));
-        float sandGrit = sand1 * 0.52 + sand2 * 0.48;
+        float sand1 = vNoise(worldGrid * 46.0);
+        float sand2 = vNoise(worldGrid * 112.0 + vec2(7.1, 2.3));
+        float clump = vNoise(worldGrid * 22.0 + vec2(3.4, 9.2));
+        float sandGrit = sand1 * 0.50 + sand2 * 0.50;
 
-        // Three smooth thickness regimes
-        float thinLayer  = smoothstep(0.02, 0.36, dustAmt);
-        float midLayer   = smoothstep(0.28, 0.68, dustAmt);
-        float thickDrift = smoothstep(0.56, 0.94, dustAmt + (clump - 0.5) * 0.14);
+        // Three smooth thickness regimes broken up by organic micro-clumping (zero smooth airbrush fog!)
+        float grainyDust = clamp(dustAmt * (0.82 + 0.36 * clump), 0.0, 1.0);
+        float thinLayer  = smoothstep(0.03, 0.36, grainyDust);
+        float midLayer   = smoothstep(0.26, 0.66, grainyDust);
+        float thickDrift = smoothstep(0.54, 0.94, grainyDust);
 
-        // Thin dust collects in deep yarn crevices; thick drifts bridge up over raised tuft crowns!
-        float valleyBias = mix(mix(1.32, 0.46, detailH), mix(1.06, 0.94, detailH), thickDrift);
+        // Thin dust collects in deep crevices; thick dust also dulls raised tuft crowns while keeping fiber relief
+        float valleyBias = mix(mix(1.34, 0.42, detailH), mix(1.18, 0.78, detailH), thickDrift);
 
-        // Desaturate underlying carpet progressively with thickness
+        // Physically lit surface illumination matching the wool fibers underneath (preserves 3D shadows & AO!)
+        float dustDiff = clamp((dot(N, L) + 0.34) / 1.34, 0.0, 1.0);
+        vec3 dustLit = (uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * dustDiff * microShadow) * macroAo;
+        float tuftRelief = mix(0.60, 1.08, detailH);
+
+        // Dingy muted carpet color underneath (darker + less saturated as dust thickens)
         float colLum = dot(col, vec3(0.299, 0.587, 0.114));
-        vec3 dullDesat = mix(col, vec3(colLum), mix(0.38, 0.78, midLayer));
+        vec3 dullCarpet = mix(col, vec3(colLum) * vec3(0.92, 0.88, 0.82), mix(0.32, 0.68, midLayer));
+        dullCarpet *= mix(1.0, 0.76, midLayer * 0.65 + thickDrift * 0.35);
 
-        // Dust color shifts from shadowy warm-taupe in valleys to paler chalky-sand powder in thick drifts
-        vec3 lightEnv = uAmbientColor * uAmbientIntensity * 1.08 + uLightColor * uLightIntensity * 0.78;
-        vec3 thinDustCol  = mix(vec3(0.42, 0.38, 0.32), vec3(0.54, 0.50, 0.42), sandGrit) * lightEnv;
-        vec3 thickDustCol = mix(vec3(0.58, 0.54, 0.46), vec3(0.71, 0.67, 0.58), sandGrit * 0.7 + clump * 0.3) * lightEnv;
-        vec3 dustColor = mix(thinDustCol, thickDustCol, thickDrift);
+        // Authentic earthy grey-taupe / dusty khaki linear albedo (darker than clean cream wool!)
+        vec3 valleyDustAlb = mix(vec3(0.14, 0.12, 0.095), vec3(0.21, 0.185, 0.15), sandGrit);
+        vec3 driftDustAlb  = mix(vec3(0.22, 0.195, 0.16), vec3(0.33, 0.29, 0.235), sandGrit * 0.65 + clump * 0.35);
+        vec3 dustShaded = mix(valleyDustAlb, driftDustAlb, thickDrift) * dustLit * tuftRelief;
 
-        // Fill deep dark tuft shadows slightly inside thick dust piles (authentic dust-choked matte wool!)
-        float dustCoverage = clamp((thinLayer * 0.30 + midLayer * 0.34 + thickDrift * 0.32) * valleyBias * dryMask, 0.0, 0.88);
-        vec3 dustyTarget = mix(dullDesat, dustColor, mix(0.44, 0.84, thickDrift));
-        col = mix(col, dustyTarget, dustCoverage);
+        // Granular breakup so dust reads as settled dusty grit trapped in wool tufts, never flat paint
+        float gritMask = mix(0.76, 1.18, sandGrit);
+        float dustMix = clamp((thinLayer * 0.24 + midLayer * 0.28 + thickDrift * 0.22) * valleyBias * gritMask * dryMask, 0.0, 0.68);
+        vec3 dustyBlend = mix(dullCarpet, dustShaded, mix(0.46, 0.74, thickDrift));
+        col = mix(col, dustyBlend, dustMix);
 
-        // Fine sunlit quartz-sand & dry lint micro-specks (much denser & crisper inside thick drifts!)
-        float sparkThresh = mix(0.84, 0.68, thickDrift);
-        float sandSpark = smoothstep(sparkThresh, 0.96, sand2) * (0.35 * midLayer + 0.85 * thickDrift) * dryMask;
-        col += vec3(0.64, 0.60, 0.51) * sandSpark * 0.24;
+        // Fine dark mineral grit + subtle matte khaki dust specks trapped between fibers in thicker zones
+        float darkSpeck = smoothstep(0.74, 0.95, sand2) * (0.28 * midLayer + 0.62 * thickDrift) * dryMask;
+        col *= (1.0 - darkSpeck * 0.28);
+        float khakiGrit = smoothstep(0.78, 0.96, sand1) * thickDrift * dryMask * (0.45 + 0.55 * detailH);
+        col = mix(col, vec3(0.36, 0.32, 0.26) * dustLit, khakiGrit * 0.26);
       }
 
       // Subtle greasy sticky sheen on oily/mossy grime
