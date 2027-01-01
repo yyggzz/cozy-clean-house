@@ -2146,7 +2146,8 @@ html.uv-dark-room .stage-vignette {
     padding: 3px;
     gap: 0;
   }
-  .play-brand-title {
+  .play-brand-title,
+  .play-brand-logo {
     display: none;
   }
   .play-pill-sep {
