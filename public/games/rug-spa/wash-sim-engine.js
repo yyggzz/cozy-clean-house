@@ -649,6 +649,25 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       }
     }
 
+    // 4. Stratified dry dust drifts & trodden traffic lane (distinct thick powdery piles vs. light airy areas!)
+    const dustDrifts = [];
+    const laneAngle = (hash1(seed * 13.7 + 5.1) - 0.5) * 1.35;
+    const laneCos = Math.cos(laneAngle);
+    const laneSin = Math.sin(laneAngle);
+    const laneOffset = (hash1(seed * 29.3 + 2.7) - 0.5) * 0.28;
+    if (dustMult > 0.001) {
+      // 5 organic heavy dust-drift pockets (some near edges/corners, some along story zones)
+      for (let i = 0; i < 5; i++) {
+        const pt = pickStoryPoint(seed * 4.19 + i * 7.37 + 91.0);
+        dustDrifts.push({
+          u: pt.u,
+          v: pt.v,
+          r: 0.14 + hash1(seed * 19.7 + i * 6.1) * 0.15,
+          str: (0.62 + hash1(seed * 43.1 + i * 3.7) * 0.38)
+        });
+      }
+    }
+
     for (let y = 0; y < S; y++) {
       const vC = y / (S - 1);
       const v = (vC - WASH_PAD) / WASH_INNER_SPAN;
@@ -672,13 +691,46 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const warpX = fbm2(wx * 0.9, wz * 0.9, seed) * 0.38;
         const warpZ = fbm2(wx * 0.9 + 5.1, wz * 0.9 - 3.4, seed + 2.1) * 0.38;
 
-        // Layer A: Dry airborne dust & fine sand veil across the carpet (strongest in traffic lanes & corners!)
+        // Layer A: Realistic stratified dry dust — light breathable pockets + trodden traffic lane + thick chalky drifts!
         if (dustMult <= 0.001) {
           fDust[idx] = 0;
         } else {
-          const dustCloud = 0.52 + fbm2((wx + warpX) * 1.1, (wz + warpZ) * 1.1, seed + 3.2) * 0.38;
-          const fineSand = fbm2(wx * 6.5, wz * 6.5, seed + 8.1) * 0.14;
-          fDust[idx] = clamp01((dustCloud + fineSand) * 0.84 * intensity * dustMult);
+          // 1) Low airy ambient settling (varies naturally from near-bare 0.06 to light 0.28)
+          const nMacro = fbm2((wx + warpX) * 1.15, (wz + warpZ) * 1.15, seed + 3.2);
+          const lightVeil = clamp01(0.14 + nMacro * 0.16);
+
+          // 2) Sweeping organic foot-traffic dust lane across the rug
+          const cu = u - 0.5;
+          const cv = v - 0.5;
+          const laneWarp = fbm2(wx * 1.45, wz * 1.45, seed + 12.7) * 0.14;
+          const laneDist = Math.abs(cu * laneSin + cv * laneCos - laneOffset + laneWarp);
+          const laneBand = Math.pow(clamp01(1.0 - laneDist / 0.28), 1.65) * (0.28 + 0.16 * clamp01(nMacro * 0.5 + 0.5));
+
+          // 3) Concentrated thick powdery dust drifts & lint-sand pockets
+          let driftAcc = 0;
+          for (let i = 0; i < dustDrifts.length; i++) {
+            const dp = dustDrifts[i];
+            const du = (u - dp.u) * aspect;
+            const dv = v - dp.v;
+            const nEdge = fbm2(wx * 2.4 + i * 3.1, wz * 2.4 - i * 2.7, seed + 6.4) * 0.095;
+            const nGrain = fbm2(wx * 7.8 - i * 1.9, wz * 7.8 + i * 4.1, seed + 15.2) * 0.045;
+            const dd = (Math.hypot(du, dv) + nEdge + nGrain) / dp.r;
+            if (dd < 1.24) {
+              const core = clamp01(1.0 - dd / 1.24);
+              const soft = core * core * (3.0 - 2.0 * core);
+              driftAcc = Math.max(driftAcc, Math.pow(soft, 1.08) * dp.str);
+            }
+          }
+
+          // 4) Subtle corner/perimeter dust settling (where indoor air slows near edges)
+          const edgeR = Math.hypot((u - 0.5) * 1.85, (v - 0.5) * 1.85);
+          const cornerSettle = Math.pow(clamp01((edgeR - 0.62) / 0.58), 1.8) * (0.14 + 0.14 * clamp01(nMacro * 0.5 + 0.5));
+
+          // 5) Fine gritty sand-grain micro-clumping (amplified inside thicker drifts)
+          const fineSand = fbm2(wx * 6.8, wz * 6.8, seed + 8.1) * (0.07 + driftAcc * 0.11);
+
+          const rawDust = lightVeil + laneBand * 0.85 + driftAcc * 0.82 + cornerSettle + fineSand;
+          fDust[idx] = clamp01(rawDust * 0.94 * intensity * dustMult);
         }
 
         // Layer B: Organic fiber-wicking earthy seepage (smooth multi-scale feathery falloff, ZERO hard step cliff!)
@@ -981,7 +1033,9 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
             const oldDust = fDust[idx];
             if (oldDust > 0.002) {
               const dryFactor = 1.0 - fWet[idx] * 0.75;
-              const removed = oldDust * vacRate * 1.45 * dryFactor;
+              // Thin dust clears effortlessly in 1 crisp sweep; thick powdery drifts peel away with tactile weight!
+              const thicknessResist = 1.0 - clamp01((oldDust - 0.45) / 0.55) * 0.24;
+              const removed = oldDust * vacRate * 1.52 * dryFactor * thicknessResist;
               fDust[idx] = clamp01(oldDust - removed);
               dirtyAccum += removed;
               touchedDirt = true;
