@@ -362,7 +362,15 @@ export function createCameraInputController(ctx) {
             const dirZ = vz / movedW;
             brushRuntime.lastDirX = dirX;
             brushRuntime.lastDirZ = dirZ;
-            brushRuntime.targetYaw = Math.atan2(vx, vz);
+            if (movedW > 0.010) {
+              brushRuntime.targetYaw = Math.atan2(vx, vz);
+            }
+            // Low-pass smoothed displacement for rock-steady grooming tool orientation (eliminates jitter & back-and-forth spinning)
+            brushRuntime.smoothDx = (brushRuntime.smoothDx || 0) * 0.68 + vx;
+            brushRuntime.smoothDz = (brushRuntime.smoothDz || 0) * 0.68 + vz;
+            if (Math.hypot(brushRuntime.smoothDx, brushRuntime.smoothDz) > 0.032) {
+              brushRuntime.targetGroomYaw = Math.atan2(brushRuntime.smoothDx, brushRuntime.smoothDz);
+            }
             const speed = movedW / dtSec;
             brushRuntime.targetTilt = hit.overlapsRug ? Math.min(0.24, speed * 0.04) : 0.06;
 
@@ -490,6 +498,8 @@ export function createCameraInputController(ctx) {
         brushRuntime.pressing = false;
         brushRuntime.lastUv = null;
         brushRuntime.lastWorld = null;
+        brushRuntime.smoothDx = 0;
+        brushRuntime.smoothDz = 0;
         brushRuntime.targetTilt = 0;
         asmrAudio.stopStroke();
       }

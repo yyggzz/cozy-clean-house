@@ -1631,6 +1631,10 @@ const brushRuntime = {
   lastDirZ: -1,
   targetYaw: 0,
   yaw: 0,
+  targetGroomYaw: 0,
+  groomYaw: 0,
+  smoothDx: 0,
+  smoothDz: 0,
   targetTilt: 0,
   tilt: 0,
   pressAmt: 0,
@@ -2401,16 +2405,24 @@ function animate() {
     }
   }
 
-  // Shortest-arc smooth yaw rotation aligning brush/comb/vacuum/squeegee with stroke velocity!
+  // Shortest-arc smooth yaw rotation aligning wash tools with stroke velocity
   let dYaw = brushRuntime.targetYaw - brushRuntime.yaw;
   while (dYaw > Math.PI) dYaw -= Math.PI * 2;
   while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-  brushRuntime.yaw += dYaw * Math.min(1, dt * 14);
+  brushRuntime.yaw += dYaw * Math.min(1, dt * 12);
+
+  // Bidirectional 180°-symmetric shortest-arc yaw for grooming brush & carpet rake:
+  // Pushing forward & pulling back along any axis wraps dGroom -> 0 (ZERO 180° spinning!)
+  let dGroom = brushRuntime.targetGroomYaw - brushRuntime.groomYaw;
+  while (dGroom > Math.PI * 0.5) dGroom -= Math.PI;
+  while (dGroom < -Math.PI * 0.5) dGroom += Math.PI;
+  brushRuntime.groomYaw += dGroom * Math.min(1, dt * 7.5);
+
   brushRuntime.tilt += (brushRuntime.targetTilt - brushRuntime.tilt) * Math.min(1, dt * 12);
   brushRuntime.targetTilt *= Math.max(0, 1 - dt * 6);
 
   if (spaToolVis.root.visible) {
-    const hoverLift = (activeTool === 'palm' ? 0.055 : 0.068) * (1.0 - brushRuntime.pressAmt * 0.88);
+    const hoverLift = (activeTool === 'palm' ? 0.012 : 0.064) * (1.0 - brushRuntime.pressAmt * 0.88);
     const overheadT = Math.max(0, Math.min(1, (0.62 - camState.phi) / 0.46));
     const sightScale = getActiveBrushRadius() * (1.0 - overheadT * 0.12);
     spaToolVis.root.scale.setScalar(sightScale);
@@ -2418,12 +2430,11 @@ function animate() {
     spaToolVis.root.position.z += (brushRuntime.worldZ - spaToolVis.root.position.z) * Math.min(1, dt * 28);
     spaToolVis.root.position.y = pileTopY + hoverLift;
     if (activeTool === 'palm') {
-      // Keep human right hand reaching naturally from player's bottom-right (wrist swivel handled softly inside updateToolAnim)
       spaToolVis.root.rotation.set(0, 0, 0, 'YXZ');
     } else {
-      spaToolVis.root.rotation.set(brushRuntime.tilt * 0.72, brushRuntime.yaw, 0, 'YXZ');
+      spaToolVis.root.rotation.set(brushRuntime.tilt * 0.45, brushRuntime.groomYaw, 0, 'YXZ');
     }
-    spaToolVis.updateToolAnim(activeTool, brushRuntime.pressing, dt, brushRuntime.lastDirX, brushRuntime.lastDirZ);
+    spaToolVis.updateToolAnim(activeTool, brushRuntime.pressing, dt);
   }
 
   if (washTools3D.root.visible) {

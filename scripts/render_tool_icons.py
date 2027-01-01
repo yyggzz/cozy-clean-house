@@ -323,6 +323,8 @@ SPECS = [
     ('rinse',    'pressure_gun.glb',    (6, 12, -52),  16, 0.84),
     ('squeegee', 'squeegee.glb',        (10, 14, -36), 24, 0.84),
     ('dryer',    'air_dryer.glb',       (6, 10, -48),  18, 0.84),
+    ('brush',    'groom_brush.glb',     (8, 12, -34),  26, 0.84),
+    ('comb',     'groom_comb.glb',      (10, 14, -36), 24, 0.84),
 ]
 
 only_keys = set()
@@ -349,21 +351,9 @@ for key, glb_name, rot_deg, elev_deg, fill_ratio in SPECS:
     fit_and_render(imported, out_png, rot_deg=rot_deg, elev_deg=elev_deg, fill_ratio=fill_ratio)
     print(f'[OK] Rendered {key} -> {out_png}')
 
-# Also render the 3 physical grooming tools in identical studio lighting
+# Also render the cozy lambswool grooming mitt icon for 'palm' ('抚摸')
 if should_render('palm'):
     reset_scene()
     palm_objs = build_groom_palm()
     fit_and_render(palm_objs, os.path.join(OUT_DIR, 'palm.png'), rot_deg=(18, -10, -28), elev_deg=42, fill_ratio=0.82)
     print('[OK] Rendered palm')
-
-if should_render('brush'):
-    reset_scene()
-    brush_objs = build_groom_brush()
-    fit_and_render(brush_objs, os.path.join(OUT_DIR, 'brush.png'), rot_deg=(10, 8, -32), elev_deg=26, fill_ratio=0.82)
-    print('[OK] Rendered brush')
-
-if should_render('comb'):
-    reset_scene()
-    comb_objs = build_groom_comb()
-    fit_and_render(comb_objs, os.path.join(OUT_DIR, 'comb.png'), rot_deg=(8, 10, -34), elev_deg=24, fill_ratio=0.84)
-    print('[OK] Rendered comb')

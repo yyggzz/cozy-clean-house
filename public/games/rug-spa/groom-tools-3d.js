@@ -1,11 +1,9 @@
 /**
  * 3D Nap Grooming Tool Visuals
- * - Lazy-loaded photorealistic PBR GLB hero models:
- *     * palm  : Gentle warm right hand with rolled oatmeal-linen knit cuff
- *     * brush : Scandinavian sculpted walnut & brushed-brass horsehair spa brush
- *     * comb  : Japanese pale hinoki-wood wide-tooth carpet grooming comb
- * - Instant lightweight procedural fallbacks until each GLB finishes streaming.
- * - Soft grounded warm-umber contact AO shadow & tactile press/stroke micro-animation.
+ * - palm  : Silky warm-ivory feathered touch aura (no severed hand — pure tactile wool-petting feel)
+ * - brush : Lazy-loaded Blender CAD GLB — Scandinavian sculpted oak & champagne-brass natural boar-bristle brush
+ * - comb  : Lazy-loaded Blender CAD GLB — Professional 28-tine T-bar carpet grooming rake (aluminum, brass & oak)
+ * - Enhanced with procedural Scandinavian oak woodgrain & brushed-metal micro-bump PBR textures.
  */
 
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
@@ -17,9 +15,9 @@ function buildGroomContactShadowTexture(THREE) {
   c.height = S;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(S * 0.5, S * 0.5, 4, S * 0.5, S * 0.5, S * 0.48);
-  grad.addColorStop(0.0, 'rgba(34, 24, 16, 0.54)');
-  grad.addColorStop(0.42, 'rgba(38, 28, 18, 0.28)');
-  grad.addColorStop(0.76, 'rgba(42, 30, 20, 0.08)');
+  grad.addColorStop(0.0, 'rgba(34, 24, 16, 0.50)');
+  grad.addColorStop(0.42, 'rgba(38, 28, 18, 0.25)');
+  grad.addColorStop(0.76, 'rgba(42, 30, 20, 0.07)');
   grad.addColorStop(1.0, 'rgba(42, 30, 20, 0.0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, S, S);
@@ -28,14 +26,79 @@ function buildGroomContactShadowTexture(THREE) {
   return tex;
 }
 
+function buildCraftPbrTextures(THREE) {
+  // 1. Warm Scandinavian Oak Woodgrain (albedo + subtle pore bump)
+  const wCol = document.createElement('canvas');
+  wCol.width = 256; wCol.height = 256;
+  const wg = wCol.getContext('2d');
+  wg.fillStyle = '#cfab82';
+  wg.fillRect(0, 0, 256, 256);
+
+  const wBmp = document.createElement('canvas');
+  wBmp.width = 256; wBmp.height = 256;
+  const wbg = wBmp.getContext('2d');
+  wbg.fillStyle = '#808080';
+  wbg.fillRect(0, 0, 256, 256);
+
+  for (let x = 0; x < 256; x++) {
+    const wave = Math.sin(x * 0.16) * 0.5 + Math.sin(x * 0.41 + 1.3) * 0.3 + Math.sin(x * 0.87 + 0.5) * 0.2;
+    const tone = Math.floor(wave * 15);
+    wg.fillStyle = `rgb(${206 + tone}, ${170 + Math.floor(tone * 0.88)}, ${130 + Math.floor(tone * 0.72)})`;
+    wg.fillRect(x, 0, 1, 256);
+    const bVal = Math.floor(128 + wave * 28);
+    wbg.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+    wbg.fillRect(x, 0, 1, 256);
+  }
+  for (let i = 0; i < 420; i++) {
+    const s1 = Math.sin(i * 127.1 + 11.3) * 43758.5453;
+    const s2 = Math.sin(i * 269.5 + 37.7) * 43758.5453;
+    const px = (s1 - Math.floor(s1)) * 256;
+    const py = (s2 - Math.floor(s2)) * 256;
+    wg.fillStyle = i % 2 === 0 ? 'rgba(136, 98, 62, 0.20)' : 'rgba(238, 214, 184, 0.16)';
+    wg.fillRect(px, py, 1.5, 22 + (i % 26));
+    wbg.fillStyle = i % 2 === 0 ? 'rgba(65,65,65,0.28)' : 'rgba(195,195,195,0.22)';
+    wbg.fillRect(px, py, 1.5, 20);
+  }
+
+  // 2. Fine Brushed Metal Linear Micro-Grain (aluminum & champagne brass)
+  const mBmp = document.createElement('canvas');
+  mBmp.width = 256; mBmp.height = 256;
+  const mg = mBmp.getContext('2d');
+  mg.fillStyle = '#808080';
+  mg.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    const h = Math.sin(y * 91.7 + 13.3) * 43758.5453;
+    const v = Math.floor(106 + (h - Math.floor(h)) * 44);
+    mg.fillStyle = `rgb(${v},${v},${v})`;
+    mg.fillRect(0, y, 256, 1);
+  }
+
+  const mkTex = (canvas, isColor, repX = 1.6, repY = 1.6) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.anisotropy = 4;
+    return t;
+  };
+
+  return {
+    oakMap: mkTex(wCol, true, 1.4, 1.4),
+    oakBump: mkTex(wBmp, false, 1.4, 1.4),
+    metalBump: mkTex(mBmp, false, 2.0, 2.0)
+  };
+}
+
 export function createGroomTools3D(THREE, scene) {
   const root = new THREE.Group();
   root.visible = false;
 
   const gltfLoader = new GLTFLoader();
   const shadowTex = buildGroomContactShadowTexture(THREE);
+  const craftMaps = buildCraftPbrTextures(THREE);
 
-  function makeContactShadow(w, d, opacity = 0.68, ox = 0, oz = 0) {
+  function makeContactShadow(w, d, opacity = 0.64, ox = 0, oz = 0) {
     const mat = new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
@@ -50,21 +113,21 @@ export function createGroomTools3D(THREE, scene) {
   }
 
   // =========================================================
-  // 1. Palm — Gentle Stroking Right Hand + Soft Warm Touch Aura
+  // 1. Palm — Silky Warm-Ivory Feathered Touch Aura (no hand mesh!)
   // =========================================================
   const palmGroup = new THREE.Group();
 
   const palmCanvas = document.createElement('canvas');
-  palmCanvas.width = 128;
-  palmCanvas.height = 128;
+  palmCanvas.width = 192;
+  palmCanvas.height = 192;
   const pg = palmCanvas.getContext('2d');
-  const grad = pg.createRadialGradient(64, 64, 2, 64, 64, 60);
-  grad.addColorStop(0.0, 'rgba(255, 248, 240, 0.34)');
-  grad.addColorStop(0.42, 'rgba(255, 245, 234, 0.16)');
-  grad.addColorStop(0.75, 'rgba(255, 244, 234, 0.04)');
-  grad.addColorStop(1.0, 'rgba(255, 244, 234, 0.0)');
+  const grad = pg.createRadialGradient(96, 96, 4, 96, 96, 90);
+  grad.addColorStop(0.0, 'rgba(255, 250, 242, 0.44)');
+  grad.addColorStop(0.36, 'rgba(255, 246, 232, 0.22)');
+  grad.addColorStop(0.72, 'rgba(252, 240, 224, 0.07)');
+  grad.addColorStop(1.0, 'rgba(252, 240, 224, 0.0)');
   pg.fillStyle = grad;
-  pg.fillRect(0, 0, 128, 128);
+  pg.fillRect(0, 0, 192, 192);
   const palmTex = new THREE.CanvasTexture(palmCanvas);
   palmTex.colorSpace = THREE.SRGBColorSpace;
 
@@ -73,54 +136,63 @@ export function createGroomTools3D(THREE, scene) {
   const discMat = new THREE.MeshBasicMaterial({
     map: palmTex,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.62,
     depthWrite: false
   });
   const innerDisc = new THREE.Mesh(discGeo, discMat);
-  innerDisc.position.y = 0.004;
-  innerDisc.scale.set(0.92, 1.0, 1.08);
+  innerDisc.position.y = 0.006;
+  innerDisc.scale.set(0.96, 1.0, 1.12);
+  innerDisc.renderOrder = 2;
   palmGroup.add(innerDisc);
 
-  const palmShadow = makeContactShadow(1.65, 1.38, 0.56, 0.14, 0.14);
-  palmShadow.mesh.visible = false;
-  palmGroup.add(palmShadow.mesh);
-
-  const palmRig = new THREE.Group();
-  palmGroup.add(palmRig);
+  // Whisper-soft outer breathing shimmer ring when gently stroking
+  const haloRingGeo = new THREE.RingGeometry(0.84, 0.90, 56);
+  haloRingGeo.rotateX(-Math.PI / 2);
+  const haloRingMat = new THREE.MeshBasicMaterial({
+    color: 0xfff6e8,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false
+  });
+  const haloRing = new THREE.Mesh(haloRingGeo, haloRingMat);
+  haloRing.position.y = 0.008;
+  haloRing.scale.set(0.94, 1.0, 1.08);
+  haloRing.renderOrder = 2;
+  palmGroup.add(haloRing);
   root.add(palmGroup);
 
   // =========================================================
-  // 2. Soft Brush — Walnut & Brushed-Brass Horsehair Spa Brush
+  // 2. Soft Brush — Scandinavian Oak & Brass Boar-Bristle Brush
   // =========================================================
   const brushGroup = new THREE.Group();
   const brushFallback = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8f5b3a, roughness: 0.44, metalness: 0.04 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.28, metalness: 0.82 });
-  const bristleMat = new THREE.MeshStandardMaterial({ color: 0x5c4636, roughness: 0.88, metalness: 0.0 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xc29263, roughness: 0.44, metalness: 0.04 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.26, metalness: 0.84 });
+  const bristleMat = new THREE.MeshStandardMaterial({ color: 0x6a533e, roughness: 0.88, metalness: 0.0 });
 
-  const bristleGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.26, 28);
-  bristleGeo.scale(1.0, 1.0, 0.52);
+  const bristleGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.28, 28);
+  bristleGeo.scale(1.0, 1.0, 0.50);
   const bristleMesh = new THREE.Mesh(bristleGeo, bristleMat);
-  bristleMesh.position.y = 0.13;
+  bristleMesh.position.y = 0.14;
   bristleMesh.castShadow = true;
   brushFallback.add(bristleMesh);
 
-  const collarGeo = new THREE.CylinderGeometry(0.78, 0.76, 0.07, 28);
-  collarGeo.scale(1.0, 1.0, 0.54);
+  const collarGeo = new THREE.CylinderGeometry(0.78, 0.76, 0.08, 28);
+  collarGeo.scale(1.0, 1.0, 0.52);
   const collarMesh = new THREE.Mesh(collarGeo, brassMat);
-  collarMesh.position.y = 0.28;
+  collarMesh.position.y = 0.30;
   collarMesh.castShadow = true;
   brushFallback.add(collarMesh);
 
   const backGeo = new THREE.SphereGeometry(0.79, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  backGeo.scale(1.0, 0.48, 0.54);
+  backGeo.scale(1.0, 0.48, 0.52);
   const backMesh = new THREE.Mesh(backGeo, woodMat);
-  backMesh.position.y = 0.30;
+  backMesh.position.y = 0.32;
   backMesh.castShadow = true;
   brushFallback.add(backMesh);
   brushGroup.add(brushFallback);
 
-  const brushShadow = makeContactShadow(2.25, 1.32, 0.72, 0, 0);
+  const brushShadow = makeContactShadow(2.22, 1.28, 0.68, 0, 0);
   brushGroup.add(brushShadow.mesh);
 
   const brushRig = new THREE.Group();
@@ -128,28 +200,33 @@ export function createGroomTools3D(THREE, scene) {
   root.add(brushGroup);
 
   // =========================================================
-  // 3. Wide-Tooth Comb — Japanese Hinoki Wood Carpet Comb
+  // 3. Carpet Grooming Rake — 28-Tine Professional T-Bar Rake
   // =========================================================
   const combGroup = new THREE.Group();
   const combFallback = new THREE.Group();
-  const hinokiMat = new THREE.MeshStandardMaterial({ color: 0xe2be8e, roughness: 0.42, metalness: 0.03 });
-  const toothMat = new THREE.MeshStandardMaterial({ color: 0xc99c68, roughness: 0.48, metalness: 0.04 });
+  const aluMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, roughness: 0.28, metalness: 0.86 });
+  const tineFallbackMat = new THREE.MeshStandardMaterial({ color: 0xc0bcb5, roughness: 0.24, metalness: 0.88 });
 
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.28, 0.18), hinokiMat);
-  spine.position.set(0, 0.42, 0);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.13, 0.14), aluMat);
+  spine.position.set(0, 0.36, 0);
   spine.castShadow = true;
   combFallback.add(spine);
 
-  const toothGeo = new THREE.CylinderGeometry(0.045, 0.03, 0.32, 10);
-  for (let i = -4; i <= 4; i++) {
-    const tooth = new THREE.Mesh(toothGeo, toothMat);
-    tooth.position.set(i * 0.19, 0.16, 0);
+  const toothGeo = new THREE.CylinderGeometry(0.014, 0.009, 0.32, 8);
+  for (let i = -9; i <= 9; i++) {
+    const tooth = new THREE.Mesh(toothGeo, tineFallbackMat);
+    tooth.position.set(i * 0.098, 0.16, -0.02);
     tooth.castShadow = true;
     combFallback.add(tooth);
   }
+  const fbHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.05, 16), woodMat);
+  fbHandle.position.set(0, 0.84, 0.36);
+  fbHandle.rotation.x = 0.66;
+  fbHandle.castShadow = true;
+  combFallback.add(fbHandle);
   combGroup.add(combFallback);
 
-  const combShadow = makeContactShadow(2.22, 0.86, 0.66, 0, 0.03);
+  const combShadow = makeContactShadow(2.28, 0.82, 0.62, 0, -0.02);
   combGroup.add(combShadow.mesh);
 
   const combRig = new THREE.Group();
@@ -157,10 +234,35 @@ export function createGroomTools3D(THREE, scene) {
   root.add(combGroup);
 
   // =========================================================
-  // Lazy GLB Loading + Box3 Auto-Normalization
+  // Lazy GLB Loading + Material Craft Enhancement + Box3 Grounding
   // =========================================================
-  const loadedFlags = { palm: false, brush: false, comb: false };
   const loadPromises = new Map();
+
+  function upgradeCraftMaterial(mat) {
+    if (!mat) return;
+    const name = mat.name || '';
+    if (name.includes('OakWoodGrip')) {
+      mat.map = craftMaps.oakMap;
+      mat.bumpMap = craftMaps.oakBump;
+      mat.bumpScale = 0.008;
+      mat.roughness = 0.44;
+      mat.metalness = 0.02;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.92;
+    } else if (name.includes('BrushedAluminum') || name.includes('ChampagneBrass') || name.includes('FineSteelTine')) {
+      mat.bumpMap = craftMaps.metalBump;
+      mat.bumpScale = 0.003;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 1.15;
+    } else if (name.includes('NaturalBristle') || name.includes('DarkBristleCore')) {
+      mat.bumpMap = craftMaps.oakBump;
+      mat.bumpScale = 0.012;
+      mat.roughness = 0.88;
+      mat.metalness = 0.0;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.62;
+    } else if ('envMapIntensity' in mat) {
+      mat.envMapIntensity = 0.85;
+    }
+    mat.needsUpdate = true;
+  }
 
   function normalizeAndMount(gltfScene, rig, opts) {
     gltfScene.traverse((obj) => {
@@ -168,94 +270,50 @@ export function createGroomTools3D(THREE, scene) {
       obj.castShadow = true;
       obj.receiveShadow = false;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((m) => {
-        if (!m) return;
-        if ('envMapIntensity' in m) m.envMapIntensity = opts.envMapIntensity ?? 0.9;
-        if (typeof opts.minRoughness === 'number' && typeof m.roughness === 'number') {
-          m.roughness = Math.max(opts.minRoughness, m.roughness);
-        }
-        if (typeof opts.roughnessMult === 'number' && typeof m.roughness === 'number') {
-          m.roughness = Math.min(1.0, Math.max(0.08, m.roughness * opts.roughnessMult));
-        }
-        m.needsUpdate = true;
-      });
+      mats.forEach(upgradeCraftMaterial);
     });
 
-    // Measure raw bounds before centering
     const box = new THREE.Box3().setFromObject(gltfScene);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
 
-    const maxSpan = opts.measureAxis === 'x'
-      ? Math.max(0.001, size.x)
-      : Math.max(0.001, size.x, size.z);
-    const s = opts.targetSpan / maxSpan;
+    const spanX = Math.max(0.001, size.x);
+    const s = opts.targetSpanX / spanX;
 
     const pivot = new THREE.Group();
     gltfScene.scale.setScalar(s);
-    // Center XZ (with optional palm-pad offset) and ground bottom cleanly to y = groundY
+    // Keep head centered at X=0 and bottom resting cleanly at Y=0; preserve canonical Z pivot for rake head!
     gltfScene.position.set(
-      (-center.x + (opts.offsetX || 0)) * s,
+      -center.x * s,
       -box.min.y * s + (opts.groundY || 0),
-      (-center.z + (opts.offsetZ || 0)) * s
+      opts.keepOriginZ ? 0 : (-center.z * s)
     );
     pivot.add(gltfScene);
-
-    if (opts.baseRotX) pivot.rotation.x = opts.baseRotX;
-    if (opts.baseRotY) pivot.rotation.y = opts.baseRotY;
-    if (opts.baseRotZ) pivot.rotation.z = opts.baseRotZ;
-
     rig.add(pivot);
     return pivot;
   }
 
   const TOOL_MODEL_SPECS = {
-    palm: {
-      url: './models/groom_hand.glb',
-      rig: palmRig,
-      // Authentic right hand: cuff at +X, fingers toward -X, thumb on +Z.
-      // Rotating -0.78 rad around Y angles wrist cleanly from bottom-right (+X, +Z)
-      // with graceful fingers reaching forward-left (-X, -Z) onto the carpet!
-      targetSpan: 1.56,
-      measureAxis: 'x',
-      offsetX: 0.14,  // Shift contact pivot right under palm pad & fingertips
-      offsetZ: -0.02,
-      groundY: 0.015,
-      baseRotY: -0.78,
-      baseRotX: 0.05,
-      envMapIntensity: 0.68,
-      minRoughness: 0.56,
-      onLoaded: () => {
-        loadedFlags.palm = true;
-        palmShadow.mesh.visible = true;
-      }
-    },
     brush: {
       url: './models/groom_brush.glb',
       rig: brushRig,
-      targetSpan: 1.88,
-      measureAxis: 'x',
+      targetSpanX: 1.88,
       groundY: 0.0,
-      envMapIntensity: 1.04,
-      roughnessMult: 0.96,
+      keepOriginZ: false,
       onLoaded: () => {
-        loadedFlags.brush = true;
         brushFallback.visible = false;
       }
     },
     comb: {
       url: './models/groom_comb.glb',
       rig: combRig,
-      targetSpan: 1.94,
-      measureAxis: 'x',
+      targetSpanX: 2.08,
       groundY: 0.0,
-      baseRotX: -0.18, // Ergonomic slight lean-back like a real hand-held rug comb
-      envMapIntensity: 0.92,
-      minRoughness: 0.32,
+      // Rake tine row sits at Z ≈ 0 while oak handle extends toward +Z -> keep Z origin right on the tine row!
+      keepOriginZ: true,
       onLoaded: () => {
-        loadedFlags.comb = true;
         combFallback.visible = false;
       }
     }
@@ -285,50 +343,35 @@ export function createGroomTools3D(THREE, scene) {
   }
 
   function preloadAll() {
-    ensureModelLoaded('palm');
     ensureModelLoaded('brush');
     ensureModelLoaded('comb');
   }
 
-  // Smooth tactile animation state
   let animTime = 0;
-  let palmSwivel = 0;
   let smoothPress = 0;
 
-  function updateToolAnim(toolKey, pressing, dt, strokeDirX = 0, strokeDirZ = -1) {
+  function updateToolAnim(toolKey, pressing, dt) {
     animTime += dt;
     const targetP = pressing ? 1.0 : 0.0;
     smoothPress += (targetP - smoothPress) * Math.min(1, dt * 16);
 
     if (toolKey === 'palm') {
-      // Gentle breathing hover when idle, soft tactile palm-press into plush wool when petting
-      const idleBob = (1.0 - smoothPress) * Math.sin(animTime * 2.5) * 0.018;
-      palmRig.position.y = idleBob - smoothPress * 0.028;
-      // Natural human wrist swivel (±22° follow toward stroke direction instead of unnatural 360° spin!)
-      const desiredSwivel = Math.max(-0.36, Math.min(0.36, strokeDirX * 0.34 - strokeDirZ * 0.08));
-      palmSwivel += (desiredSwivel - palmSwivel) * Math.min(1, dt * 10);
-      palmRig.rotation.y = palmSwivel;
-      palmRig.rotation.x = smoothPress * 0.075 + strokeDirZ * 0.04 * smoothPress;
-      palmRig.rotation.z = -strokeDirX * 0.055 * smoothPress;
-
-      // Subtle warm aura under palm (lighter once 3D hand is visible so it never obscures the wool)
-      discMat.opacity = loadedFlags.palm
-        ? (0.14 + smoothPress * 0.24)
-        : (0.48 + smoothPress * 0.30);
-      palmShadow.mat.opacity = palmShadow.baseOpacity * (0.72 + smoothPress * 0.42);
-      const s = 1.0 - smoothPress * 0.08;
-      palmShadow.mesh.scale.set(s, s, 1);
+      const pulse = 1.0 + Math.sin(animTime * 3.0) * 0.035;
+      const pressScale = 1.0 + smoothPress * 0.09;
+      innerDisc.scale.set(0.96 * pressScale * pulse, 1.0, 1.10 * pressScale * pulse);
+      discMat.opacity = 0.50 + smoothPress * 0.34;
+      haloRing.scale.set(0.94 * (1.0 + smoothPress * 0.14) * pulse, 1.0, 1.08 * (1.0 + smoothPress * 0.14) * pulse);
+      haloRingMat.opacity = 0.14 + smoothPress * 0.26;
     } else if (toolKey === 'brush') {
-      // Micro bristle compression + gentle ergonomic press into the pile
       brushRig.position.y = -smoothPress * 0.022;
       brushRig.scale.set(1.0 + smoothPress * 0.02, 1.0 - smoothPress * 0.05, 1.0 + smoothPress * 0.02);
-      brushRig.rotation.x = smoothPress * 0.07;
-      brushShadow.mat.opacity = brushShadow.baseOpacity * (0.74 + smoothPress * 0.36);
+      brushRig.rotation.x = smoothPress * 0.05;
+      brushShadow.mat.opacity = brushShadow.baseOpacity * (0.72 + smoothPress * 0.36);
     } else if (toolKey === 'comb') {
-      // Gentle comb rake pitch-back as teeth glide cleanly through carpet pile
-      combRig.position.y = -smoothPress * 0.032;
-      combRig.rotation.x = -smoothPress * 0.11;
-      combShadow.mat.opacity = combShadow.baseOpacity * (0.72 + smoothPress * 0.38);
+      // Gently sink the fine steel tines into the plush pile when raking
+      combRig.position.y = -smoothPress * 0.034;
+      combRig.rotation.x = smoothPress * 0.06;
+      combShadow.mat.opacity = combShadow.baseOpacity * (0.70 + smoothPress * 0.38);
     }
   }
 
