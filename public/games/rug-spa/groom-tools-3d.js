@@ -140,25 +140,10 @@ export function createGroomTools3D(THREE, scene) {
     depthWrite: false
   });
   const innerDisc = new THREE.Mesh(discGeo, discMat);
-  innerDisc.position.y = 0.006;
-  innerDisc.scale.set(0.96, 1.0, 1.12);
+  innerDisc.position.y = 0.005;
+  innerDisc.scale.set(0.96, 1.0, 1.22);
   innerDisc.renderOrder = 2;
   palmGroup.add(innerDisc);
-
-  // Whisper-soft outer breathing shimmer ring when gently stroking
-  const haloRingGeo = new THREE.RingGeometry(0.84, 0.90, 56);
-  haloRingGeo.rotateX(-Math.PI / 2);
-  const haloRingMat = new THREE.MeshBasicMaterial({
-    color: 0xfff6e8,
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false
-  });
-  const haloRing = new THREE.Mesh(haloRingGeo, haloRingMat);
-  haloRing.position.y = 0.008;
-  haloRing.scale.set(0.94, 1.0, 1.08);
-  haloRing.renderOrder = 2;
-  palmGroup.add(haloRing);
   root.add(palmGroup);
 
   // =========================================================
@@ -297,7 +282,7 @@ export function createGroomTools3D(THREE, scene) {
 
   const TOOL_MODEL_SPECS = {
     brush: {
-      url: './models/groom_brush.glb',
+      url: './models/groom_brush.glb?v=2',
       rig: brushRig,
       targetSpanX: 1.88,
       groundY: 0.0,
@@ -307,7 +292,7 @@ export function createGroomTools3D(THREE, scene) {
       }
     },
     comb: {
-      url: './models/groom_comb.glb',
+      url: './models/groom_comb.glb?v=2',
       rig: combRig,
       targetSpanX: 2.08,
       groundY: 0.0,
@@ -347,21 +332,17 @@ export function createGroomTools3D(THREE, scene) {
     ensureModelLoaded('comb');
   }
 
-  let animTime = 0;
   let smoothPress = 0;
 
   function updateToolAnim(toolKey, pressing, dt) {
-    animTime += dt;
     const targetP = pressing ? 1.0 : 0.0;
     smoothPress += (targetP - smoothPress) * Math.min(1, dt * 16);
 
     if (toolKey === 'palm') {
-      const pulse = 1.0 + Math.sin(animTime * 3.0) * 0.035;
-      const pressScale = 1.0 + smoothPress * 0.09;
-      innerDisc.scale.set(0.96 * pressScale * pulse, 1.0, 1.10 * pressScale * pulse);
-      discMat.opacity = 0.50 + smoothPress * 0.34;
-      haloRing.scale.set(0.94 * (1.0 + smoothPress * 0.14) * pulse, 1.0, 1.08 * (1.0 + smoothPress * 0.14) * pulse);
-      haloRingMat.opacity = 0.14 + smoothPress * 0.26;
+      // Original pure silky feathered oval touch aura (zero white outer ring)
+      discMat.opacity = 0.58 + smoothPress * 0.32;
+      const pressScale = 1.0 + smoothPress * 0.06;
+      innerDisc.scale.set(0.96 * pressScale, 1.0, 1.22 * pressScale);
     } else if (toolKey === 'brush') {
       brushRig.position.y = -smoothPress * 0.022;
       brushRig.scale.set(1.0 + smoothPress * 0.02, 1.0 - smoothPress * 0.05, 1.0 + smoothPress * 0.02);

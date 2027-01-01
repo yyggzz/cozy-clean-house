@@ -189,7 +189,7 @@ export function createCameraInputController(ctx) {
     if (panModeToggle || spaceHeld) {
       canvas.style.cursor = dragMode === 'pan' ? 'grabbing' : 'move';
     } else if (activeTool !== 'view' && (brushRuntime.hovering || dragMode === 'brush')) {
-      canvas.style.cursor = activeTool === 'palm' ? 'pointer' : 'none';
+      canvas.style.cursor = 'none';
     } else {
       canvas.style.cursor = dragMode === 'orbit' ? 'grabbing' : 'default';
     }
