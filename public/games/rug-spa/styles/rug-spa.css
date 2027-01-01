@@ -816,25 +816,18 @@ body.rail-collapsed .rail-reopen-btn {
 }
 
 .loader-emblem {
-  position: relative;
   width: 52px;
   height: 52px;
-  border-radius: 13px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 18px rgba(44, 100, 89, 0.28);
+  animation: loaderBreath 2.2s ease-in-out infinite;
 }
 
-.loader-emblem::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 9px;
-  border: 1px dashed rgba(251, 248, 241, 0.48);
-  pointer-events: none;
+@keyframes loaderBreath {
+  0%, 100% { opacity: 0.78; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
 }
 
 .loader-title {
