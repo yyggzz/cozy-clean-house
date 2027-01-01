@@ -186,22 +186,22 @@ def build_groom_comb(out_glb):
     bpy.context.collection.objects.link(root)
 
     # =========================================================
-    # 1. 28 SLENDER TAPERED FINE GROOMING TINES (single merged mesh for optimal draw call!)
-    #    Tips rest cleanly at Y = 0.000, gently curved/angled forward (-Z) to lift plush wool
+    # 1. 46 DENSE SLENDER TAPERED FINE GROOMING TINES (single merged mesh for optimal draw call!)
+    #    Tips rest cleanly at Y = 0.000, closely spaced like a true wool carpet finishing comb
     # =========================================================
     bm_tines = bmesh.new()
-    n_tines = 28
-    span_x = 1.88
-    segs = 10
+    n_tines = 46
+    span_x = 1.90
+    segs = 8
     # Stations along each fine tine: (y, z_curve, radius)
     tine_stations = [
-        (0.000, -0.042, 0.0032),  # rounded tip apex at exact Y = 0.000
-        (0.005, -0.041, 0.0076),  # smooth ball-rounded carpet-safe tip
-        (0.015, -0.039, 0.0092),
-        (0.085, -0.029, 0.0108),
-        (0.175, -0.014, 0.0126),
-        (0.265, -0.002, 0.0146),
-        (0.320,  0.000, 0.0156),  # seated deep into retention bar
+        (0.000, -0.040, 0.0024),  # rounded tip apex at exact Y = 0.000
+        (0.005, -0.039, 0.0052),  # smooth ball-rounded carpet-safe fine tip
+        (0.016, -0.037, 0.0064),
+        (0.085, -0.027, 0.0076),
+        (0.175, -0.013, 0.0088),
+        (0.265, -0.002, 0.0100),
+        (0.320,  0.000, 0.0108),  # seated deep into retention bar
     ]
 
     for idx in range(n_tines):

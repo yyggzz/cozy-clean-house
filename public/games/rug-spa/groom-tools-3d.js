@@ -292,7 +292,7 @@ export function createGroomTools3D(THREE, scene) {
       }
     },
     comb: {
-      url: './models/groom_comb.glb?v=2',
+      url: './models/groom_comb.glb?v=3',
       rig: combRig,
       targetSpanX: 2.08,
       groundY: 0.0,
