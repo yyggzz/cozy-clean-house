@@ -225,212 +225,27 @@ export function buildFloorDrain(THREE) {
 }
 
 /**
- * Cozy Nighttime Warm-Lamp Atelier lighting preset (activated automatically in Player Dark Mode).
- * Turns the entire 3D workshop into a warm evening table-lamp sanctuary matching the walnut dark HUD!
+ * Cozy Nighttime Evening-Lamp Atelier lighting preset (activated automatically in Player Dark Mode).
+ * Calm champagne warm-white desk lamp (~3600K) with soft twilight slate ambient — cozy without turning orange-yellow!
  */
 export function createNightLampPreset(THREE) {
   return {
-    bg: 0x18130f,
-    keyColor: new THREE.Color(0xffc072),
-    ambientColor: new THREE.Color(0x524234),
-    hemiSky: new THREE.Color(0x594738),
-    hemiGround: new THREE.Color(0x1b1510),
-    fillColor: new THREE.Color(0x6d7fa8),
-    keyInt: 1.65,
-    spotInt: 40,
-    spotColor: 0xffba63,
-    keyElev: 4.5,
-    keyDist: 4.4,
-    hemiInt: 0.24,
-    fillInt: 0.26,
-    envInt: 0.28,
-    exposure: 0.96,
+    bg: 0x171514,
+    keyColor: new THREE.Color(0xffe7c9),
+    ambientColor: new THREE.Color(0x605b57),
+    hemiSky: new THREE.Color(0x5e6272),
+    hemiGround: new THREE.Color(0x1c1816),
+    fillColor: new THREE.Color(0x8ea6d0),
+    keyInt: 1.58,
+    spotInt: 32,
+    spotColor: 0xffe2bc,
+    keyElev: 4.7,
+    keyDist: 4.6,
+    hemiInt: 0.28,
+    fillInt: 0.30,
+    envInt: 0.32,
+    exposure: 0.97,
     dappleOpacity: 0.0
   };
-}
-
-/**
- * Modular Linen Atelier Workshop Perimeter Props (terracotta plant, folded linen towels, wash bucket & brush).
- * Positioned strictly outside every rug's footprint to create a warm "my cozy workshop" frame,
- * and structured as named child groups ready for future Shop Decoration customization!
- */
-export function buildAtelierProps(THREE) {
-  const root = new THREE.Group();
-  root.name = 'atelierProps';
-
-  const makeShadow = (obj) => {
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-    return obj;
-  };
-
-  // ---------------------------------------------------------
-  // 1. Terracotta Potted Botanical Olive / Monstera Plant (Back-Left)
-  // ---------------------------------------------------------
-  const plantGroup = new THREE.Group();
-  plantGroup.name = 'prop_terracotta_plant';
-  const clayMat = new THREE.MeshStandardMaterial({ color: 0xb77153, roughness: 0.86, metalness: 0.02 });
-  const clayDarkMat = new THREE.MeshStandardMaterial({ color: 0x995a40, roughness: 0.90, metalness: 0.02 });
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.96, metalness: 0.0 });
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x4b5c42, roughness: 0.78 });
-  const leafMats = [
-    new THREE.MeshStandardMaterial({ color: 0x4d7053, roughness: 0.62, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ color: 0x5c8060, roughness: 0.58, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ color: 0x3e5d45, roughness: 0.66, side: THREE.DoubleSide })
-  ];
-
-  // Clay saucer + tapered pot body + rolled clay lip + dark soil
-  const saucer = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.27, 0.036, 24), clayDarkMat));
-  saucer.position.y = 0.018;
-  plantGroup.add(saucer);
-
-  const potBody = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.21, 0.44, 24), clayMat));
-  potBody.position.y = 0.245;
-  plantGroup.add(potBody);
-
-  const potRim = makeShadow(new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.026, 12, 28), clayMat));
-  potRim.rotation.x = Math.PI / 2;
-  potRim.position.y = 0.46;
-  plantGroup.add(potRim);
-
-  const soilDisc = new THREE.Mesh(new THREE.CircleGeometry(0.265, 20), soilMat);
-  soilDisc.rotation.x = -Math.PI / 2;
-  soilDisc.position.y = 0.435;
-  soilDisc.receiveShadow = true;
-  plantGroup.add(soilDisc);
-
-  // Soft curved botanical leaf blades radiating organically
-  const leafGeo = new THREE.SphereGeometry(0.18, 12, 8);
-  leafGeo.scale(0.68, 0.08, 1.48);
-  const leafSpecs = [
-    { ang: 0.25, tilt: 0.52, h: 0.72, r: 0.16, sc: 1.05, m: 0 },
-    { ang: 1.15, tilt: 0.64, h: 0.66, r: 0.20, sc: 0.94, m: 1 },
-    { ang: 2.05, tilt: 0.48, h: 0.78, r: 0.15, sc: 1.12, m: 2 },
-    { ang: 2.95, tilt: 0.68, h: 0.62, r: 0.21, sc: 0.88, m: 0 },
-    { ang: 3.85, tilt: 0.55, h: 0.74, r: 0.18, sc: 1.02, m: 1 },
-    { ang: 4.75, tilt: 0.60, h: 0.69, r: 0.19, sc: 0.95, m: 2 },
-    { ang: 5.55, tilt: 0.36, h: 0.86, r: 0.10, sc: 0.86, m: 1 },
-    { ang: 1.60, tilt: 0.30, h: 0.88, r: 0.08, sc: 0.78, m: 0 }
-  ];
-  for (const lf of leafSpecs) {
-    const stemH = lf.h - 0.42;
-    const stem = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.014, stemH, 6), stemMat));
-    stem.position.set(Math.cos(lf.ang) * (lf.r * 0.45), 0.42 + stemH * 0.48, Math.sin(lf.ang) * (lf.r * 0.45));
-    stem.rotation.z = -Math.cos(lf.ang) * 0.22;
-    stem.rotation.x = Math.sin(lf.ang) * 0.22;
-    plantGroup.add(stem);
-
-    const blade = makeShadow(new THREE.Mesh(leafGeo, leafMats[lf.m]));
-    blade.position.set(Math.cos(lf.ang) * lf.r, lf.h, Math.sin(lf.ang) * lf.r);
-    blade.rotation.set(lf.tilt, -lf.ang + Math.PI / 2, 0, 'YXZ');
-    blade.scale.setScalar(lf.sc);
-    plantGroup.add(blade);
-  }
-  plantGroup.position.set(-3.45, 0, -2.35);
-  root.add(plantGroup);
-
-  // ---------------------------------------------------------
-  // 2. Walnut Slat Tray + Folded Linen Towels Stack (Back-Right)
-  // ---------------------------------------------------------
-  const towelGroup = new THREE.Group();
-  towelGroup.name = 'prop_folded_towels';
-  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x624834, roughness: 0.72, metalness: 0.04 });
-  const slatGeo = new THREE.BoxGeometry(0.76, 0.024, 0.11);
-  for (let s = -2; s <= 2; s++) {
-    const slat = makeShadow(new THREE.Mesh(slatGeo, walnutMat));
-    slat.position.set(0, 0.048, s * 0.128);
-    towelGroup.add(slat);
-  }
-  const railGeo = new THREE.BoxGeometry(0.06, 0.036, 0.64);
-  for (const rx of [-0.28, 0.28]) {
-    const rail = makeShadow(new THREE.Mesh(railGeo, walnutMat));
-    rail.position.set(rx, 0.018, 0);
-    towelGroup.add(rail);
-  }
-
-  const towelSpecs = [
-    { color: 0xeae0cf, stripe: 0xc2b298, y: 0.105, rotY: 0.04, w: 0.58, d: 0.44, h: 0.090 },
-    { color: 0x8ea69a, stripe: 0x6a8478, y: 0.194, rotY: -0.06, w: 0.55, d: 0.42, h: 0.086 },
-    { color: 0xd9b59f, stripe: 0xba9178, y: 0.278, rotY: 0.08, w: 0.51, d: 0.40, h: 0.082 }
-  ];
-  for (const tw of towelSpecs) {
-    const tWrap = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: tw.color, roughness: 0.92, metalness: 0.0 });
-    const stMat = new THREE.MeshStandardMaterial({ color: tw.stripe, roughness: 0.94, metalness: 0.0 });
-    const core = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(tw.w, tw.h, tw.d), mat));
-    tWrap.add(core);
-    // Soft rounded folded linen front spine
-    const spine = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(tw.h * 0.5, tw.h * 0.5, tw.w, 12), mat));
-    spine.rotation.z = Math.PI / 2;
-    spine.position.z = tw.d * 0.5;
-    tWrap.add(spine);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.004, 0.012, tw.d + 0.006), stMat);
-    band.position.y = tw.h * 0.24;
-    tWrap.add(band);
-    tWrap.position.set(0, tw.y, 0);
-    tWrap.rotation.y = tw.rotY;
-    towelGroup.add(tWrap);
-  }
-  towelGroup.position.set(3.45, 0, -1.35);
-  towelGroup.rotation.y = -0.34;
-  root.add(towelGroup);
-
-  // ---------------------------------------------------------
-  // 3. Brushed-Pewter Wash Bucket + Brass Bail Handle + Wood Hand Brush (Far-Left)
-  // ---------------------------------------------------------
-  const bucketGroup = new THREE.Group();
-  bucketGroup.name = 'prop_wash_bucket';
-  const pewterMat = new THREE.MeshStandardMaterial({ color: 0xb2ada3, roughness: 0.36, metalness: 0.62 });
-  const pewterInMat = new THREE.MeshStandardMaterial({ color: 0x7a766e, roughness: 0.48, metalness: 0.55, side: THREE.BackSide });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a468, roughness: 0.32, metalness: 0.78 });
-  const waterDiskMat = new THREE.MeshStandardMaterial({ color: 0xcfe4ea, roughness: 0.08, metalness: 0.12, transparent: true, opacity: 0.76 });
-
-  const bOuter = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.42, 24, 1, true), pewterMat));
-  bOuter.position.y = 0.21;
-  bucketGroup.add(bOuter);
-  const bInner = new THREE.Mesh(new THREE.CylinderGeometry(0.274, 0.205, 0.41, 24, 1, true), pewterInMat);
-  bInner.position.y = 0.21;
-  bucketGroup.add(bInner);
-  const bBottom = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 20), pewterMat));
-  bBottom.position.y = 0.01;
-  bucketGroup.add(bBottom);
-  const bRim = makeShadow(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.014, 10, 28), pewterMat));
-  bRim.rotation.x = Math.PI / 2;
-  bRim.position.y = 0.42;
-  bucketGroup.add(bRim);
-  const bBand = new THREE.Mesh(new THREE.TorusGeometry(0.246, 0.008, 8, 28), brassMat);
-  bBand.rotation.x = Math.PI / 2;
-  bBand.position.y = 0.22;
-  bucketGroup.add(bBand);
-  const bWater = new THREE.Mesh(new THREE.CircleGeometry(0.258, 24), waterDiskMat);
-  bWater.rotation.x = -Math.PI / 2;
-  bWater.position.y = 0.34;
-  bucketGroup.add(bWater);
-
-  // Brass wire handle resting neatly against bucket side
-  const bail = makeShadow(new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.009, 8, 24, Math.PI), brassMat));
-  bail.position.y = 0.41;
-  bail.rotation.x = 0.88;
-  bucketGroup.add(bail);
-
-  // Small natural-wood bristle scrub brush resting beside the bucket
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xba9468, roughness: 0.76, metalness: 0.02 });
-  const bristleMat = new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.94 });
-  const handBrush = new THREE.Group();
-  const hbBack = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.095), woodMat));
-  hbBack.position.y = 0.052;
-  handBrush.add(hbBack);
-  const hbBris = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.036, 0.085), bristleMat));
-  hbBris.position.y = 0.018;
-  handBrush.add(hbBris);
-  handBrush.position.set(0.34, 0, 0.20);
-  handBrush.rotation.y = 0.52;
-  bucketGroup.add(handBrush);
-
-  bucketGroup.position.set(-3.65, 0, -0.35);
-  bucketGroup.rotation.y = 0.42;
-  root.add(bucketGroup);
-
-  return root;
 }
 

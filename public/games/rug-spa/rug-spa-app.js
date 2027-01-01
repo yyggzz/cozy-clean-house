@@ -23,8 +23,7 @@ import {
   FLOOR_PRESETS,
   buildFloorRoughnessTex,
   buildCourtyardDapplePlane,
-  buildFloorDrain,
-  buildAtelierProps
+  buildFloorDrain
 } from './stage-presets.js';
 import { RUG_VERT, RUG_FRAG, BINDING_VERT, BINDING_FRAG } from './shaders/rug-shaders.js';
 import { createRugGeometryBuilders } from './rug-geometry.js';
@@ -322,8 +321,8 @@ function applyUvStudioBlend(uvAmt) {
   renderer.toneMappingExposure = daylightRig.exposure * (1.0 - t * 0.12);
 }
 
-function updateLighting() {
-  const nightMode = isNightAtelierActive();
+function updateLighting(forceDaylight = false) {
+  const nightMode = !forceDaylight && isNightAtelierActive();
   const p = nightMode ? NIGHT_LAMP_PRESET : LIGHT_PRESETS[currentLightPreset];
   const fp = FLOOR_PRESETS[currentFloorPreset] || FLOOR_PRESETS.terrazzo;
   const horizonBg = nightMode
@@ -432,10 +431,6 @@ sharedSoilNormal.anisotropy = 8;
 
 const floorDrain = buildFloorDrain(THREE);
 scene.add(floorDrain);
-
-// Cozy Linen Atelier workshop perimeter props (plant, folded linen towels, wash bucket & brush)
-const atelierProps = !IS_STUDIO_MODE ? buildAtelierProps(THREE) : null;
-if (atelierProps) scene.add(atelierProps);
 
 const floorCache = new Map();
 let floorApplySeq = 0;
@@ -739,7 +734,6 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
   const prevFoamVis = activeFoamBlanket?.mesh?.visible ?? false;
   const prevGroomVis = spaToolVis?.root?.visible ?? false;
-  const prevPropsVis = atelierProps?.visible ?? false;
   const prevSpotVis = spotGuideGroup.visible;
   const prevRugScaleY = rugRoot.scale.y;
   const prevRugScaleX = rugRoot.scale.x;
@@ -747,6 +741,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const prevInspect = sharedUniforms.uInspectMode.value;
   const prevSweep = sharedUniforms.uSweepStrength.value;
   const prevDappleOpacity = courtyardDappleMesh.material.opacity;
+  const wasNight = isNightAtelierActive();
 
   if (washTools3D?.root) washTools3D.root.visible = false;
   if (washTools3D?.particles) washTools3D.particles.visible = false;
@@ -755,16 +750,18 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
   if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = false;
   if (spaToolVis?.root) spaToolVis.root.visible = false;
-  if (atelierProps) atelierProps.visible = false;
   spotGuideGroup.visible = false;
   rugRoot.scale.set(1, 1, 1);
   debrisRoot.scale.set(1, 1, 1);
   sharedUniforms.uInspectMode.value = 0.0;
   sharedUniforms.uSweepStrength.value = 0.0;
-  applyUvStudioBlend(0.0);
-  courtyardDappleMesh.material.opacity = isNightAtelierActive()
-    ? 0.0
-    : (LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55);
+  // Always capture BEFORE & AFTER souvenirs under consistent studio daylight so toggling light/dark mid-wash never mismatches!
+  if (wasNight) {
+    updateLighting(true);
+  } else {
+    applyUvStudioBlend(0.0);
+  }
+  courtyardDappleMesh.material.opacity = LIGHT_PRESETS[currentLightPreset]?.dappleOpacity ?? 0.55;
 
   let dataUrl = null;
   try {
@@ -793,13 +790,16 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
     if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
     if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = prevFoamVis;
     if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
-    if (atelierProps) atelierProps.visible = prevPropsVis;
     spotGuideGroup.visible = prevSpotVis;
     rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
     debrisRoot.scale.set(prevRugScaleX, prevDebrisScaleY, prevRugScaleX);
     sharedUniforms.uInspectMode.value = prevInspect;
     sharedUniforms.uSweepStrength.value = prevSweep;
-    applyUvStudioBlend(prevInspect);
+    if (wasNight) {
+      updateLighting(false);
+    } else {
+      applyUvStudioBlend(prevInspect);
+    }
     courtyardDappleMesh.material.opacity = prevDappleOpacity;
     // Immediately restore live player frame in the same synchronous tick -> zero flicker!
     renderer.render(scene, camera);
