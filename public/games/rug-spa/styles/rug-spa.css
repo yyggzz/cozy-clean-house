@@ -1881,30 +1881,28 @@ html[data-app-mode="play"] .rug-btn-tag {
 }
 
 .play-uv-icon {
-  width: 34px;
-  height: 28px;
+  width: 52px;
+  height: 46px;
   display: grid;
   place-items: center;
 }
 
-.play-uv-icon .uv-beam {
-  opacity: 0.22;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  transform-origin: 18px 16px;
+.play-uv-img {
+  width: 50px;
+  height: 46px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(34, 24, 14, 0.16));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
 
-.play-uv-card:hover .play-uv-icon .uv-beam {
-  opacity: 0.50;
+.play-uv-card:hover .play-uv-img {
+  transform: scale(1.06) rotate(-3deg);
 }
 
-.play-uv-card.uv-active .play-uv-icon .uv-beam {
-  opacity: 0.96;
-  animation: uvBeamGlow 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes uvBeamGlow {
-  from { opacity: 0.72; }
-  to { opacity: 1.0; }
+.play-uv-card.uv-active .play-uv-img {
+  transform: scale(1.08) rotate(-4deg);
+  filter: drop-shadow(0 0 10px rgba(154, 128, 255, 0.72)) drop-shadow(0 3px 6px rgba(10, 14, 34, 0.55));
 }
 
 .play-uv-label {
@@ -2106,12 +2104,12 @@ html.uv-dark-room .stage-vignette {
     font-size: 7.5px;
   }
   .play-uv-icon {
-    width: 28px;
-    height: 22px;
+    width: 38px;
+    height: 34px;
   }
-  .play-uv-icon svg {
-    width: 28px;
-    height: 22px;
+  .play-uv-img {
+    width: 36px;
+    height: 32px;
   }
   .play-uv-label {
     font-size: 10px;

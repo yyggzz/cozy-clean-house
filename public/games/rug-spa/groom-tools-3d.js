@@ -27,11 +27,11 @@ function buildGroomContactShadowTexture(THREE) {
 }
 
 function buildCraftPbrTextures(THREE) {
-  // 1. Warm Scandinavian Oak Woodgrain (albedo + subtle pore bump)
+  // 1. Warm Scandinavian Oak Woodgrain (for the rake handle)
   const wCol = document.createElement('canvas');
   wCol.width = 256; wCol.height = 256;
   const wg = wCol.getContext('2d');
-  wg.fillStyle = '#cfab82';
+  wg.fillStyle = '#cfa97e';
   wg.fillRect(0, 0, 256, 256);
 
   const wBmp = document.createElement('canvas');
@@ -43,9 +43,9 @@ function buildCraftPbrTextures(THREE) {
   for (let x = 0; x < 256; x++) {
     const wave = Math.sin(x * 0.16) * 0.5 + Math.sin(x * 0.41 + 1.3) * 0.3 + Math.sin(x * 0.87 + 0.5) * 0.2;
     const tone = Math.floor(wave * 15);
-    wg.fillStyle = `rgb(${206 + tone}, ${170 + Math.floor(tone * 0.88)}, ${130 + Math.floor(tone * 0.72)})`;
+    wg.fillStyle = `rgb(${206 + tone}, ${168 + Math.floor(tone * 0.88)}, ${126 + Math.floor(tone * 0.72)})`;
     wg.fillRect(x, 0, 1, 256);
-    const bVal = Math.floor(128 + wave * 28);
+    const bVal = Math.floor(128 + wave * 26);
     wbg.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
     wbg.fillRect(x, 0, 1, 256);
   }
@@ -54,13 +54,157 @@ function buildCraftPbrTextures(THREE) {
     const s2 = Math.sin(i * 269.5 + 37.7) * 43758.5453;
     const px = (s1 - Math.floor(s1)) * 256;
     const py = (s2 - Math.floor(s2)) * 256;
-    wg.fillStyle = i % 2 === 0 ? 'rgba(136, 98, 62, 0.20)' : 'rgba(238, 214, 184, 0.16)';
-    wg.fillRect(px, py, 1.5, 22 + (i % 26));
-    wbg.fillStyle = i % 2 === 0 ? 'rgba(65,65,65,0.28)' : 'rgba(195,195,195,0.22)';
-    wbg.fillRect(px, py, 1.5, 20);
+    wg.fillStyle = i % 2 === 0 ? 'rgba(136, 98, 62, 0.18)' : 'rgba(238, 214, 184, 0.15)';
+    wg.fillRect(px, py, 1.4, 22 + (i % 26));
+    wbg.fillStyle = i % 2 === 0 ? 'rgba(72,72,72,0.26)' : 'rgba(190,190,190,0.20)';
+    wbg.fillRect(px, py, 1.4, 20);
   }
 
-  // 2. Fine Brushed Metal Linear Micro-Grain (aluminum & champagne brass)
+  // 2. Organic Hand-Oiled American Walnut Woodgrain (512x512, grain flowing lengthwise along U!)
+  const walC = document.createElement('canvas');
+  walC.width = 512; walC.height = 512;
+  const wlg = walC.getContext('2d');
+  const walImg = wlg.createImageData(512, 512);
+  const walB = document.createElement('canvas');
+  walB.width = 512; walB.height = 512;
+  const wlbg = walB.getContext('2d');
+  const walBImg = wlbg.createImageData(512, 512);
+  for (let y = 0; y < 512; y++) {
+    const ny = (y / 512) - 0.5;
+    for (let x = 0; x < 512; x++) {
+      const nx = (x / 512) - 0.5;
+      // Gently warped cathedral growth rings flowing along X (length of brush)
+      const warp = Math.sin(nx * 5.2 + 0.6) * 0.08 + Math.cos(nx * 11.4 - ny * 4.2) * 0.025;
+      const arch = Math.hypot(nx * 0.48, (ny + warp) * 2.35);
+      const rings = Math.sin(arch * 38.0 + Math.sin(nx * 9.0 + ny * 6.0) * 1.4);
+      const ringT = Math.pow(rings * 0.5 + 0.5, 0.72);
+      const fineFiber = Math.sin(y * 1.65 + Math.sin(x * 0.045) * 4.0) * 0.5 + 0.5;
+      const hHash = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const microNoise = hHash - Math.floor(hHash);
+
+      const grain = ringT * 0.68 + fineFiber * 0.22 + microNoise * 0.10;
+      const r = Math.min(255, Math.max(0, Math.round(92 + grain * 74)));
+      const g = Math.min(255, Math.max(0, Math.round(56 + grain * 52)));
+      const b = Math.min(255, Math.max(0, Math.round(33 + grain * 32)));
+      const o = (y * 512 + x) * 4;
+      walImg.data[o] = r; walImg.data[o + 1] = g; walImg.data[o + 2] = b; walImg.data[o + 3] = 255;
+
+      const bv = Math.min(255, Math.max(0, Math.round(112 + grain * 42)));
+      walBImg.data[o] = bv; walBImg.data[o + 1] = bv; walBImg.data[o + 2] = bv; walBImg.data[o + 3] = 255;
+    }
+  }
+  wlg.putImageData(walImg, 0, 0);
+  wlbg.putImageData(walBImg, 0, 0);
+  // Subtle dark open-grain wood pores along the lengthwise axis
+  for (let i = 0; i < 950; i++) {
+    const s1 = Math.sin(i * 151.7 + 7.1) * 43758.5453;
+    const s2 = Math.sin(i * 293.3 + 41.9) * 43758.5453;
+    const px = (s1 - Math.floor(s1)) * 512;
+    const py = (s2 - Math.floor(s2)) * 512;
+    const len = 10 + (i % 24);
+    wlg.fillStyle = i % 3 === 0 ? 'rgba(38, 22, 12, 0.24)' : 'rgba(182, 134, 88, 0.12)';
+    wlg.fillRect(px, py, len, 1.2);
+    wlbg.fillStyle = 'rgba(55, 55, 55, 0.34)';
+    wlbg.fillRect(px, py, len, 1.2);
+  }
+
+  // 3. Natural Fine Horsehair / Boar Bristle Textures (512x512)
+  //    Top of canvas (y=0, v=1) = collar root shadow; Bottom (y=512, v=0) = wispy feathered natural hair tips!
+  const bCoreC = document.createElement('canvas');
+  bCoreC.width = 512; bCoreC.height = 512;
+  const bcg = bCoreC.getContext('2d');
+  bcg.fillStyle = '#312217';
+  bcg.fillRect(0, 0, 512, 512);
+
+  const bSkirtC = document.createElement('canvas');
+  bSkirtC.width = 512; bSkirtC.height = 512;
+  const bsg = bSkirtC.getContext('2d');
+  bsg.clearRect(0, 0, 512, 512);
+
+  const bBumpC = document.createElement('canvas');
+  bBumpC.width = 512; bBumpC.height = 512;
+  const bbg = bBumpC.getContext('2d');
+  bbg.fillStyle = '#505050';
+  bbg.fillRect(0, 0, 512, 512);
+
+  // Solid base fill at the top half of skirt so roots look densely packed right under the brass collar
+  const rootGrad = bsg.createLinearGradient(0, 0, 0, 320);
+  rootGrad.addColorStop(0.0, 'rgba(42, 29, 19, 1.0)');
+  rootGrad.addColorStop(0.62, 'rgba(58, 41, 27, 0.96)');
+  rootGrad.addColorStop(1.0, 'rgba(66, 47, 31, 0.0)');
+  bsg.fillStyle = rootGrad;
+  bsg.fillRect(0, 0, 512, 320);
+
+  // Draw 920 individual fine horsehair strands across U (wrapped seamlessly around edges!)
+  const strandPalette = [
+    '#2a1d13', '#3b291c', '#4f3826', '#644830', '#7a593c', '#93704f', '#ab8967', '#352519'
+  ];
+  for (let i = 0; i < 920; i++) {
+    const h1 = Math.sin(i * 127.1 + 19.3) * 43758.5453;
+    const h2 = Math.sin(i * 269.5 + 83.7) * 43758.5453;
+    const h3 = Math.sin(i * 419.2 + 11.1) * 43758.5453;
+    const f1 = h1 - Math.floor(h1);
+    const f2 = h2 - Math.floor(h2);
+    const f3 = h3 - Math.floor(h3);
+
+    // Cluster subtly into soft natural tufts while keeping every single hair razor-fine
+    const x0 = f1 * 512;
+    const drift = (f2 - 0.5) * 14.0;
+    const width = 1.05 + f3 * 1.65;
+    // Staggered organic hair tip lengths along the bottom 30% so bottom rim is wispy & feathery!
+    const tipY = 365 + Math.pow(f2, 0.72) * 145;
+    const col = strandPalette[i % strandPalette.length];
+
+    for (const wrapOff of [-512, 0, 512]) {
+      const sx = x0 + wrapOff;
+      if (sx < -24 || sx > 536) continue;
+
+      // Core (full length dense strands)
+      bcg.strokeStyle = col;
+      bcg.lineWidth = width + 0.5;
+      bcg.beginPath();
+      bcg.moveTo(sx, 0);
+      bcg.quadraticCurveTo(sx + drift * 0.4, 260, sx + drift, 512);
+      bcg.stroke();
+
+      // Skirt (feathered wispy tapered tips)
+      const gradS = bsg.createLinearGradient(sx, 0, sx + drift, tipY);
+      gradS.addColorStop(0.0, col);
+      gradS.addColorStop(0.78, col);
+      gradS.addColorStop(1.0, 'rgba(130, 102, 72, 0.12)');
+      bsg.strokeStyle = gradS;
+      bsg.lineWidth = width;
+      bsg.lineCap = 'round';
+      bsg.beginPath();
+      bsg.moveTo(sx, 0);
+      bsg.quadraticCurveTo(sx + drift * 0.45, tipY * 0.55, sx + drift, tipY);
+      bsg.stroke();
+
+      // Strand bump ridge
+      const bShade = Math.round(135 + f3 * 105);
+      bbg.strokeStyle = `rgb(${bShade},${bShade},${bShade})`;
+      bbg.lineWidth = width;
+      bbg.beginPath();
+      bbg.moveTo(sx, 0);
+      bbg.quadraticCurveTo(sx + drift * 0.45, tipY * 0.55, sx + drift, tipY);
+      bbg.stroke();
+    }
+  }
+
+  // Deep grounded ambient occlusion darkening where bristles tuck beneath the champagne-brass collar
+  for (const ctx of [bcg, bsg]) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    const collarAo = ctx.createLinearGradient(0, 0, 0, 130);
+    collarAo.addColorStop(0.0, 'rgba(14, 9, 5, 0.78)');
+    collarAo.addColorStop(0.45, 'rgba(20, 13, 8, 0.34)');
+    collarAo.addColorStop(1.0, 'rgba(20, 13, 8, 0.0)');
+    ctx.fillStyle = collarAo;
+    ctx.fillRect(0, 0, 512, 130);
+    ctx.restore();
+  }
+
+  // 4. Fine Brushed Metal Linear Micro-Grain (aluminum & champagne brass)
   const mBmp = document.createElement('canvas');
   mBmp.width = 256; mBmp.height = 256;
   const mg = mBmp.getContext('2d');
@@ -73,19 +217,24 @@ function buildCraftPbrTextures(THREE) {
     mg.fillRect(0, y, 256, 1);
   }
 
-  const mkTex = (canvas, isColor, repX = 1.6, repY = 1.6) => {
+  const mkTex = (canvas, isColor, repX = 1.6, repY = 1.6, clampV = false) => {
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.RepeatWrapping;
+    t.wrapT = clampV ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
     t.repeat.set(repX, repY);
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     return t;
   };
 
   return {
     oakMap: mkTex(wCol, true, 1.4, 1.4),
     oakBump: mkTex(wBmp, false, 1.4, 1.4),
+    walnutMap: mkTex(walC, true, 1.0, 1.0),
+    walnutBump: mkTex(walB, false, 1.0, 1.0),
+    horsehairCoreMap: mkTex(bCoreC, true, 1.0, 1.0, true),
+    horsehairSkirtMap: mkTex(bSkirtC, true, 1.0, 1.0, true),
+    horsehairBump: mkTex(bBumpC, false, 1.0, 1.0, true),
     metalBump: mkTex(mBmp, false, 2.0, 2.0)
   };
 }
@@ -147,13 +296,13 @@ export function createGroomTools3D(THREE, scene) {
   root.add(palmGroup);
 
   // =========================================================
-  // 2. Soft Brush — Scandinavian Oak & Brass Boar-Bristle Brush
+  // 2. Soft Brush — Scandinavian Walnut & Brass Horsehair Brush
   // =========================================================
   const brushGroup = new THREE.Group();
   const brushFallback = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xc29263, roughness: 0.44, metalness: 0.04 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8f5d3b, roughness: 0.54, metalness: 0.02 });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.26, metalness: 0.84 });
-  const bristleMat = new THREE.MeshStandardMaterial({ color: 0x6a533e, roughness: 0.88, metalness: 0.0 });
+  const bristleMat = new THREE.MeshStandardMaterial({ color: 0x4c3726, roughness: 0.90, metalness: 0.0 });
 
   const bristleGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.28, 28);
   bristleGeo.scale(1.0, 1.0, 0.50);
@@ -185,7 +334,7 @@ export function createGroomTools3D(THREE, scene) {
   root.add(brushGroup);
 
   // =========================================================
-  // 3. Carpet Grooming Rake — 28-Tine Professional T-Bar Rake
+  // 3. Carpet Grooming Rake — 46-Tine Professional T-Bar Rake
   // =========================================================
   const combGroup = new THREE.Group();
   const combFallback = new THREE.Group();
@@ -197,7 +346,7 @@ export function createGroomTools3D(THREE, scene) {
   spine.castShadow = true;
   combFallback.add(spine);
 
-  const toothGeo = new THREE.CylinderGeometry(0.014, 0.009, 0.32, 8);
+  const toothGeo = new THREE.CylinderGeometry(0.011, 0.007, 0.32, 8);
   for (let i = -9; i <= 9; i++) {
     const tooth = new THREE.Mesh(toothGeo, tineFallbackMat);
     tooth.position.set(i * 0.098, 0.16, -0.02);
@@ -226,23 +375,45 @@ export function createGroomTools3D(THREE, scene) {
   function upgradeCraftMaterial(mat) {
     if (!mat) return;
     const name = mat.name || '';
-    if (name.includes('OakWoodGrip')) {
+    if (name.includes('WalnutWoodGrip')) {
+      mat.color.setHex(0xffffff);
+      mat.map = craftMaps.walnutMap;
+      mat.bumpMap = craftMaps.walnutBump;
+      mat.bumpScale = 0.005;
+      mat.roughness = 0.56; // Hand-rubbed warm matte oil finish (zero plastic gloss!)
+      mat.metalness = 0.02;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.72;
+    } else if (name.includes('OakWoodGrip')) {
+      mat.color.setHex(0xffffff);
       mat.map = craftMaps.oakMap;
       mat.bumpMap = craftMaps.oakBump;
-      mat.bumpScale = 0.008;
-      mat.roughness = 0.44;
+      mat.bumpScale = 0.007;
+      mat.roughness = 0.48;
       mat.metalness = 0.02;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.92;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.85;
     } else if (name.includes('BrushedAluminum') || name.includes('ChampagneBrass') || name.includes('FineSteelTine')) {
       mat.bumpMap = craftMaps.metalBump;
       mat.bumpScale = 0.003;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 1.15;
-    } else if (name.includes('NaturalBristle') || name.includes('DarkBristleCore')) {
-      mat.bumpMap = craftMaps.oakBump;
-      mat.bumpScale = 0.012;
-      mat.roughness = 0.88;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 1.12;
+    } else if (name.includes('HorsehairCore')) {
+      mat.color.setHex(0xffffff);
+      mat.map = craftMaps.horsehairCoreMap;
+      mat.bumpMap = craftMaps.horsehairBump;
+      mat.bumpScale = 0.015;
+      mat.roughness = 0.92;
       mat.metalness = 0.0;
-      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.62;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.45;
+    } else if (name.includes('HorsehairSkirt')) {
+      mat.color.setHex(0xffffff);
+      mat.map = craftMaps.horsehairSkirtMap;
+      mat.bumpMap = craftMaps.horsehairBump;
+      mat.bumpScale = 0.016;
+      mat.alphaTest = 0.24;
+      mat.transparent = false;
+      mat.side = THREE.DoubleSide;
+      mat.roughness = 0.90;
+      mat.metalness = 0.0;
+      if ('envMapIntensity' in mat) mat.envMapIntensity = 0.52;
     } else if ('envMapIntensity' in mat) {
       mat.envMapIntensity = 0.85;
     }
@@ -282,7 +453,7 @@ export function createGroomTools3D(THREE, scene) {
 
   const TOOL_MODEL_SPECS = {
     brush: {
-      url: './models/groom_brush.glb?v=2',
+      url: './models/groom_brush.glb?v=3',
       rig: brushRig,
       targetSpanX: 1.88,
       groundY: 0.0,
