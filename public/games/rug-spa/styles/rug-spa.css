@@ -2302,7 +2302,7 @@ html.uv-dark-room .stage-vignette {
   top: 64px;
   left: 50%;
   transform: translateX(-50%) translateY(-8px) scale(0.96);
-  z-index: 18;
+  z-index: 60;
   padding: 6px 15px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 92%, #fff8eb);
@@ -3474,10 +3474,17 @@ html.uv-dark-room .stage-vignette {
   color: #7cd0be;
 }
 
+.album-share-btn.copied,
+.celeb-btn.copied {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
 .atelier-dialog-card {
   position: relative;
   width: min(410px, 90vw);
-  padding: 24px 22px 20px;
+  padding: 24px 24px 20px;
   border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -3509,10 +3516,12 @@ html.uv-dark-room .stage-vignette {
 }
 
 .atelier-dialog-desc {
-  margin: 0 0 18px;
+  margin: 0 auto 18px;
+  max-width: 340px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--text-muted);
+  text-wrap: balance;
 }
 
 .souvenir-export-frame {

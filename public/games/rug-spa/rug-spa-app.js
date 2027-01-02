@@ -747,7 +747,7 @@ snapCanvas.height = 480;
 const snapCtx = snapCanvas.getContext('2d');
 const snapCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.08, 60);
 
-function captureRugSnapshot(rug, { hideFoam = false } = {}) {
+function captureRugSnapshot(rug, { hideFoam = false, hideWater = false } = {}) {
   if (!rug || !renderer || !renderer.domElement) return null;
   const domW = renderer.domElement.width || 640;
   const domH = renderer.domElement.height || 480;
@@ -776,13 +776,14 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   snapCam.lookAt(0, 0.04, 0);
   snapCam.updateMatrixWorld();
 
-  // Temporarily hide tools, transient steam/sparkle particles, glints, droplets, runoff, pulse ring, UV mode & shimmer sweep
+  // Temporarily hide tools, transient steam/sparkle particles, glints, droplets, runoff, water puddles, pulse ring, UV mode & shimmer sweep
   const prevWashVis = washTools3D?.root?.visible ?? false;
   const prevParticlesVis = washTools3D?.particles?.visible ?? false;
   const prevGlintsVis = washTools3D?.cleanGlints?.visible ?? false;
   const prevDropsVis = washTools3D?.waterDropletsMesh?.visible ?? false;
   const prevRunoffVis = washTools3D?.runoffMesh?.visible ?? false;
   const prevFoamVis = activeFoamBlanket?.mesh?.visible ?? false;
+  const prevWaterVis = activeWaterSheet?.mesh?.visible ?? false;
   const prevGroomVis = spaToolVis?.root?.visible ?? false;
   const prevSpotVis = spotGuideGroup.visible;
   const prevRugScaleY = rugRoot.scale.y;
@@ -792,6 +793,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   const prevSweep = sharedUniforms.uSweepStrength.value;
   const prevDappleOpacity = courtyardDappleMesh.material.opacity;
   const wasNight = isNightAtelierActive();
+  const suppressWater = Boolean(hideWater || hideFoam);
 
   if (washTools3D?.root) washTools3D.root.visible = false;
   if (washTools3D?.particles) washTools3D.particles.visible = false;
@@ -799,6 +801,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
   if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = false;
   if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = false;
   if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = false;
+  if (suppressWater && activeWaterSheet?.mesh) activeWaterSheet.mesh.visible = false;
   if (spaToolVis?.root) spaToolVis.root.visible = false;
   spotGuideGroup.visible = false;
   rugRoot.scale.set(1, 1, 1);
@@ -839,6 +842,7 @@ function captureRugSnapshot(rug, { hideFoam = false } = {}) {
     if (washTools3D?.waterDropletsMesh) washTools3D.waterDropletsMesh.visible = prevDropsVis;
     if (washTools3D?.runoffMesh) washTools3D.runoffMesh.visible = prevRunoffVis;
     if (hideFoam && activeFoamBlanket?.mesh) activeFoamBlanket.mesh.visible = prevFoamVis;
+    if (suppressWater && activeWaterSheet?.mesh) activeWaterSheet.mesh.visible = prevWaterVis;
     if (spaToolVis?.root) spaToolVis.root.visible = prevGroomVis;
     spotGuideGroup.visible = prevSpotVis;
     rugRoot.scale.set(prevRugScaleX, prevRugScaleY, prevRugScaleX);
@@ -904,7 +908,7 @@ const milestoneUI = createMilestoneUI({
     const idx = RUGS.findIndex(r => r.id === rugId);
     if (idx >= 0) showRug(idx);
   },
-  onToast: msg => showMilestoneBanner(msg)
+  onToast: (msg, dur) => showMilestoneBanner(msg, dur)
 });
 
 function syncRugCardBadge(rugId, pct, done) {
@@ -977,6 +981,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
     shortHint = '焕然一新';
     if (triggerCelebrate && !st.completedNotified) {
       st.completedNotified = true;
+      activeWashSurface.clearFloorApronResiduals?.();
       if (session) {
         session.mComplete = true;
       }
@@ -1000,7 +1005,7 @@ function syncWashProgressUI(triggerCelebrate = false) {
         if (!IS_STUDIO_MODE) {
           const debrisCleared = session ? session.initialDebris : (activeDebrisField?.state?.total || 0);
           const rec = playerProgressStore.recordCompletion(curRug.id, { debrisCleared });
-          const afterDataUrl = captureRugSnapshot(curRug, { hideFoam: true });
+          const afterDataUrl = captureRugSnapshot(curRug, { hideFoam: true, hideWater: true });
           const souvenir = {
             rugId: curRug.id,
             rugName: curRug.name,
@@ -2124,8 +2129,8 @@ function requestRewashCurrentRug() {
   if (rewashConfirmDesc && activeWashSurface) {
     const st = activeWashSurface.state;
     rewashConfirmDesc.textContent = st.completedNotified
-      ? '已洗净的地毯将重新铺上污渍，已收藏进图鉴的纪念照仍会保留。'
-      : `当前已清洗 ${Math.max(1, Math.round(st.cleanPct))}%，重洗后进度会清零，图鉴纪念照不受影响。`;
+      ? '重洗会重新铺上污渍，图鉴里的纪念照仍会保留。'
+      : `当前已清洗 ${Math.max(1, Math.round(st.cleanPct))}%，重洗会重置进度，纪念照仍会保留。`;
   }
   rewashConfirmModal.classList.add('open');
   rewashConfirmModal.setAttribute('aria-hidden', 'false');

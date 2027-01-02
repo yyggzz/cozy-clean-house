@@ -465,7 +465,7 @@ if (foamAfterLongScrub > foamAfterDot * 2.8 || farFoam > 0.15) {
 }
 
 
-// 4k. Spot-finder vs completion consistency: any faint leftover foam/dirt blocking completion must be locatable
+// 4k. Spot-finder vs completion consistency & floor-apron puddle cleanup on shaped rugs
 bearSurf.resetClean();
 bearSurf.applyTool(0.42, 0.45, 0.58, 0.45, 'foam', 0.4, 0.05);
 bearSurf.recomputeStats(0, 0);
@@ -476,6 +476,14 @@ if (bearSurf.state.hasVisibleFoam) {
   } else {
     pass('Spot-finder stays synchronized with completion-blocking foam');
   }
+}
+bearSurf.applyTool(0.05, 0.05, 0.12, 0.12, 'rinse', 1.0, 0.1);
+bearSurf.clearFloorApronResiduals();
+const cornerWater = bearSurf.waterTexture.image.data[(Math.round(0.08 * 255) * 256 + Math.round(0.08 * 255)) * 4];
+if (cornerWater !== 0) {
+  fail(`clearFloorApronResiduals left apron water=${cornerWater}/255 outside shaped rug`);
+} else {
+  pass('Shaped-rug floor-apron muddy water cleanly cleared on completion');
 }
 
 // 4l. Public shareability & non-blocking font hygiene check

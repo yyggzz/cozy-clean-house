@@ -1706,6 +1706,36 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     return null;
   }
 
+  function clearFloorApronResiduals() {
+    let changed = false;
+    for (let i = 0, o = 0; i < count; i++, o += 4) {
+      if (validMask[i]) continue;
+      if (fWater[i] > 0 || fWaterDirty[i] > 0 || fFoam[i] > 0 || fSlurry[i] > 0 || fWet[i] > 0) {
+        fWater[i] = 0;
+        fWaterDirty[i] = 0;
+        fFoam[i] = 0;
+        fSlurry[i] = 0;
+        fWet[i] = 0;
+        fFlowX[i] = 0;
+        fFlowZ[i] = 0;
+        rgba[o + 1] = 0;
+        rgba[o + 2] = 0;
+        rgba[o + 3] = 0;
+        waterRgba[o] = 0;
+        waterRgba[o + 1] = 0;
+        waterRgba[o + 2] = 128;
+        waterRgba[o + 3] = 128;
+        changed = true;
+      }
+    }
+    if (changed) {
+      state.runoffEnergy = 0;
+      state.runoffSlurry = 0;
+      texture.needsUpdate = true;
+      waterTexture.needsUpdate = true;
+    }
+  }
+
   function dispose() {
     texture.dispose();
     dirtTexture.dispose();
@@ -1727,6 +1757,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     stepFluid,
     recomputeStats,
     findWorstRemainingSpot,
+    clearFloorApronResiduals,
     dispose
   };
 }

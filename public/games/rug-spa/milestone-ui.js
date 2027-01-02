@@ -421,14 +421,34 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
     }
   }
 
-  async function handleShareGameLink() {
+  function flashShareBtnCopied(btn, label = '已复制链接') {
+    if (!btn) return;
+    if (!btn.dataset.origHtml) {
+      btn.dataset.origHtml = btn.innerHTML;
+    }
+    clearTimeout(btn._copiedTimer);
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>${label}</span>`;
+    btn._copiedTimer = setTimeout(() => {
+      btn.classList.remove('copied');
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+    }, 2200);
+  }
+
+  async function handleShareGameLink(triggerBtn = null) {
     const res = await shareOrCopyGameLink();
-    if (res === 'copied' && typeof onToast === 'function') {
-      onToast('🔗 游戏链接已复制，快发给朋友一起洗地毯吧');
-    } else if (res === 'shared' && typeof onToast === 'function') {
-      onToast('✨ 已分享给好友');
+    if (res === 'copied') {
+      flashShareBtnCopied(triggerBtn, '已复制链接');
+      if (typeof onToast === 'function') {
+        onToast('🔗 链接已复制，发给朋友就能打开玩', 2600);
+      }
+    } else if (res === 'shared') {
+      flashShareBtnCopied(triggerBtn, '已分享');
+      if (typeof onToast === 'function') {
+        onToast('✨ 已分享给好友', 2200);
+      }
     } else if (res === 'failed' && typeof onToast === 'function') {
-      onToast('请复制浏览器地址栏链接分享给好友');
+      onToast('请复制浏览器地址栏链接分享给好友', 2800);
     }
   }
 
@@ -456,7 +476,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
 
   albumBtn?.addEventListener('click', openAlbum);
   albumCloseBtn?.addEventListener('click', closeAlbum);
-  albumShareLinkBtn?.addEventListener('click', handleShareGameLink);
+  albumShareLinkBtn?.addEventListener('click', () => handleShareGameLink(albumShareLinkBtn));
   albumModal?.addEventListener('click', e => {
     if (e.target === albumModal) closeAlbum();
   });
@@ -465,7 +485,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
   exportModal?.addEventListener('click', e => {
     if (e.target === exportModal) closeExportPreview();
   });
-  exportShareLinkBtn?.addEventListener('click', handleShareGameLink);
+  exportShareLinkBtn?.addEventListener('click', () => handleShareGameLink(exportShareLinkBtn));
   exportForceDlBtn?.addEventListener('click', () => {
     if (exportEntry) handleSouvenirExport(exportEntry, { forceDirectDownload: true });
   });
