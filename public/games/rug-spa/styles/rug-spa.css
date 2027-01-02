@@ -1,3 +1,7 @@
+html, body {
+  overscroll-behavior: none;
+}
+
 body {
   height: 100vh;
   height: 100dvh;
@@ -1598,10 +1602,23 @@ html[data-app-mode="play"] .rug-btn-tag {
   cursor: default;
 }
 
+.play-rack-scroll-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-height: calc(100% - 122px);
+  pointer-events: none;
+}
+
+.play-rack-more-btn {
+  display: none;
+}
+
 .play-rack-card {
   pointer-events: auto;
   width: 96px;
-  max-height: calc(100% - 122px);
+  max-height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
   padding: 8px 7px 9px;
@@ -1975,24 +1992,39 @@ html.uv-dark-room .stage-vignette {
   );
 }
 
+@media (min-width: 721px) and (max-width: 1020px) {
+  .play-status-hud {
+    max-width: calc(100vw - 470px);
+    padding: 5px 12px 5px 8px;
+    gap: 8px;
+  }
+}
+
 @media (max-width: 720px) {
-  .play-brand-pill { top: 10px; left: 8px; }
-  .play-top-right { top: 10px; right: 8px; gap: 5px; }
+  .play-brand-pill {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+  }
+  .play-top-right {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 5px;
+  }
   .play-icon-pill { padding: 3px; gap: 0; }
   .play-icon-btn { width: 40px; height: 40px; }
   .play-back-btn { width: 40px; height: 40px; }
   .play-status-hud {
-    top: 58px;
-    max-width: calc(100vw - 16px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
     min-height: 38px;
     padding: 4px 12px 4px 8px;
   }
-  .milestone-banner { top: 104px; }
+  .milestone-banner { top: calc(max(10px, env(safe-area-inset-top)) + 94px); }
 
   /* Mobile Bottom Horizontal Scrollable Linen Tool Tray (Frees 100% of Middle Rug Area!) */
   .play-tool-rack {
-    left: 8px;
-    right: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     top: auto;
     bottom: max(8px, env(safe-area-inset-bottom));
     flex-direction: row;
@@ -2000,15 +2032,71 @@ html.uv-dark-room .stage-vignette {
     justify-content: space-between;
     gap: 6px;
   }
+  .play-rack-scroll-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-height: none;
+    height: 76px;
+    flex-direction: row;
+    align-items: stretch;
+    pointer-events: auto;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .play-rack-scroll-wrap::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    width: 38px;
+    border-radius: 0 15px 15px 0;
+    background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--surface) 94%, transparent) 78%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 2;
+  }
+  .play-rack-scroll-wrap.has-more-right::after {
+    opacity: 1;
+  }
+  .play-rack-more-btn {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 3px 10px rgba(34, 24, 12, 0.18);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    animation: rackHintNudge 1.8s ease-in-out infinite;
+  }
+  .play-rack-scroll-wrap.has-more-right .play-rack-more-btn {
+    display: inline-flex;
+  }
+  @keyframes rackHintNudge {
+    0%, 100% { transform: translate(0, -50%); }
+    50% { transform: translate(2px, -50%); }
+  }
   .play-rack-card {
     flex: 1 1 auto;
     min-width: 0;
-    width: auto;
+    width: 100%;
     max-height: none;
     height: 76px;
     flex-direction: row;
     align-items: center;
-    padding: 5px 7px;
+    padding: 5px 18px 5px 7px;
     gap: 6px;
     border-radius: 16px;
     overflow-x: auto;
@@ -2019,7 +2107,7 @@ html.uv-dark-room .stage-vignette {
   .rack-mode-switch {
     display: flex;
     flex-direction: column;
-    width: 44px;
+    width: 42px;
     flex-shrink: 0;
     height: 100%;
     justify-content: space-between;
@@ -2040,7 +2128,7 @@ html.uv-dark-room .stage-vignette {
     gap: 5px;
   }
   .rack-tool-btn {
-    width: 56px;
+    width: 52px;
     height: 64px;
     flex-shrink: 0;
     padding: 3px 3px 4px;
@@ -2054,8 +2142,8 @@ html.uv-dark-room .stage-vignette {
     transform: translateY(-4px);
   }
   .rack-tool-img {
-    width: 42px;
-    height: 36px;
+    width: 40px;
+    height: 35px;
   }
   .rack-tool-name {
     font-size: 10.5px;
@@ -2077,7 +2165,7 @@ html.uv-dark-room .stage-vignette {
     padding: 4px;
   }
   .play-uv-card {
-    width: 56px;
+    width: 54px;
     height: 76px;
     min-height: 76px;
     flex-shrink: 0;
@@ -2108,7 +2196,7 @@ html.uv-dark-room .stage-vignette {
     font-size: 10px;
   }
   .play-rewash-pill {
-    width: 46px;
+    width: 44px;
     height: 76px;
     min-height: 76px;
     flex-shrink: 0;
@@ -2120,14 +2208,14 @@ html.uv-dark-room .stage-vignette {
   }
   html[data-app-mode="play"] .left-rail {
     width: 144px;
-    left: 8px;
-    top: 106px;
-    bottom: 96px;
+    left: max(8px, env(safe-area-inset-left));
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 88px);
     z-index: 22;
   }
   html[data-app-mode="play"] .rail-reopen-btn {
-    top: 106px;
-    left: 8px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    left: max(8px, env(safe-area-inset-left));
     min-height: 40px;
     padding: 8px 12px;
     font-size: 12.5px;
@@ -2269,6 +2357,7 @@ html.uv-dark-room .stage-vignette {
   position: relative;
   /* Exact 800x1010 master plate proportions so every slot aligns pixel-for-pixel at any screen size */
   width: min(516px, 92vw, calc(89vh * 800 / 1010));
+  width: min(516px, 92vw, calc(89dvh * 800 / 1010));
   aspect-ratio: 800 / 1010;
   border-radius: 3px;
   background-color: #dfd6c7;
@@ -2294,7 +2383,8 @@ html.uv-dark-room .stage-vignette {
 }
 
 .boutique-backdrop.open .bookcloth-master-card,
-.boutique-backdrop.open .bookcloth-album-shell {
+.boutique-backdrop.open .bookcloth-album-shell,
+.boutique-backdrop.open .atelier-dialog-card {
   transform: translateY(0) scale(1);
 }
 
@@ -2355,7 +2445,7 @@ html.uv-dark-room .stage-vignette {
 .celeb-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(14px, 3.85vw, 20.5px);
+  font-size: clamp(12px, 3.25vw, 20.5px);
   font-weight: 800;
   letter-spacing: 0.05em;
   line-height: 1.22;
@@ -2844,6 +2934,7 @@ html.uv-dark-room .stage-vignette {
   position: relative;
   width: min(748px, 94vw);
   max-height: min(90vh, 780px);
+  max-height: min(90dvh, 780px);
   /* 30px real photographed bookcloth edge + 3D debossed perimeter saddle-stitching via 9-slice border-image! */
   border-style: solid;
   border-width: 32px;
@@ -3345,3 +3436,112 @@ html.uv-dark-room .stage-vignette {
     padding: 8px 6px;
   }
 }
+
+/* =========================================================
+   SHARE LINK BUTTON & BOUTIQUE LINEN CONFIRM / EXPORT DIALOGS
+   ========================================================= */
+.album-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.album-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(44, 100, 89, 0.28);
+  background: rgba(44, 100, 89, 0.09);
+  color: #2c6459;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+}
+
+.album-share-btn:hover {
+  background: rgba(44, 100, 89, 0.16);
+  border-color: rgba(44, 100, 89, 0.45);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .album-share-btn {
+  border-color: rgba(112, 203, 184, 0.34);
+  background: rgba(95, 168, 151, 0.16);
+  color: #7cd0be;
+}
+
+.atelier-dialog-card {
+  position: relative;
+  width: min(410px, 90vw);
+  padding: 24px 22px 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  text-align: center;
+  transform: translateY(14px) scale(0.96);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.souvenir-export-card {
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.dialog-close-btn {
+  top: 10px;
+  right: 10px;
+}
+
+.atelier-dialog-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.atelier-dialog-desc {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.souvenir-export-frame {
+  margin: 0 0 16px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px dashed var(--stitch);
+}
+
+.souvenir-export-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+}
+
+.atelier-dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.atelier-dialog-actions .celeb-btn {
+  flex: 1 1 0;
+  max-width: 180px;
+  padding: 10px 14px;
+}
+

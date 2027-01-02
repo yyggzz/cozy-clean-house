@@ -39,8 +39,10 @@ export function createCameraInputController(ctx) {
     getActiveAlphaSampler,
     setActiveToolVisShown,
     recomputeActiveWashStats,
-    syncWashProgressUI
+    syncWashProgressUI,
+    onNeedsFoam
   } = ctx;
+  let lastNeedsFoamHintAt = 0;
 
   function computeFitRadius(rug, phi) {
     if (!rug) return 6.4;
@@ -254,7 +256,7 @@ export function createCameraInputController(ctx) {
   });
 
   canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (activePointers.size === 1) {
@@ -419,6 +421,13 @@ export function createCameraInputController(ctx) {
                   if (res.pushedAmount > 0.0006) {
                     washTools3D.spawnParticles('vacuum', hit.x, pileY, hit.z, dirX, dirZ, 1);
                   }
+                  if (typeof onNeedsFoam === 'function') {
+                    const nowMs = performance.now();
+                    if (nowMs - lastNeedsFoamHintAt > 5000) {
+                      lastNeedsFoamHintAt = nowMs;
+                      onNeedsFoam();
+                    }
+                  }
                 } else if (res.needsSoap) {
                   washTools3D.spawnParticles('rinse', hit.x, pileY, hit.z, dirX, dirZ, 1);
                 } else if (activeTool === 'vacuum' && res.wetFoamLoad > 0.025) {
@@ -479,7 +488,7 @@ export function createCameraInputController(ctx) {
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
       if (lastPinchDist > 0) {
-        camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius * (lastPinchDist / dist)));
+        camState.targetRadius = Math.max(0.65, Math.min(17.5, camState.targetRadius * (lastPinchDist / dist)));
       }
       if (lastPinchMid) {
         panCameraByPixels(mid.x - lastPinchMid.x, mid.y - lastPinchMid.y);
@@ -504,7 +513,8 @@ export function createCameraInputController(ctx) {
         asmrAudio.stopStroke();
       }
       dragMode = null;
-      if (typeof e?.clientX === 'number' && typeof e?.clientY === 'number') {
+      const isTouchPointer = e?.pointerType === 'touch';
+      if (!isTouchPointer && typeof e?.clientX === 'number' && typeof e?.clientY === 'number') {
         const hit = projectPointerToRugPlane(e.clientX, e.clientY);
         const keepTool = Boolean(hit && hit.overlapsRug && !isPointerNearHudChrome(e.clientX, e.clientY));
         brushRuntime.hovering = keepTool;
@@ -522,7 +532,7 @@ export function createCameraInputController(ctx) {
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    camState.targetRadius = Math.max(0.65, Math.min(14.5, camState.targetRadius + e.deltaY * 0.0032));
+    camState.targetRadius = Math.max(0.65, Math.min(17.5, camState.targetRadius + e.deltaY * 0.0032));
     clearCamPresetHighlight();
   }, { passive: false });
 

@@ -1,0 +1,23 @@
+{
+  "name": "解压清洁屋 · Cozy Clean House",
+  "short_name": "解压清洁屋",
+  "description": "织物洗护与沉浸式 3D 清洁工坊：5 张手工地毯等你慢慢打理，戴上耳机感受泡沫、刷毛与水流 ASMR。",
+  "start_url": "/games/rug-spa/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/assets/ui/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/ui/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

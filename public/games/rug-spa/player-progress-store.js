@@ -160,7 +160,7 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
 /**
  * Compose a Raw Woven Linen Atelier dual Before/After souvenir card PNG and download it.
  */
-export async function downloadSouvenirCardPng(entry) {
+export async function buildSouvenirCardPng(entry) {
   if (!entry || !entry.afterDataUrl) return;
   const W = 1480;
   const H = 880;
@@ -373,11 +373,112 @@ export async function downloadSouvenirCardPng(entry) {
   ctx.font = '700 18px "Songti SC", "Noto Serif SC", Georgia, serif';
   ctx.fillText('解压清洁屋 · Cozy Clean House', W - 102, H - 102);
 
-  const link = document.createElement('a');
   const safeId = String(entry.rugId || 'rug').replace(/[^a-z0-9_-]/gi, '_');
-  link.download = `cozy-clean-${safeId}-${formatSouvenirDate(entry.cleanedAt)}.png`;
-  link.href = c.toDataURL('image/png');
+  const filename = `cozy-clean-${safeId}-${formatSouvenirDate(entry.cleanedAt)}.png`;
+  const dataUrl = c.toDataURL('image/png');
+  const blob = await new Promise(resolve => {
+    try {
+      c.toBlob(b => resolve(b || null), 'image/png');
+    } catch (_) {
+      resolve(null);
+    }
+  });
+  return { blob, dataUrl, filename };
+}
+
+export function isInAppWebView() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /MicroMessenger|WeChat|XiaoHongShu|xhslink|QQ\/|Weibo|DingTalk|Instagram|TikTok|BytedanceWebview|Douyin|FBAN|FBAV|Line\//i.test(ua);
+}
+
+export async function downloadSouvenirCardPng(entry, { forceDirectDownload = false } = {}) {
+  const rendered = await buildSouvenirCardPng(entry);
+  if (!rendered) return null;
+  const { blob, dataUrl, filename } = rendered;
+  const rugTitle = entry?.rugName || entry?.rugShort || '手工地毯';
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://cozy-clean-house.tjzhangyige.workers.dev/games/rug-spa/';
+  const isTouchDevice = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+
+  // 1. On mobile touch browsers (outside forceDirectDownload), try native OS Share Sheet first
+  if (!forceDirectDownload && isTouchDevice && blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+    try {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${rugTitle} · 焕新前后对比纪念照`,
+          text: `刚在解压清洁屋洗好一张「${rugTitle}」，超解压！`,
+          url: shareUrl
+        });
+        return { mode: 'shared', dataUrl, filename };
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { mode: 'cancelled', dataUrl, filename };
+      }
+      // Fall through to long-press preview / download
+    }
+  }
+
+  // 2. Inside WeChat / Xiaohongshu / in-app WebViews (or touch fallback), show long-pressable preview image
+  if (!forceDirectDownload && (isInAppWebView() || isTouchDevice)) {
+    return { mode: 'preview', dataUrl, filename };
+  }
+
+  // 3. Desktop & direct download path using Blob ObjectURL (avoids huge data: URL limits)
+  const link = document.createElement('a');
+  let objectUrl = null;
+  if (blob && typeof URL !== 'undefined' && URL.createObjectURL) {
+    objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+  } else {
+    link.href = dataUrl;
+  }
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
+  if (objectUrl) {
+    setTimeout(() => {
+      try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+    }, 4000);
+  }
+  return { mode: 'downloaded', dataUrl, filename };
+}
+
+export async function shareOrCopyGameLink({
+  title = '解压清洁屋 · 3D 地毯深层洗护',
+  text = '发现一个超解压的 3D 洗地毯小游戏，打开即玩，戴上耳机听泡沫和水流声太治愈了！',
+  url = (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : 'https://cozy-clean-house.tjzhangyige.workers.dev/games/rug-spa/')
+} = {}) {
+  const isTouchDevice = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+  if (isTouchDevice && navigator.share) {
+    try {
+      await navigator.share({ title, text, url });
+      return 'shared';
+    } catch (err) {
+      if (err && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    return 'copied';
+  } catch (_) {
+    return 'failed';
+  }
 }

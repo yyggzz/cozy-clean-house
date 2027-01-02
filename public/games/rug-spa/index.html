@@ -2,19 +2,40 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>地毯深层洗护 · 解压清洁屋</title>
   <meta name="description" content="解压清洁屋 · 沉浸式 3D 地毯深层洗护游戏：吸尘除杂、泡沫揉搓、高压冲水、刮水烘干与顺毛理绒。" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><rect width='32' height='32' rx='8' fill='%23f6f1e7'/><path d='M5 15.5L16 6.5L27 15.5' stroke='%232c6459' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><line x1='8' y1='20.8' x2='24' y2='20.8' stroke='%232c6459' stroke-width='2.8' stroke-linecap='round'/><line x1='11.5' y1='25.6' x2='20.5' y2='25.6' stroke='%23b86a52' stroke-width='2.8' stroke-linecap='round'/></svg>" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" />
+  <meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1f1a16" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://cozy-clean-house.tjzhangyige.workers.dev/games/rug-spa/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:site_name" content="解压清洁屋 · Cozy Clean House" />
+  <meta property="og:url" content="https://cozy-clean-house.tjzhangyige.workers.dev/games/rug-spa/" />
+  <meta property="og:title" content="3D 地毯深层洗护 · 解压清洁屋" />
+  <meta property="og:description" content="打开即玩的沉浸式 3D 洗地毯游戏：吸尘、起泡、圆刷、高压冲水、暖风烘干与理绒，洗完还可收藏前后对比纪念照。" />
+  <meta property="og:image" content="https://cozy-clean-house.tjzhangyige.workers.dev/assets/ui/og_cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="解压清洁屋 3D 地毯深层洗护游戏封面" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="3D 地毯深层洗护 · 解压清洁屋" />
+  <meta name="twitter:description" content="打开即玩的沉浸式 3D 洗地毯游戏：吸尘、起泡、圆刷、高压冲水、暖风烘干与理绒，洗完还可收藏前后对比纪念照。" />
+  <meta name="twitter:image" content="https://cozy-clean-house.tjzhangyige.workers.dev/assets/ui/og_cover.jpg" />
+  <link rel="icon" href="../../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/ui/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/ui/apple-touch-icon.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
   <script>
     (function () {
       var isStudio = new URLSearchParams(window.location.search).get('mode') === 'studio';
       document.documentElement.dataset.appMode = isStudio ? 'studio' : 'play';
       if (isStudio) {
         document.title = '地毯洗护工坊 · 开发者设计后台';
+        var robots = document.createElement('meta');
+        robots.name = 'robots';
+        robots.content = 'noindex, nofollow';
+        document.head.appendChild(robots);
       }
     })();
   </script>
@@ -135,68 +156,73 @@
 
     <!-- Right-Side Vertical 3D Studio Tool Rack + Standalone UV Lamp Card (Player Mode Only) -->
     <aside class="play-tool-rack play-only" aria-label="3D 洗护工具架">
-      <div class="play-rack-card">
-        <div class="rack-mode-switch" role="tablist" aria-label="洗护与理绒切换">
-          <button class="rack-mode-btn active" data-mode="wash" type="button">洗护</button>
-          <button class="rack-mode-btn" data-mode="groom" type="button">理绒</button>
-        </div>
+      <div class="play-rack-scroll-wrap" id="playRackScrollWrap">
+        <div class="play-rack-card" id="playRackCard">
+          <div class="rack-mode-switch" role="tablist" aria-label="洗护与理绒切换">
+            <button class="rack-mode-btn active" data-mode="wash" type="button">洗护</button>
+            <button class="rack-mode-btn" data-mode="groom" type="button">理绒</button>
+          </div>
 
-        <div class="rack-tools-col" id="playWashRack">
-          <button class="rack-tool-btn active" data-tool="vacuum" type="button" title="吸尘器：吸走 3D 落叶、泥块与表层干灰">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/vacuum.webp?v=1" alt="吸尘" />
-            <span class="rack-tool-name">吸尘</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="foam" type="button" title="泡沫壶：喷洒浓密泡沫，软化干裂泥壳与污渍">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/foam.webp?v=1" alt="泡沫" />
-            <span class="rack-tool-name">泡沫</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="scrub" type="button" title="电动圆刷：旋转揉搓起泡，彻底分解泥壳与顽固污渍">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/scrub.webp?v=1" alt="圆刷" />
-            <span class="rack-tool-name">圆刷</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲走脏泡与污垢">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/rinse.webp?v=1" alt="冲水" />
-            <span class="rack-tool-name">冲水</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="squeegee" type="button" title="刮水板：推净积水与残泡，刮出清澈半干绒面">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/squeegee.webp?v=1" alt="刮水" />
-            <span class="rack-tool-name">刮水</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="dryer" type="button" title="暖风烘干机：吹干水汽，恢复蓬松干爽毛绒">
-            <span class="rack-step-dot"></span>
-            <img class="rack-tool-img" src="../../assets/ui/tools/dryer.webp?v=1" alt="烘干" />
-            <span class="rack-tool-name">烘干</span>
-          </button>
-        </div>
+          <div class="rack-tools-col" id="playWashRack">
+            <button class="rack-tool-btn active" data-tool="vacuum" type="button" title="吸尘器：吸走 3D 落叶、泥块与表层干灰">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/vacuum.webp?v=1" alt="吸尘" />
+              <span class="rack-tool-name">吸尘</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="foam" type="button" title="泡沫壶：喷洒浓密泡沫，软化干裂泥壳与污渍">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/foam.webp?v=1" alt="泡沫" />
+              <span class="rack-tool-name">泡沫</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="scrub" type="button" title="电动圆刷：旋转揉搓起泡，彻底分解泥壳与顽固污渍">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/scrub.webp?v=1" alt="圆刷" />
+              <span class="rack-tool-name">圆刷</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="rinse" type="button" title="高压水枪：扇形水柱强力冲走脏泡与污垢">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/rinse.webp?v=1" alt="冲水" />
+              <span class="rack-tool-name">冲水</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="squeegee" type="button" title="刮水板：推净积水与残泡，刮出清澈半干绒面">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/squeegee.webp?v=1" alt="刮水" />
+              <span class="rack-tool-name">刮水</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="dryer" type="button" title="暖风烘干机：吹干水汽，恢复蓬松干爽毛绒">
+              <span class="rack-step-dot"></span>
+              <img class="rack-tool-img" src="../../assets/ui/tools/dryer.webp?v=1" alt="烘干" />
+              <span class="rack-tool-name">烘干</span>
+            </button>
+          </div>
 
-        <div class="rack-tools-col hidden" id="playGroomRack">
-          <button class="rack-tool-btn" data-tool="palm" type="button" title="温柔抚摸：轻柔抚平绒毛，打造细腻云雾丝光">
-            <img class="rack-tool-img" src="../../assets/ui/tools/palm.webp?v=5" alt="抚摸" />
-            <span class="rack-tool-name">抚摸</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="brush" type="button" title="胡桃木马毛软刷：细密柔顺马毛轻拂绒面，梳出温润丝光">
-            <img class="rack-tool-img" src="../../assets/ui/tools/brush.webp?v=4" alt="软刷" />
-            <span class="rack-tool-name">软刷</span>
-          </button>
-          <button class="rack-tool-btn" data-tool="comb" type="button" title="细齿理绒耙：46 根细密金属齿挑松绒毛，梳出立体治愈条纹">
-            <img class="rack-tool-img" src="../../assets/ui/tools/comb.webp?v=5" alt="梳毛" />
-            <span class="rack-tool-name">梳毛</span>
-          </button>
-          <div class="rack-sep" aria-hidden="true"></div>
-          <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">
-            <svg id="playSmoothIcon" class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
-            <span id="playSmoothText">顺毛</span>
-          </button>
-          <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">
-            <svg class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            <span>揉乱</span>
-          </button>
+          <div class="rack-tools-col hidden" id="playGroomRack">
+            <button class="rack-tool-btn" data-tool="palm" type="button" title="温柔抚摸：轻柔抚平绒毛，打造细腻云雾丝光">
+              <img class="rack-tool-img" src="../../assets/ui/tools/palm.webp?v=5" alt="抚摸" />
+              <span class="rack-tool-name">抚摸</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="brush" type="button" title="胡桃木马毛软刷：细密柔顺马毛轻拂绒面，梳出温润丝光">
+              <img class="rack-tool-img" src="../../assets/ui/tools/brush.webp?v=4" alt="软刷" />
+              <span class="rack-tool-name">软刷</span>
+            </button>
+            <button class="rack-tool-btn" data-tool="comb" type="button" title="细齿理绒耙：46 根细密金属齿挑松绒毛，梳出立体治愈条纹">
+              <img class="rack-tool-img" src="../../assets/ui/tools/comb.webp?v=5" alt="梳毛" />
+              <span class="rack-tool-name">梳毛</span>
+            </button>
+            <div class="rack-sep" aria-hidden="true"></div>
+            <button id="playSmoothBtn" class="rack-groom-act" type="button" title="整毯交替向上顺毛 / 向下逆毛">
+              <svg id="playSmoothIcon" class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+              <span id="playSmoothText">顺毛</span>
+            </button>
+            <button id="playScruffleBtn" class="rack-groom-act" type="button" title="把毛流揉乱，再享受梳整齐的解压感">
+              <svg class="rack-act-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span>揉乱</span>
+            </button>
+          </div>
         </div>
+        <button id="playRackMoreBtn" class="play-rack-more-btn" type="button" aria-label="向右滑动查看更多洗护工具" title="查看更多工具">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+        </button>
       </div>
 
       <button id="playUvBtn" class="play-uv-card" type="button" title="紫外线验污灯（快捷键 Tab）：照出肉眼难见的残污、浮泡与水汽" aria-label="紫外线验污灯">
@@ -646,9 +672,43 @@
             <h2 id="albumHeading" class="album-title">焕新纪念图鉴</h2>
             <p class="celeb-kicker">ATELIER ARCHIVE</p>
           </div>
-          <p id="albumSub" class="album-sub">精装图鉴 · 已焕新 0 / 5 张手工地毯</p>
+          <div class="album-header-right">
+            <p id="albumSub" class="album-sub">精装图鉴 · 已焕新 0 / 5 张手工地毯</p>
+            <button id="albumShareLinkBtn" class="album-share-btn" type="button" title="复制或分享游戏链接给好友">
+              <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span>分享给朋友</span>
+            </button>
+          </div>
         </div>
         <div id="albumGrid" class="album-grid"></div>
+      </div>
+    </div>
+
+    <!-- Mobile / In-App WebView Long-Press Souvenir Preview & Share Sheet -->
+    <div class="boutique-backdrop play-only" id="souvenirExportModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="souvenirExportTitle">
+      <div class="atelier-dialog-card souvenir-export-card">
+        <button id="souvenirExportCloseBtn" class="bookcloth-close-btn dialog-close-btn" type="button" title="关闭" aria-label="关闭">✕</button>
+        <h3 id="souvenirExportTitle" class="atelier-dialog-title">收藏前后对比纪念卡</h3>
+        <p class="atelier-dialog-desc">长按下方图片即可保存到相册，或直接转发给好友</p>
+        <div class="souvenir-export-frame">
+          <img id="souvenirExportImg" class="souvenir-export-img" alt="地毯洗护前后对比纪念卡" />
+        </div>
+        <div class="atelier-dialog-actions">
+          <button id="souvenirExportShareBtn" class="celeb-btn primary" type="button">分享 / 复制链接</button>
+          <button id="souvenirExportForceDlBtn" class="celeb-btn" type="button">直接下载原图</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rewash Confirmation Dialog (Prevents accidental progress wipe on mobile) -->
+    <div class="boutique-backdrop play-only" id="rewashConfirmModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rewashConfirmTitle">
+      <div class="atelier-dialog-card rewash-confirm-card">
+        <h3 id="rewashConfirmTitle" class="atelier-dialog-title">重新清洗这张地毯？</h3>
+        <p id="rewashConfirmDesc" class="atelier-dialog-desc">当前清洗进度会被重置，已收藏进图鉴的纪念照仍会保留。</p>
+        <div class="atelier-dialog-actions">
+          <button id="rewashCancelBtn" class="celeb-btn" type="button">先不重洗</button>
+          <button id="rewashProceedBtn" class="celeb-btn warm" type="button">确认重洗</button>
+        </div>
       </div>
     </div>
   </div>

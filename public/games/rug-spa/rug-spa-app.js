@@ -12,7 +12,7 @@ import {
   WASH_TEX_SIZE
 } from './wash-sim-engine.js';
 import { createWashTools3D } from './wash-tools-3d.js';
-import { createDebrisField } from './debris-3d-engine.js';
+import { createDebrisField, ensureDebrisTexturesReady } from './debris-3d-engine.js';
 import { createFoamBlanket } from './foam-3d-engine.js';
 import { createWaterSheet } from './water-3d-engine.js';
 import { createAsmrAudioEngine } from './asmr-audio.js';
@@ -92,11 +92,42 @@ const RUGS = resolveRugCatalog(THREE);
 const canvas = document.getElementById('webglCanvas');
 const stageWrap = document.getElementById('stageWrap');
 
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: 'high-performance'
-});
+function showFatalLoaderFallback(title, detail) {
+  const overlay = document.getElementById('loaderOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('fade-out');
+  const titleEl = overlay.querySelector('.loader-title');
+  const subEl = document.getElementById('loaderSub');
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) {
+    subEl.innerHTML = `${detail}<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a href="../../" class="btn" style="padding:7px 14px;font-size:13px">← 返回解压清洁屋</a><button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:13px" onclick="location.reload()">刷新重试</button></div>`;
+  }
+}
+
+function createSafeWebGLRenderer(targetCanvas) {
+  try {
+    return new THREE.WebGLRenderer({
+      canvas: targetCanvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (_) {
+    try {
+      return new THREE.WebGLRenderer({
+        canvas: targetCanvas,
+        antialias: false
+      });
+    } catch (err) {
+      showFatalLoaderFallback(
+        '暂时无法启动 3D 洗护台',
+        '当前浏览器或设备未开启 WebGL 图形加速，建议切换 Safari / Chrome 或开启硬件加速后重试。'
+      );
+      throw err;
+    }
+  }
+}
+
+const renderer = createSafeWebGLRenderer(canvas);
 
 function detectInitialRenderTier(gl) {
   let rendererStr = '';
@@ -142,6 +173,10 @@ canvas.addEventListener('webglcontextlost', e => {
 
 canvas.addEventListener('webglcontextrestored', () => {
   webglContextLost = false;
+  if (scene.environment) {
+    try { scene.environment.dispose(); } catch (_) {}
+  }
+  scene.environment = createStudioEnvironment();
   const markWashTextures = surf => {
     if (!surf) return;
     if (surf.texture) surf.texture.needsUpdate = true;
@@ -172,15 +207,18 @@ function createStudioEnvironment() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x8c9098);
+  const disposables = [];
   const addPanel = (color, intensity, pos, rot, size) => {
     const mat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(color).multiplyScalar(intensity),
       side: THREE.DoubleSide
     });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
+    const geo = new THREE.PlaneGeometry(size[0], size[1]);
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(...pos);
     m.rotation.set(...rot);
     envScene.add(m);
+    disposables.push(geo, mat);
   };
   // Bright sunlit tall studio window on one side (plus dark mullion contrast rib for crisp product reflections!)
   addPanel(0xfff4df, 4.0, [6.5, 4.5, 4.0], [0, -Math.PI / 2.6, 0], [8, 6]);
@@ -193,6 +231,7 @@ function createStudioEnvironment() {
   addPanel(0x464d58, 0.75, [-7, 3.5, -4], [0, Math.PI / 2.5, 0], [10, 6]);
   addPanel(0x1f2328, 0.4, [-2.5, 6.8, -4.5], [Math.PI / 3, 0, 0], [8, 2.2]);
   const tex = pmrem.fromScene(envScene, 0.038).texture;
+  disposables.forEach(item => item.dispose());
   pmrem.dispose();
   return tex;
 }
@@ -243,7 +282,8 @@ function isNightAtelierActive() {
 }
 
 
-const savedFloor = localStorage.getItem(FLOOR_KEY);
+let savedFloor = null;
+try { savedFloor = localStorage.getItem(FLOOR_KEY); } catch (_) {}
 let currentFloorPreset = FLOOR_PRESETS[savedFloor] ? savedFloor : 'terrazzo';
 let currentLightPreset = 'morning';
 let sunAngleDeg = 38;
@@ -420,14 +460,24 @@ scene.add(courtyardDappleMesh);
 
 // Shared photographic macro garden-soil PBR textures for hyper-realistic thick mud crusts on all rugs!
 const sharedSoilLoader = new THREE.TextureLoader();
-const sharedSoilAlbedo = sharedSoilLoader.load('../../assets/textures/debris/soil_albedo.webp?v=1');
-sharedSoilAlbedo.colorSpace = THREE.SRGBColorSpace;
-sharedSoilAlbedo.wrapS = sharedSoilAlbedo.wrapT = THREE.RepeatWrapping;
-sharedSoilAlbedo.anisotropy = 8;
-const sharedSoilNormal = sharedSoilLoader.load('../../assets/textures/debris/soil_normal.webp?v=1');
-sharedSoilNormal.colorSpace = THREE.NoColorSpace;
-sharedSoilNormal.wrapS = sharedSoilNormal.wrapT = THREE.RepeatWrapping;
-sharedSoilNormal.anisotropy = 8;
+const sharedSoilReadyList = [];
+function loadSharedSoilTex(path, isColor) {
+  let settle = null;
+  sharedSoilReadyList.push(new Promise(resolve => { settle = resolve; }));
+  const tex = sharedSoilLoader.load(
+    path,
+    () => settle && settle(),
+    undefined,
+    () => settle && settle()
+  );
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+const sharedSoilAlbedo = loadSharedSoilTex('../../assets/textures/debris/soil_albedo.webp?v=1', true);
+const sharedSoilNormal = loadSharedSoilTex('../../assets/textures/debris/soil_normal.webp?v=1', false);
+const sharedSoilReadyPromise = Promise.all(sharedSoilReadyList);
 
 const floorDrain = buildFloorDrain(THREE);
 scene.add(floorDrain);
@@ -623,14 +673,14 @@ const rugProgressMap = new Map(); // rugId -> { pct: number, done: boolean }
 const rugSessionMap = new Map(); // rugId -> { initialDebris, beforeDataUrl, seenFoam, mDebris, mDirt, mFoam, mComplete }
 
 let milestoneBannerTimer = null;
-function showMilestoneBanner(text) {
+function showMilestoneBanner(text, durationMs = 2100) {
   if (IS_STUDIO_MODE || !text) return;
   const el = document.getElementById('milestoneBanner');
   if (!el) return;
   el.textContent = text;
   el.classList.add('show');
   clearTimeout(milestoneBannerTimer);
-  milestoneBannerTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  milestoneBannerTimer = setTimeout(() => el.classList.remove('show'), Math.max(1200, Number(durationMs) || 2100));
 }
 
 // Warm golden diagonal shimmer wave across 3D carpet tufts on each cleared wash milestone!
@@ -833,11 +883,15 @@ function captureBeforeSnapshotForCurrentRug() {
   if (!rug) return;
   const session = rugSessionMap.get(rug.id);
   if (!session || session.beforeDataUrl) return;
-  // Wait one paint frame so textures & debris matrices are fully uploaded before grabbing BEFORE frame
-  requestAnimationFrame(() => {
-    if (RUGS[activeRugIndex]?.id !== rug.id) return;
-    if (session.beforeDataUrl) return;
-    session.beforeDataUrl = captureRugSnapshot(rug);
+  // Wait for soil & 3D debris atlases plus two paint frames so GPU uploads complete before snapping BEFORE photo
+  Promise.all([sharedSoilReadyPromise, ensureDebrisTexturesReady(THREE)]).then(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (RUGS[activeRugIndex]?.id !== rug.id) return;
+        if (session.beforeDataUrl) return;
+        session.beforeDataUrl = captureRugSnapshot(rug);
+      });
+    });
   });
 }
 
@@ -849,7 +903,8 @@ const milestoneUI = createMilestoneUI({
   onSelectRug: (rugId) => {
     const idx = RUGS.findIndex(r => r.id === rugId);
     if (idx >= 0) showRug(idx);
-  }
+  },
+  onToast: msg => showMilestoneBanner(msg)
 });
 
 function syncRugCardBadge(rugId, pct, done) {
@@ -871,10 +926,20 @@ function syncRugCardBadge(rugId, pct, done) {
   }
 }
 
+let lastRecommendedRackTool = null;
 function setRecommendedRackTool(toolKey) {
+  let targetBtn = null;
   document.querySelectorAll('#playWashRack .rack-tool-btn').forEach(btn => {
-    btn.dataset.recommended = (toolKey && btn.dataset.tool === toolKey) ? 'true' : 'false';
+    const match = Boolean(toolKey && btn.dataset.tool === toolKey);
+    btn.dataset.recommended = match ? 'true' : 'false';
+    if (match) targetBtn = btn;
   });
+  if (toolKey && toolKey !== lastRecommendedRackTool && targetBtn && window.innerWidth <= 720) {
+    try {
+      targetBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    } catch (_) {}
+  }
+  lastRecommendedRackTool = toolKey || null;
 }
 
 function syncWashProgressUI(triggerCelebrate = false) {
@@ -1710,7 +1775,12 @@ const camInput = createCameraInputController({
   getActiveAlphaSampler: () => activeAlphaSampler,
   setActiveToolVisShown,
   recomputeActiveWashStats,
-  syncWashProgressUI
+  syncWashProgressUI,
+  onNeedsFoam: () => {
+    if (IS_STUDIO_MODE) return;
+    setRecommendedRackTool('foam');
+    showMilestoneBanner('🫧 顽固污渍需要先喷泡沫软化，再用圆刷揉搓');
+  }
 });
 const { camState, computeFitRadius, refreshCanvasCursor } = camInput;
 
@@ -1988,6 +2058,9 @@ function setStudioMode(nextMode) {
   }
   setActiveTool(studioMode === 'wash' ? lastWashTool : lastGroomTool);
   syncWashProgressUI(false);
+  if (typeof syncPlayRackScrollCue === 'function') {
+    requestAnimationFrame(syncPlayRackScrollCue);
+  }
 }
 
 document.querySelectorAll('[data-mode]').forEach(btn => {
@@ -2018,7 +2091,85 @@ function triggerRewashCurrentRug() {
   asmrAudio.playSweepSfx('scruffle', rug?.matType ?? 0);
 }
 
-document.getElementById('playResetWashBtn')?.addEventListener('click', triggerRewashCurrentRug);
+const rewashConfirmModal = document.getElementById('rewashConfirmModal');
+const rewashConfirmDesc = document.getElementById('rewashConfirmDesc');
+const rewashCancelBtn = document.getElementById('rewashCancelBtn');
+const rewashProceedBtn = document.getElementById('rewashProceedBtn');
+
+function closeRewashConfirm() {
+  if (!rewashConfirmModal) return;
+  rewashConfirmModal.classList.remove('open');
+  rewashConfirmModal.setAttribute('aria-hidden', 'true');
+}
+
+function hasWashProgressToLose() {
+  if (!activeWashSurface) return false;
+  const st = activeWashSurface.state;
+  const remDebris = activeDebrisField ? activeDebrisField.state.remaining : 0;
+  const totalDebris = activeDebrisField ? activeDebrisField.state.total : 0;
+  return Boolean(
+    st.completedNotified ||
+    st.cleanPct >= 1 ||
+    st.foamAvg > 0.015 ||
+    st.wetAvg > 0.03 ||
+    (totalDebris > 0 && remDebris < totalDebris)
+  );
+}
+
+function requestRewashCurrentRug() {
+  if (IS_STUDIO_MODE || !rewashConfirmModal || !hasWashProgressToLose()) {
+    triggerRewashCurrentRug();
+    return;
+  }
+  if (rewashConfirmDesc && activeWashSurface) {
+    const st = activeWashSurface.state;
+    rewashConfirmDesc.textContent = st.completedNotified
+      ? '已洗净的地毯将重新铺上污渍，已收藏进图鉴的纪念照仍会保留。'
+      : `当前已清洗 ${Math.max(1, Math.round(st.cleanPct))}%，重洗后进度会清零，图鉴纪念照不受影响。`;
+  }
+  rewashConfirmModal.classList.add('open');
+  rewashConfirmModal.setAttribute('aria-hidden', 'false');
+}
+
+document.getElementById('playResetWashBtn')?.addEventListener('click', requestRewashCurrentRug);
+rewashCancelBtn?.addEventListener('click', closeRewashConfirm);
+rewashProceedBtn?.addEventListener('click', () => {
+  closeRewashConfirm();
+  triggerRewashCurrentRug();
+});
+rewashConfirmModal?.addEventListener('click', e => {
+  if (e.target === rewashConfirmModal) closeRewashConfirm();
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && rewashConfirmModal?.classList.contains('open')) {
+    closeRewashConfirm();
+  }
+});
+
+// Mobile horizontal tool tray scroll-cue state (fade + chevron hint when tools sit off-screen to the right)
+const playRackScrollWrap = document.getElementById('playRackScrollWrap');
+const playRackCard = document.getElementById('playRackCard');
+const playRackMoreBtn = document.getElementById('playRackMoreBtn');
+function syncPlayRackScrollCue() {
+  if (!playRackScrollWrap || !playRackCard) return;
+  const isMobileTray = window.innerWidth <= 720;
+  const hasMoreRight = isMobileTray && (playRackCard.scrollLeft + playRackCard.clientWidth < playRackCard.scrollWidth - 8);
+  playRackScrollWrap.classList.toggle('has-more-right', hasMoreRight);
+}
+playRackCard?.addEventListener('scroll', syncPlayRackScrollCue, { passive: true });
+playRackMoreBtn?.addEventListener('click', () => {
+  if (!playRackCard) return;
+  playRackCard.scrollBy({ left: 148, behavior: 'smooth' });
+});
+window.addEventListener('resize', () => {
+  syncPlayRackScrollCue();
+  if (!IS_STUDIO_MODE && window.innerWidth <= 720 && lastViewportWidth > 720) {
+    document.body.classList.add('rail-collapsed');
+  }
+  lastViewportWidth = window.innerWidth;
+});
+let lastViewportWidth = window.innerWidth;
+requestAnimationFrame(syncPlayRackScrollCue);
 
 document.getElementById('playGoGroomBtn')?.addEventListener('click', () => {
   setStudioMode('groom');
@@ -2154,12 +2305,15 @@ function applyTheme(theme) {
     syncContactShadowOffset();
   }
 }
-const savedTheme = localStorage.getItem(THEME_KEY) ||
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+let savedTheme = null;
+try { savedTheme = localStorage.getItem(THEME_KEY); } catch (_) {}
+if (!savedTheme) {
+  savedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 applyTheme(savedTheme);
 function toggleUiTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  localStorage.setItem(THEME_KEY, next);
+  try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
   applyTheme(next);
 }
 document.getElementById('themeToggleBtn').onclick = toggleUiTheme;
@@ -2538,13 +2692,12 @@ function startGentleBackgroundPreload(initialIdx) {
   ['foam', 'scrub', 'rinse', 'squeegee', 'dryer'].forEach(key => {
     tasks.push(() => washTools3D.preloadToolModel(key));
   });
-  // 2. Preload remaining material detail pipelines
-  Object.keys(DETAIL_SPECS).forEach(key => {
-    if (!detailCache[key]) tasks.push(() => ensureDetailPipeline(key));
-  });
-  // 3. Preload remaining rugs one-by-one only on fast GPUs / non-save-data connections
+  // 2. Preload remaining material detail pipelines & other rugs only on desktop high-tier, non-save-data connections
   const saveData = Boolean(navigator.connection && navigator.connection.saveData);
-  if (!saveData) {
+  if (renderQualityTier === 'high' && !saveData) {
+    Object.keys(DETAIL_SPECS).forEach(key => {
+      if (!detailCache[key]) tasks.push(() => ensureDetailPipeline(key));
+    });
     for (let i = 0; i < RUGS.length; i++) {
       if (i !== initialIdx) {
         const targetRug = RUGS[i];
@@ -2587,7 +2740,9 @@ async function boot() {
   await Promise.all([
     applyFloorPreset(initialStage.floor || currentFloorPreset, false),
     loadDetailMaps(initialRug?.pipeline || 'tufted'),
-    initialRug ? ensureRugAssets(initialRug) : Promise.resolve()
+    initialRug ? ensureRugAssets(initialRug) : Promise.resolve(),
+    sharedSoilReadyPromise,
+    ensureDebrisTexturesReady(THREE)
   ]);
   loaderSub.textContent = '75%';
 
@@ -2597,6 +2752,20 @@ async function boot() {
   const overlay = document.getElementById('loaderOverlay');
   overlay.classList.add('fade-out');
   setTimeout(() => overlay.remove(), 400);
+  requestAnimationFrame(syncPlayRackScrollCue);
+
+  // One-time gentle first-visit guidance for direct-link players
+  if (!IS_STUDIO_MODE) {
+    const ONBOARD_KEY = 'cozy_clean_rugspa_onboard_v1';
+    let seenOnboard = false;
+    try { seenOnboard = localStorage.getItem(ONBOARD_KEY) === '1'; } catch (_) {}
+    if (!seenOnboard) {
+      try { localStorage.setItem(ONBOARD_KEY, '1'); } catch (_) {}
+      setTimeout(() => {
+        showMilestoneBanner('✨ 按 吸尘 → 泡沫 → 圆刷 → 冲水 → 刮水 → 烘干 洗净 · 点顶部进度环可定位残污', 5600);
+      }, 650);
+    }
+  }
 
   // Gently warm up remaining tool GLBs, detail pipelines & rugs in the background without blocking first paint!
   startGentleBackgroundPreload(initialIdx);

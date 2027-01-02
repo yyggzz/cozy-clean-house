@@ -7,7 +7,7 @@
  *   2. Unified Hardcover Bookcloth Souvenir Album Wall Modal
  */
 
-import { formatSouvenirDate, downloadSouvenirCardPng } from './player-progress-store.js';
+import { formatSouvenirDate, downloadSouvenirCardPng, shareOrCopyGameLink } from './player-progress-store.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -18,7 +18,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSelectRug } = {}) {
+export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSelectRug, onToast } = {}) {
   const modal = document.getElementById('celebrationModal');
   const closeBtn = document.getElementById('celebCloseBtn');
   const titleEl = document.getElementById('celebRugTitle');
@@ -47,8 +47,16 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
   const albumCloseBtn = document.getElementById('albumCloseBtn');
   const albumGrid = document.getElementById('albumGrid');
   const albumSub = document.getElementById('albumSub');
+  const albumShareLinkBtn = document.getElementById('albumShareLinkBtn');
+
+  const exportModal = document.getElementById('souvenirExportModal');
+  const exportCloseBtn = document.getElementById('souvenirExportCloseBtn');
+  const exportPreviewImg = document.getElementById('souvenirExportImg');
+  const exportShareLinkBtn = document.getElementById('souvenirExportShareBtn');
+  const exportForceDlBtn = document.getElementById('souvenirExportForceDlBtn');
 
   let activeEntry = null;
+  let exportEntry = null;
   let albumEntries = [];
   let animRaf = 0;
   let animStart = 0;
@@ -306,7 +314,7 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
         });
         card.querySelector('.album-dl-btn')?.addEventListener('click', e => {
           e.stopPropagation();
-          downloadSouvenirCardPng(entry).catch(err => console.warn('[Album] Download failed:', err));
+          handleSouvenirExport(entry);
         });
 
         albumGrid.appendChild(card);
@@ -381,22 +389,61 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
     albumModal.setAttribute('aria-hidden', 'true');
   }
 
-  closeBtn?.addEventListener('click', () => {
+  function openExportPreview(entry, dataUrl) {
+    if (!exportModal || !exportPreviewImg) return;
+    exportEntry = entry;
+    exportPreviewImg.src = dataUrl || '';
+    exportModal.classList.add('open');
+    exportModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeExportPreview() {
+    if (!exportModal) return;
+    exportModal.classList.remove('open');
+    exportModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function handleSouvenirExport(entry, opts = {}) {
+    if (!entry) return;
+    try {
+      const res = await downloadSouvenirCardPng(entry, opts);
+      if (!res) return;
+      if (res.mode === 'preview') {
+        openExportPreview(entry, res.dataUrl);
+      } else if (res.mode === 'shared') {
+        if (typeof onToast === 'function') onToast('✨ 已唤起系统分享纪念卡');
+      } else if (res.mode === 'downloaded') {
+        if (typeof onToast === 'function') onToast('📸 已保存高清前后对比纪念图');
+      }
+    } catch (err) {
+      console.warn('[Souvenir] Export failed:', err);
+      if (typeof onToast === 'function') onToast('纪念图导出失败，请稍后重试');
+    }
+  }
+
+  async function handleShareGameLink() {
+    const res = await shareOrCopyGameLink();
+    if (res === 'copied' && typeof onToast === 'function') {
+      onToast('🔗 游戏链接已复制，快发给朋友一起洗地毯吧');
+    } else if (res === 'shared' && typeof onToast === 'function') {
+      onToast('✨ 已分享给好友');
+    } else if (res === 'failed' && typeof onToast === 'function') {
+      onToast('请复制浏览器地址栏链接分享给好友');
+    }
+  }
+
+  function dismissCelebration() {
     const reopenAlbum = openedFromAlbum;
     closeCelebration();
     if (reopenAlbum) openAlbum();
-  });
+  }
+
+  closeBtn?.addEventListener('click', dismissCelebration);
   modal?.addEventListener('click', e => {
-    if (e.target === modal) {
-      const reopenAlbum = openedFromAlbum;
-      closeCelebration();
-      if (reopenAlbum) openAlbum();
-    }
+    if (e.target === modal) dismissCelebration();
   });
   downloadBtn?.addEventListener('click', () => {
-    if (activeEntry) {
-      downloadSouvenirCardPng(activeEntry).catch(err => console.warn('[Celebration] Download failed:', err));
-    }
+    if (activeEntry) handleSouvenirExport(activeEntry);
   });
   groomBtn?.addEventListener('click', () => {
     closeCelebration();
@@ -409,13 +456,24 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
 
   albumBtn?.addEventListener('click', openAlbum);
   albumCloseBtn?.addEventListener('click', closeAlbum);
+  albumShareLinkBtn?.addEventListener('click', handleShareGameLink);
   albumModal?.addEventListener('click', e => {
     if (e.target === albumModal) closeAlbum();
   });
 
+  exportCloseBtn?.addEventListener('click', closeExportPreview);
+  exportModal?.addEventListener('click', e => {
+    if (e.target === exportModal) closeExportPreview();
+  });
+  exportShareLinkBtn?.addEventListener('click', handleShareGameLink);
+  exportForceDlBtn?.addEventListener('click', () => {
+    if (exportEntry) handleSouvenirExport(exportEntry, { forceDirectDownload: true });
+  });
+
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (isModalOpen) closeCelebration();
+      if (exportModal?.classList.contains('open')) closeExportPreview();
+      else if (isModalOpen) dismissCelebration();
       else if (albumModal?.classList.contains('open')) closeAlbum();
     } else if (isModalOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       stopIntroAnimation();
@@ -429,8 +487,13 @@ export function createMilestoneUI({ onGoGroom, onNextRug, getCatalogRugs, onSele
     closeCelebration,
     openAlbum,
     closeAlbum,
+    closeExportPreview,
     setAlbumEntries,
     upsertAlbumEntry,
-    isAnyModalOpen: () => Boolean(isModalOpen || albumModal?.classList.contains('open'))
+    isAnyModalOpen: () => Boolean(
+      isModalOpen ||
+      albumModal?.classList.contains('open') ||
+      exportModal?.classList.contains('open')
+    )
   };
 }

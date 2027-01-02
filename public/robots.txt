@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /games/rug-spa/studio.html
+
+Sitemap: https://cozy-clean-house.tjzhangyige.workers.dev/sitemap.xml

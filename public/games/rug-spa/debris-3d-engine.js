@@ -152,12 +152,21 @@ function buildDebrisShadowTexture(THREE) {
 }
 
 let sharedDebrisTextures = null;
+let sharedDebrisReadyPromise = null;
 
 function getSharedDebrisTextures(THREE) {
   if (sharedDebrisTextures) return sharedDebrisTextures;
   const texLoader = new THREE.TextureLoader();
+  const readyPromises = [];
   const loadTex = (path, isColor = true, repeat = false) => {
-    const t = texLoader.load(path);
+    let settle = null;
+    readyPromises.push(new Promise(resolve => { settle = resolve; }));
+    const t = texLoader.load(
+      path,
+      () => settle && settle(),
+      undefined,
+      () => settle && settle()
+    );
     t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = 8;
     if (repeat) {
@@ -175,7 +184,13 @@ function getSharedDebrisTextures(THREE) {
     soilNrm:   loadTex('../../assets/textures/debris/soil_normal.webp?v=1', false, true),
     shadowTex: buildDebrisShadowTexture(THREE)
   };
+  sharedDebrisReadyPromise = Promise.all(readyPromises);
   return sharedDebrisTextures;
+}
+
+export function ensureDebrisTexturesReady(THREE) {
+  if (!sharedDebrisTextures) getSharedDebrisTextures(THREE);
+  return sharedDebrisReadyPromise || Promise.resolve();
 }
 
 /**
@@ -672,6 +687,15 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           }
         }
       } else if ((toolKey === 'squeegee' || toolKey === 'rinse' || toolKey === 'scrub' || toolKey === 'dryer') && d2 < radius * radius * 1.15) {
+        const isOffRug = (px, pz, margin = 0.51) => {
+          if (Math.abs(px) > widthWorld * margin || Math.abs(pz) > depthWorld * margin) return true;
+          if (alphaSampler) {
+            const u = px / widthWorld + 0.5;
+            const v = 0.5 - pz / depthWorld;
+            if (u < 0 || u > 1 || v < 0 || v > 1 || alphaSampler(u, v) < 0.25) return true;
+          }
+          return false;
+        };
         const dist = Math.sqrt(d2) + 0.001;
         if (toolKey === 'dryer') {
           // Warm air stream gently flutters & blows light leaves/lint/crumbs outward off the carpet!
@@ -682,7 +706,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             it.ry += dt * 7.5;
             it.rx += Math.sin(nowT * 2.2 + i) * dt * 4.5;
             it.y = state.pileBaseY + it.baseYOffset + 0.018;
-            if (Math.abs(it.x) > widthWorld * 0.51 || Math.abs(it.z) > depthWorld * 0.51) {
+            if (isOffRug(it.x, it.z, 0.51)) {
               it.state = 'gone';
               state.remaining = Math.max(0, state.remaining - 1);
             }
@@ -704,7 +728,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
             it.x += ((dx / dist) * 0.7 + tx * 0.7) * dt * 1.65;
             it.z += ((dz / dist) * 0.7 + tz * 0.7) * dt * 1.65;
             it.ry += dt * 10.0;
-            if (Math.abs(it.x) > widthWorld * 0.51 || Math.abs(it.z) > depthWorld * 0.51) {
+            if (isOffRug(it.x, it.z, 0.51)) {
               it.state = 'gone';
               state.remaining = Math.max(0, state.remaining - 1);
             }
@@ -717,7 +741,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           it.x += dirX * push;
           it.z += dirZ * push;
           it.ry += dt * 4.0;
-          if (Math.abs(it.x) > widthWorld * 0.51 || Math.abs(it.z) > depthWorld * 0.51) {
+          if (isOffRug(it.x, it.z, 0.51)) {
             it.state = 'gone';
             state.remaining = Math.max(0, state.remaining - 1);
           }
@@ -730,7 +754,7 @@ export function createDebrisField(THREE, widthWorld, depthWorld, pileBaseY = 0.0
           it.x += (dx / dist) * dt * 1.85;
           it.z += (dz / dist) * dt * 1.85;
           it.ry += dt * 5.0;
-          if (it.visScale <= 0.2 || Math.abs(it.x) > widthWorld * 0.52 || Math.abs(it.z) > depthWorld * 0.52) {
+          if (it.visScale <= 0.2 || isOffRug(it.x, it.z, 0.52)) {
             it.state = 'gone';
             state.remaining = Math.max(0, state.remaining - 1);
           }

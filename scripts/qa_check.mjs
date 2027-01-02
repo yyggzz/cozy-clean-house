@@ -465,6 +465,62 @@ if (foamAfterLongScrub > foamAfterDot * 2.8 || farFoam > 0.15) {
 }
 
 
+// 4k. Spot-finder vs completion consistency: any faint leftover foam/dirt blocking completion must be locatable
+bearSurf.resetClean();
+bearSurf.applyTool(0.42, 0.45, 0.58, 0.45, 'foam', 0.4, 0.05);
+bearSurf.recomputeStats(0, 0);
+if (bearSurf.state.hasVisibleFoam) {
+  const foamSpot = bearSurf.findWorstRemainingSpot(null);
+  if (!foamSpot || foamSpot.kind !== 'foam') {
+    fail(`Spot-finder missed completion-blocking foam: hasVisibleFoam=true, spot=${JSON.stringify(foamSpot)}`);
+  } else {
+    pass('Spot-finder stays synchronized with completion-blocking foam');
+  }
+}
+
+// 4l. Public shareability & non-blocking font hygiene check
+const publicHtmlFiles = [
+  path.join(ROOT, 'public/index.html'),
+  path.join(RUG_SPA_DIR, 'index.html')
+];
+let shareIssues = 0;
+for (const htmlPath of publicHtmlFiles) {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const rel = path.relative(ROOT, htmlPath);
+  if (/fonts\.googleapis\.com/i.test(html)) {
+    shareIssues++;
+    fail(`Render-blocking Google Fonts link found in ${rel}`);
+  }
+  for (const needle of ['og:image', 'twitter:card', 'apple-touch-icon', 'viewport-fit=cover']) {
+    if (!html.includes(needle)) {
+      shareIssues++;
+      fail(`Missing "${needle}" metadata in ${rel}`);
+    }
+  }
+}
+const studioHtml = fs.readFileSync(path.join(RUG_SPA_DIR, 'studio.html'), 'utf8');
+if (!studioHtml.includes('noindex')) {
+  shareIssues++;
+  fail('studio.html is missing noindex robots meta tag');
+}
+for (const reqFile of [
+  'public/assets/ui/og_cover.jpg',
+  'public/assets/ui/apple-touch-icon.png',
+  'public/favicon.ico',
+  'public/manifest.webmanifest',
+  'public/robots.txt',
+  'public/sitemap.xml',
+  'public/404.html'
+]) {
+  if (!fs.existsSync(path.join(ROOT, reqFile))) {
+    shareIssues++;
+    fail(`Missing required public launch asset: ${reqFile}`);
+  }
+}
+if (shareIssues === 0) {
+  pass('Public share metadata, non-blocking fonts, OG cover, favicons & robots/sitemap verified');
+}
+
 // =========================================================
 // SUMMARY
 // =========================================================

@@ -39,7 +39,8 @@ export function createAsmrAudioEngine() {
   let active = false;
   let lastMoveTime = 0;
 
-  const saved = localStorage.getItem(SOUND_PREF_KEY);
+  let saved = null;
+  try { saved = localStorage.getItem(SOUND_PREF_KEY); } catch (_) {}
   let enabled = saved !== 'off';
 
   function ensureContext() {
@@ -136,10 +137,27 @@ export function createAsmrAudioEngine() {
       initialized = true;
     }
 
-    if (ctx && ctx.state === 'suspended') {
+    // Resume both standard 'suspended' and iOS Safari 'interrupted' states
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
       ctx.resume().catch(() => {});
     }
     return Boolean(ctx);
+  }
+
+  // Silence and suspend audio graph when tab is backgrounded / screen locked on mobile
+  if (typeof document !== 'undefined') {
+    const suspendForBackground = () => {
+      stopStroke();
+      if (ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) suspendForBackground();
+    });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', suspendForBackground);
+    }
   }
 
   function setEnabled(next) {

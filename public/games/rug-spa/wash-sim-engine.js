@@ -420,14 +420,14 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
         const st = fStain[idx];
         const gr = fGrime[idx];
 
-        mudSum += m;
-        foamSum += f;
+        mudSum += m >= 0.012 ? m : 0;
+        foamSum += f >= 0.012 ? f : 0;
         slurrySum += sl * Math.max(f, w * 0.6);
         wetSum += w;
         waterSum += l;
-        dustSum += du;
-        stainSum += st;
-        grimeSum += gr;
+        dustSum += du >= 0.015 ? du : 0;
+        stainSum += st >= 0.012 ? st : 0;
+        grimeSum += gr >= 0.012 ? gr : 0;
 
         // Track clearly visible local patches so global averaging never hides obvious leftover dirt, foam, or damp spots
         if (m > 0.24 || st > 0.26 || gr > 0.24 || du > 0.36) visibleDirtSpots++;
@@ -1622,7 +1622,7 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
     let bestWetScore = 0;
     let bestWetIdx = -1;
 
-    const stride = 3;
+    const stride = 2;
     for (let y = 0; y < S; y += stride) {
       const row = y * S;
       for (let x = 0; x < S; x += stride) {
@@ -1675,7 +1675,8 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       };
     };
 
-    if (bestDirtIdx >= 0 && bestDirtScore > 0.085) {
+    const dirtBlocked = state.hasVisibleDirt || (state.dirtCleanPct ?? state.cleanPct) < 99;
+    if (bestDirtIdx >= 0 && (bestDirtScore > 0.085 || (dirtBlocked && bestDirtScore > 0.01))) {
       if (bestDirtKind === 'dust') {
         return idxToSpot(bestDirtIdx, 'dust', 'vacuum', '残留干灰 · 用 🧹 吸尘 吸净');
       }
@@ -1688,11 +1689,11 @@ export function createWashSurface(THREE, widthWorld, depthWorld, alphaSampler = 
       );
     }
 
-    if (bestFoamIdx >= 0 && bestFoamScore > 0.14) {
+    if (bestFoamIdx >= 0 && (bestFoamScore > 0.14 || (state.hasVisibleFoam && bestFoamScore > 0.012))) {
       return idxToSpot(bestFoamIdx, 'foam', 'rinse', '残留泡沫 · 用 🚿 冲水 或 🪒 刮水 冲净');
     }
 
-    if (bestWetIdx >= 0 && (bestWetScore > 0.18 || state.hasVisibleWet)) {
+    if (bestWetIdx >= 0 && (bestWetScore > 0.18 || state.hasVisibleWet || state.dryPct < 97)) {
       const hasStanding = fWater[bestWetIdx] > 0.14 || fWet[bestWetIdx] > 0.68;
       return idxToSpot(
         bestWetIdx,
